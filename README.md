@@ -10,9 +10,7 @@
 [![Offline Ready](https://img.shields.io/badge/frontend-100%25%20offline-06b6d4?style=flat-square)](./web/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f59e0b?style=flat-square)](./LICENSE)
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/<OWNER>/shell-playground?quickstart=1)
-
-> **Fork / 部署提示**：将本仓库推到你自己的 GitHub 后，请将本文件中的 `<OWNER>` 替换为你的 GitHub 用户名或组织名，以启用一键 Codespaces 按钮与 GHCR 镜像拉取。
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/xiaokesama/shell-playground?quickstart=1)
 
 </div>
 
@@ -49,20 +47,20 @@
 
 ```bash
 # 直接拉取 GHCR 多架构镜像（支持 linux/amd64 与 linux/arm64）
-docker run --rm -p 8765:8765 ghcr.io/<OWNER>/shell-playground:latest
+docker run --rm -p 8765:8765 ghcr.io/xiaokesama/shell-playground:latest
 ```
 
 或使用源码本地构建并启动：
 
 ```bash
-git clone https://github.com/<OWNER>/shell-playground.git
+git clone https://github.com/xiaokesama/shell-playground.git
 cd shell-playground
 docker compose up -d
 ```
 
 ### 方式 2：GitHub Codespaces 零安装云端体验
 
-点击顶部 **[Open in GitHub Codespaces](https://codespaces.new/<OWNER>/shell-playground?quickstart=1)** 按钮，云端容器会自动初始化实验数据、拉起 8765 端口服务并自动打开浏览器，无需在本地安装任何环境。
+点击顶部 **[Open in GitHub Codespaces](https://codespaces.new/xiaokesama/shell-playground?quickstart=1)** 按钮，云端容器会自动初始化实验数据、拉起 8765 端口服务并自动打开浏览器，无需在本地安装任何环境。
 
 ### 方式 3：本地 Linux / WSL2 原生直跑
 
