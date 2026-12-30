@@ -1,0 +1,170 @@
+{
+  "m5-tar-backup": [
+    {
+      "id": "m5-tar-backup-8",
+      "title": "创建未压缩tar归档",
+      "difficulty": "入门",
+      "prompt": "使用 `tar -cf`（不带 `-z`）配合 `-C ~/shell-interactive-lab`，将 `data` 目录打包为未压缩归档 `~/shell-interactive-lab/workspace/m5_tar_8.tar`。",
+      "expected": "有效未压缩 tar 文件，内含 data/users.json",
+      "hint": "tar -cf ~/shell-interactive-lab/workspace/m5_tar_8.tar -C ~/shell-interactive-lab data",
+      "solution": "tar -cf ~/shell-interactive-lab/workspace/m5_tar_8.tar -C ~/shell-interactive-lab data",
+      "verify_cmd": "a=\"$HOME/shell-interactive-lab/workspace/m5_tar_8.tar\"\n[[ -f \"$a\" ]] || { echo \"FAIL: 未找到 m5_tar_8.tar\"; exit 1; }\ntar -tf \"$a\" | grep -q '^data/users.json$' || { echo \"FAIL: m5_tar_8.tar 缺少 data/users.json\"; exit 1; }\nif gzip -t \"$a\" 2>/dev/null; then echo \"FAIL: m5_tar_8.tar 应为未压缩 tar，不能使用 gzip\"; exit 1; fi\necho \"PASS: 未压缩 tar 归档创建成功！\"",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-tar-backup-9",
+      "title": "统计归档内条目总数",
+      "difficulty": "入门",
+      "prompt": "不解压 `~/shell-interactive-lab/workspace/m5_demo.tar.gz`，使用 `tar -tzf` 配合 `wc -l` 统计归档内的条目数量（纯整数），保存到 `~/shell-interactive-lab/workspace/m5_tar_9.txt`。",
+      "expected": "正整数（与 tar -tzf m5_demo.tar.gz | wc -l 一致）",
+      "hint": "tar -tzf ~/shell-interactive-lab/workspace/m5_demo.tar.gz | wc -l > ~/shell-interactive-lab/workspace/m5_tar_9.txt",
+      "solution": "tar -tzf ~/shell-interactive-lab/workspace/m5_demo.tar.gz | wc -l > ~/shell-interactive-lab/workspace/m5_tar_9.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m5_tar_9.txt\"\nexpected=$(tar -tzf \"$HOME/shell-interactive-lab/workspace/m5_demo.tar.gz\" | wc -l | tr -d '[:space:]')\nactual=$(tr -d '[:space:]' < \"$f\" 2>/dev/null || true)\n[[ \"$actual\" == \"$expected\" ]] || { echo \"FAIL: 期望 '$expected'，实际 '$actual'\"; exit 1; }\necho \"PASS: 归档条目计数正确 ($actual)！\"",
+      "setup_commands": [
+        "tar -czf ~/shell-interactive-lab/workspace/m5_demo.tar.gz -C ~/shell-interactive-lab configs"
+      ]
+    },
+    {
+      "id": "m5-tar-backup-10",
+      "title": "单文件精准解压",
+      "difficulty": "实战",
+      "prompt": "从 `~/shell-interactive-lab/workspace/m5_tar_10_src.tar.gz`（内含 `configs/` 与 `logs/`）中，**仅解压** `configs/app.conf` 这一个文件到 `~/shell-interactive-lab/workspace/m5_tar_10_out` 目录中。",
+      "expected": "存在 m5_tar_10_out/configs/app.conf，且不存在 logs 目录",
+      "hint": "mkdir -p ~/shell-interactive-lab/workspace/m5_tar_10_out && tar -xzf ~/shell-interactive-lab/workspace/m5_tar_10_src.tar.gz -C ~/shell-interactive-lab/workspace/m5_tar_10_out configs/app.conf",
+      "solution": "mkdir -p ~/shell-interactive-lab/workspace/m5_tar_10_out && tar -xzf ~/shell-interactive-lab/workspace/m5_tar_10_src.tar.gz -C ~/shell-interactive-lab/workspace/m5_tar_10_out configs/app.conf",
+      "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/m5_tar_10_out\"\n[[ -f \"$d/configs/app.conf\" ]] || { echo \"FAIL: 未找到解压出的 configs/app.conf\"; exit 1; }\n[[ ! -e \"$d/logs\" ]] || { echo \"FAIL: 不应解压 logs 目录，只需单文件 configs/app.conf\"; exit 1; }\necho \"PASS: 单文件精准解压通过！\"",
+      "setup_commands": [
+        "tar -czf ~/shell-interactive-lab/workspace/m5_tar_10_src.tar.gz -C ~/shell-interactive-lab configs logs",
+        "rm -rf ~/shell-interactive-lab/workspace/m5_tar_10_out"
+      ]
+    },
+    {
+      "id": "m5-tar-backup-11",
+      "title": "多重规则排除打包",
+      "difficulty": "实战",
+      "prompt": "使用 `tar` 将 `~/shell-interactive-lab/files` 打包为 `~/shell-interactive-lab/workspace/m5_tar_11.tar.gz`（`-C ~/shell-interactive-lab files`），同时排除所有 `*.tmp` 和 `*.txt` 文件（只保留 `.log` 文件与目录）。",
+      "expected": "归档含 daily report.log，且不含任何 .tmp 或 .txt 文件",
+      "hint": "可传入多个 --exclude 参数：tar --exclude='*.tmp' --exclude='*.txt' -czf ...",
+      "solution": "tar --exclude='*.tmp' --exclude='*.txt' -czf ~/shell-interactive-lab/workspace/m5_tar_11.tar.gz -C ~/shell-interactive-lab files",
+      "verify_cmd": "a=\"$HOME/shell-interactive-lab/workspace/m5_tar_11.tar.gz\"\n[[ -f \"$a\" ]] || { echo \"FAIL: 未找到 m5_tar_11.tar.gz\"; exit 1; }\nlist=$(tar -tzf \"$a\")\ngrep -q 'daily report.log' <<< \"$list\" || { echo \"FAIL: 归档缺少 daily report.log\"; exit 1; }\nif grep -qE '\\.(tmp|txt)$' <<< \"$list\"; then echo \"FAIL: 归档仍包含 .tmp 或 .txt 文件\"; exit 1; fi\necho \"PASS: 多重 --exclude 排除打包通过！\"",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-tar-backup-12",
+      "title": "解压去除顶层目录",
+      "difficulty": "实战",
+      "prompt": "使用 `tar -xzf ... --strip-components=1` 将 `~/shell-interactive-lab/workspace/m5_demo.tar.gz` 解压到 `~/shell-interactive-lab/workspace/m5_tar_12_flat`，使 `app.conf` 直接位于 `m5_tar_12_flat/app.conf`（去掉 `configs/` 这一层目录）。",
+      "expected": "存在 m5_tar_12_flat/app.conf，不存在 m5_tar_12_flat/configs",
+      "hint": "mkdir -p ~/shell-interactive-lab/workspace/m5_tar_12_flat && tar -xzf ~/shell-interactive-lab/workspace/m5_demo.tar.gz --strip-components=1 -C ~/shell-interactive-lab/workspace/m5_tar_12_flat",
+      "solution": "mkdir -p ~/shell-interactive-lab/workspace/m5_tar_12_flat && tar -xzf ~/shell-interactive-lab/workspace/m5_demo.tar.gz --strip-components=1 -C ~/shell-interactive-lab/workspace/m5_tar_12_flat",
+      "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/m5_tar_12_flat\"\n[[ -f \"$d/app.conf\" ]] || { echo \"FAIL: 未找到 m5_tar_12_flat/app.conf\"; exit 1; }\n[[ ! -e \"$d/configs\" ]] || { echo \"FAIL: 顶层 configs/ 目录未去除\"; exit 1; }\necho \"PASS: --strip-components=1 扁平解压通过！\"",
+      "setup_commands": [
+        "tar -czf ~/shell-interactive-lab/workspace/m5_demo.tar.gz -C ~/shell-interactive-lab configs",
+        "rm -rf ~/shell-interactive-lab/workspace/m5_tar_12_flat"
+      ]
+    },
+    {
+      "id": "m5-tar-backup-13",
+      "title": "gzip保留原件压缩日志",
+      "difficulty": "进阶",
+      "prompt": "使用 `gzip -c` 将 `~/shell-interactive-lab/logs/access.log` 压缩为 `~/shell-interactive-lab/workspace/m5_tar_13.log.gz`（不能删除原文件 `access.log`），确保 `zcat` 还原的内容与原日志完全一致。",
+      "expected": "有效 gzip 文件，zcat 输出与 access.log 字节完全一致",
+      "hint": "gzip -c ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m5_tar_13.log.gz",
+      "solution": "gzip -c ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m5_tar_13.log.gz",
+      "verify_cmd": "gz=\"$HOME/shell-interactive-lab/workspace/m5_tar_13.log.gz\"\nsrc=\"$HOME/shell-interactive-lab/logs/access.log\"\n[[ -f \"$src\" ]] || { echo \"FAIL: 原文件 access.log 不应被删除\"; exit 1; }\n[[ -f \"$gz\" ]] || { echo \"FAIL: 未找到 m5_tar_13.log.gz\"; exit 1; }\ngzip -t \"$gz\" || { echo \"FAIL: m5_tar_13.log.gz 不是有效的 gzip 文件\"; exit 1; }\ndiff -q \"$src\" <(zcat \"$gz\") >/dev/null || { echo \"FAIL: 解压后内容与原 access.log 不一致\"; exit 1; }\necho \"PASS: gzip -c 保留原件压缩验证通过！\"",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-tar-backup-14",
+      "title": "tar管道流式复制目录",
+      "difficulty": "进阶",
+      "prompt": "不生成任何中间压缩包文件，使用 `tar -cf - ... | tar -xf - ...` 流式管道将 `~/shell-interactive-lab/configs` 复制到 `~/shell-interactive-lab/workspace/m5_tar_14_sync` 中（使 `m5_tar_14_sync/configs/app.conf` 存在且内容一致）。",
+      "expected": "m5_tar_14_sync/configs/app.conf 与源 configs/app.conf 一致",
+      "hint": "mkdir -p ~/shell-interactive-lab/workspace/m5_tar_14_sync && tar -cf - -C ~/shell-interactive-lab configs | tar -xf - -C ~/shell-interactive-lab/workspace/m5_tar_14_sync",
+      "solution": "mkdir -p ~/shell-interactive-lab/workspace/m5_tar_14_sync && tar -cf - -C ~/shell-interactive-lab configs | tar -xf - -C ~/shell-interactive-lab/workspace/m5_tar_14_sync",
+      "verify_cmd": "dst=\"$HOME/shell-interactive-lab/workspace/m5_tar_14_sync/configs/app.conf\"\nsrc=\"$HOME/shell-interactive-lab/configs/app.conf\"\n[[ -f \"$dst\" ]] || { echo \"FAIL: 未找到 m5_tar_14_sync/configs/app.conf\"; exit 1; }\ndiff -q \"$src\" \"$dst\" >/dev/null || { echo \"FAIL: 复制后的 app.conf 内容与源文件不一致\"; exit 1; }\necho \"PASS: tar 管道流式复制目录通过！\"",
+      "setup_commands": [
+        "rm -rf ~/shell-interactive-lab/workspace/m5_tar_14_sync"
+      ]
+    }
+  ],
+  "m5-json-jq": [
+    {
+      "id": "m5-json-jq-8",
+      "title": "提取首位用户姓名",
+      "difficulty": "入门",
+      "prompt": "从 `~/shell-interactive-lab/data/users.json` 中提取第 1 个用户（数组下标 `0`）的 `name` 字段（不含双引号），保存到 `~/shell-interactive-lab/workspace/m5_jq_8.txt`。",
+      "expected": "Alice Chen",
+      "hint": "jq -r '.[0].name' ~/shell-interactive-lab/data/users.json（无 jq 可用 python3 读取索引 0）",
+      "solution": "if command -v jq >/dev/null 2>&1; then jq -r '.[0].name' ~/shell-interactive-lab/data/users.json; else python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[0][\"name\"])' ~/shell-interactive-lab/data/users.json; fi > ~/shell-interactive-lab/workspace/m5_jq_8.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m5_jq_8.txt\"\nexpected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[0][\"name\"])' \"$HOME/shell-interactive-lab/data/users.json\")\nactual=$(sed 's/\\r$//' \"$f\" 2>/dev/null || true)\n[[ \"$actual\" == \"$expected\" ]] || { echo \"FAIL: 期望 '$expected'，实际 '$actual'\"; exit 1; }\necho \"PASS: 首位用户姓名提取通过 ($actual)！\"",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-json-jq-9",
+      "title": "提取去重后的角色列表",
+      "difficulty": "入门",
+      "prompt": "从 `~/shell-interactive-lab/data/users.json` 中提取所有不重复的 `role` 名称，按字母升序每行一个写入 `~/shell-interactive-lab/workspace/m5_jq_9.txt`。",
+      "expected": "admin\ndeveloper\nviewer",
+      "hint": "jq -r '[.[].role] | unique[]' users.json，或 jq -r '.[].role' users.json | sort -u",
+      "solution": "if command -v jq >/dev/null 2>&1; then jq -r '[.[].role] | unique[]' ~/shell-interactive-lab/data/users.json; else python3 -c 'import json,sys; print(\"\\n\".join(sorted({u[\"role\"] for u in json.load(open(sys.argv[1]))})))' ~/shell-interactive-lab/data/users.json; fi > ~/shell-interactive-lab/workspace/m5_jq_9.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m5_jq_9.txt\"\nexpected=$(python3 -c 'import json,sys; print(\"\\n\".join(sorted({u[\"role\"] for u in json.load(open(sys.argv[1]))})))' \"$HOME/shell-interactive-lab/data/users.json\")\nactual=$(sed 's/\\r$//' \"$f\" 2>/dev/null || true)\n[[ \"$actual\" == \"$expected\" ]] || { echo \"FAIL: 角色列表不匹配，实际:\\n$actual\"; exit 1; }\necho \"PASS: 唯一角色提取通过！\"",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-json-jq-10",
+      "title": "筛选developer角色邮箱",
+      "difficulty": "实战",
+      "prompt": "从 `~/shell-interactive-lab/data/users.json` 中筛选出所有 `role == \"developer\"` 的用户邮箱（不含引号），按字母升序每行一个保存到 `~/shell-interactive-lab/workspace/m5_jq_10.txt`。",
+      "expected": "bob@example.com\nfrank@example.com",
+      "hint": "jq -r '.[] | select(.role == \"developer\") | .email' users.json | sort",
+      "solution": "if command -v jq >/dev/null 2>&1; then jq -r '.[] | select(.role == \"developer\") | .email' ~/shell-interactive-lab/data/users.json | sort; else python3 -c 'import json,sys; print(\"\\n\".join(sorted(u[\"email\"] for u in json.load(open(sys.argv[1])) if u.get(\"role\")==\"developer\")))' ~/shell-interactive-lab/data/users.json; fi > ~/shell-interactive-lab/workspace/m5_jq_10.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m5_jq_10.txt\"\nexpected=$(python3 -c 'import json,sys; print(\"\\n\".join(sorted(u[\"email\"] for u in json.load(open(sys.argv[1])) if u.get(\"role\")==\"developer\")))' \"$HOME/shell-interactive-lab/data/users.json\")\nactual=$(sed 's/\\r$//' \"$f\" 2>/dev/null || true)\n[[ \"$actual\" == \"$expected\" ]] || { echo \"FAIL: developer 邮箱列表不匹配，实际:\\n$actual\"; exit 1; }\necho \"PASS: developer 角色邮箱筛选通过！\"",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-json-jq-11",
+      "title": "按ID范围筛选并格式化",
+      "difficulty": "实战",
+      "prompt": "从 `~/shell-interactive-lab/data/users.json` 中筛选出 `id >= 4` 的用户，按 `id` 升序以 `<id>:<name>` 格式输出到 `~/shell-interactive-lab/workspace/m5_jq_11.txt`。",
+      "expected": "4:Dave Zhang\n5:Eve Lin\n6:Frank Zhou",
+      "hint": "jq -r '.[] | select(.id >= 4) | \"\\(.id):\\(.name)\"' users.json",
+      "solution": "if command -v jq >/dev/null 2>&1; then jq -r '[.[] | select(.id >= 4)] | sort_by(.id)[] | \"\\(.id):\\(.name)\"' ~/shell-interactive-lab/data/users.json; else python3 -c 'import json,sys; rows=sorted((u for u in json.load(open(sys.argv[1])) if u[\"id\"]>=4), key=lambda x:x[\"id\"]); print(\"\\n\".join(\"%s:%s\" % (u[\"id\"], u[\"name\"]) for u in rows))' ~/shell-interactive-lab/data/users.json; fi > ~/shell-interactive-lab/workspace/m5_jq_11.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m5_jq_11.txt\"\nexpected=$(python3 -c 'import json,sys; rows=sorted((u for u in json.load(open(sys.argv[1])) if u[\"id\"]>=4), key=lambda x:x[\"id\"]); print(\"\\n\".join(\"%s:%s\" % (u[\"id\"], u[\"name\"]) for u in rows))' \"$HOME/shell-interactive-lab/data/users.json\")\nactual=$(sed 's/\\r$//' \"$f\" 2>/dev/null || true)\n[[ \"$actual\" == \"$expected\" ]] || { echo \"FAIL: ID>=4 输出不匹配，实际:\\n$actual\"; exit 1; }\necho \"PASS: 按 ID 范围筛选格式化通过！\"",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-json-jq-12",
+      "title": "重构精简版JSON数组",
+      "difficulty": "实战",
+      "prompt": "从 `~/shell-interactive-lab/data/users.json` 中筛选出 `active == true` 的用户，并只保留 `name` 和 `role` 两个字段，输出为合法的 JSON 数组保存到 `~/shell-interactive-lab/workspace/m5_jq_12.json`。",
+      "expected": "[{\"name\": \"Alice Chen\", \"role\": \"admin\"}, ... ]（共 4 条）",
+      "hint": "jq '[.[] | select(.active == true) | {name, role}]' users.json",
+      "solution": "if command -v jq >/dev/null 2>&1; then jq '[.[] | select(.active == true) | {name, role}]' ~/shell-interactive-lab/data/users.json; else python3 -c 'import json,sys; data=[{\"name\":u[\"name\"],\"role\":u[\"role\"]} for u in json.load(open(sys.argv[1])) if u.get(\"active\") is True]; print(json.dumps(data, indent=2))' ~/shell-interactive-lab/data/users.json; fi > ~/shell-interactive-lab/workspace/m5_jq_12.json",
+      "verify_cmd": "python3 - \"$HOME/shell-interactive-lab/data/users.json\" \"$HOME/shell-interactive-lab/workspace/m5_jq_12.json\" <<'PY'\nimport json, sys\nsrc = json.load(open(sys.argv[1]))\nexpected = [{\"name\": u[\"name\"], \"role\": u[\"role\"]} for u in src if u.get(\"active\") is True]\ntry:\n    actual = json.load(open(sys.argv[2]))\nexcept Exception as e:\n    print(f\"FAIL: m5_jq_12.json 无效 JSON: {e}\"); sys.exit(1)\nif actual != expected:\n    print(f\"FAIL: JSON 内容不匹配\\n期望: {expected}\\n实际: {actual}\"); sys.exit(1)\nprint(\"PASS: 精简版 JSON 数组重构通过！\")\nPY",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-json-jq-13",
+      "title": "导出TSV制表符报表",
+      "difficulty": "进阶",
+      "prompt": "将 `~/shell-interactive-lab/data/users.json` 中所有用户转换为制表符（Tab）分隔的 TSV 行，列顺序为 `id`、`name`、`role`、`active`（保持原顺序、无表头），保存到 `~/shell-interactive-lab/workspace/m5_jq_13.tsv`。",
+      "expected": "1\\tAlice Chen\\tadmin\\ttrue\\n2\\tBob Li\\tdeveloper\\ttrue\\n...",
+      "hint": "jq -r '.[] | [.id, .name, .role, .active] | @tsv' users.json",
+      "solution": "if command -v jq >/dev/null 2>&1; then jq -r '.[] | [.id, .name, .role, .active] | @tsv' ~/shell-interactive-lab/data/users.json; else python3 -c 'import json,sys; [print(\"%s\\t%s\\t%s\\t%s\" % (u[\"id\"], u[\"name\"], u[\"role\"], str(u[\"active\"]).lower())) for u in json.load(open(sys.argv[1]))]' ~/shell-interactive-lab/data/users.json; fi > ~/shell-interactive-lab/workspace/m5_jq_13.tsv",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m5_jq_13.tsv\"\nexpected=$(python3 -c 'import json,sys; print(\"\\n\".join(\"%s\\t%s\\t%s\\t%s\" % (u[\"id\"], u[\"name\"], u[\"role\"], str(u[\"active\"]).lower()) for u in json.load(open(sys.argv[1]))))' \"$HOME/shell-interactive-lab/data/users.json\")\nactual=$(sed 's/\\r$//' \"$f\" 2>/dev/null || true)\n[[ \"$actual\" == \"$expected\" ]] || { echo \"FAIL: TSV 报表不匹配\"; exit 1; }\necho \"PASS: JSON 转 TSV 报表通过！\"",
+      "setup_commands": []
+    },
+    {
+      "id": "m5-json-jq-14",
+      "title": "生成用户统计摘要JSON",
+      "difficulty": "进阶",
+      "prompt": "基于 `~/shell-interactive-lab/data/users.json` 动态计算并生成一个合法的 JSON 对象，包含 `total`、`active_count`、`inactive_count` 三个整数字段，保存到 `~/shell-interactive-lab/workspace/m5_jq_14.json`。",
+      "expected": "{\"total\": 6, \"active_count\": 4, \"inactive_count\": 2}",
+      "hint": "jq '{total: length, active_count: ([.[] | select(.active)] | length), inactive_count: ([.[] | select(.active | not)] | length)}' users.json",
+      "solution": "if command -v jq >/dev/null 2>&1; then jq '{total: length, active_count: ([.[] | select(.active == true)] | length), inactive_count: ([.[] | select(.active == false)] | length)}' ~/shell-interactive-lab/data/users.json; else python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); a=sum(1 for u in d if u.get(\"active\") is True); print(json.dumps({\"total\":len(d),\"active_count\":a,\"inactive_count\":len(d)-a}, indent=2))' ~/shell-interactive-lab/data/users.json; fi > ~/shell-interactive-lab/workspace/m5_jq_14.json",
+      "verify_cmd": "python3 - \"$HOME/shell-interactive-lab/data/users.json\" \"$HOME/shell-interactive-lab/workspace/m5_jq_14.json\" <<'PY'\nimport json, sys\nd = json.load(open(sys.argv[1]))\na = sum(1 for u in d if u.get(\"active\") is True)\nexpected = {\"total\": len(d), \"active_count\": a, \"inactive_count\": len(d) - a}\ntry:\n    actual = json.load(open(sys.argv[2]))\nexcept Exception as e:\n    print(f\"FAIL: m5_jq_14.json 无效 JSON: {e}\"); sys.exit(1)\nif actual != expected:\n    print(f\"FAIL: 统计摘要不匹配\\n期望: {expected}\\n实际: {actual}\"); sys.exit(1)\nprint(\"PASS: 用户统计摘要 JSON 生成通过！\")\nPY",
+      "setup_commands": []
+    }
+  ]
+}

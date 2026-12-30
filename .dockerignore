@@ -1,0 +1,13 @@
+.git
+.github
+.devcontainer
+tests
+__pycache__
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+start.ps1
+README.md
+CONTRIBUTING.md
+LICENSE

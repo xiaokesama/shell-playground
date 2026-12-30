@@ -1,0 +1,323 @@
+{
+  "m1-quotes": [
+    {
+      "id": "m1-quotes-8",
+      "title": "获取变量字符串长度",
+      "difficulty": "入门",
+      "prompt": "使用 `${#name}` 获取预置变量 `$name`（值为 `Alice Chen`）的字符长度，写入 `~/shell-interactive-lab/workspace/m1_q8.txt`。",
+      "expected": "10",
+      "hint": "printf '%d\\n' \"${#name}\" > ~/shell-interactive-lab/workspace/m1_q8.txt",
+      "solution": "printf '%d\\n' \"${#name}\" > ~/shell-interactive-lab/workspace/m1_q8.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q8.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"10\" ]] && { echo \"PASS: 字符串长度正确 (10)！\"; exit 0; }; echo \"FAIL: 期望 '10'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-quotes-9",
+      "title": "双引号内转义美元符",
+      "difficulty": "入门",
+      "prompt": "使用双引号配合反斜杠 `\\$`，向 `~/shell-interactive-lab/workspace/m1_q9.txt` 写入精确内容：`Price: $99`。",
+      "expected": "Price: $99",
+      "hint": "双引号里 $9 会被当成位置参数，必须写成 \\$99：printf \"%s\\n\" \"Price: \\$99\" > ~/shell-interactive-lab/workspace/m1_q9.txt",
+      "solution": "printf \"%s\\n\" \"Price: \\$99\" > ~/shell-interactive-lab/workspace/m1_q9.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q9.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'Price: $99' ]] && { echo \"PASS: 双引号转义美元符正确！\"; exit 0; }; echo \"FAIL: 期望 'Price: \\$99'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-quotes-10",
+      "title": "变量内字符串替换",
+      "difficulty": "实战",
+      "prompt": "使用 Bash 参数替换 `${name/Alice/Bob}`，将预置变量 `$name` 中的 `Alice` 替换为 `Bob`，结果写入 `~/shell-interactive-lab/workspace/m1_q10.txt`。",
+      "expected": "Bob Chen",
+      "hint": "printf '%s\\n' \"${name/Alice/Bob}\" > ~/shell-interactive-lab/workspace/m1_q10.txt",
+      "solution": "printf '%s\\n' \"${name/Alice/Bob}\" > ~/shell-interactive-lab/workspace/m1_q10.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q10.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'Bob Chen' ]] && { echo \"PASS: 参数字符串替换正确！\"; exit 0; }; echo \"FAIL: 期望 'Bob Chen'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-quotes-11",
+      "title": "去掉文件名后缀 ${var%.ext}",
+      "difficulty": "实战",
+      "prompt": "已为你预置变量 `log_name=\"access.log\"`。使用 `${log_name%.log}` 去掉末尾的 `.log` 后缀，把结果 `access` 写入 `~/shell-interactive-lab/workspace/m1_q11.txt`。",
+      "expected": "access",
+      "hint": "printf '%s\\n' \"${log_name%.log}\" > ~/shell-interactive-lab/workspace/m1_q11.txt",
+      "solution": "printf '%s\\n' \"${log_name%.log}\" > ~/shell-interactive-lab/workspace/m1_q11.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q11.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'access' ]] && { echo \"PASS: 去后缀参数展开正确！\"; exit 0; }; echo \"FAIL: 期望 'access'，实际为 '$act'\"; exit 1",
+      "setup_commands": [
+        "log_name=\"access.log\""
+      ]
+    },
+    {
+      "id": "m1-quotes-12",
+      "title": "花括号批量展开列表",
+      "difficulty": "实战",
+      "prompt": "使用花括号展开 `app_{dev,staging,prod}`，通过 `printf '%s\\n'` 生成 3 行环境名称写入 `~/shell-interactive-lab/workspace/m1_q12.txt`。",
+      "expected": "app_dev\\napp_staging\\napp_prod",
+      "hint": "printf '%s\\n' app_{dev,staging,prod} > ~/shell-interactive-lab/workspace/m1_q12.txt",
+      "solution": "printf '%s\\n' app_{dev,staging,prod} > ~/shell-interactive-lab/workspace/m1_q12.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q12.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; exp=$'app_dev\\napp_staging\\napp_prod'; act=\"$(cat \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 花括号批量展开完全正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-quotes-13",
+      "title": "算术展开 $((...)) 计算",
+      "difficulty": "进阶",
+      "prompt": "已为你预置变量 `a=15` 和 `b=4`。使用 Bash 算术展开 `$((a * b + 2))` 计算结果，写入 `~/shell-interactive-lab/workspace/m1_q13.txt`。",
+      "expected": "62",
+      "hint": "printf '%d\\n' \"$((a * b + 2))\" > ~/shell-interactive-lab/workspace/m1_q13.txt",
+      "solution": "printf '%d\\n' \"$((a * b + 2))\" > ~/shell-interactive-lab/workspace/m1_q13.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q13.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"62\" ]] && { echo \"PASS: 算术展开计算正确 (62)！\"; exit 0; }; echo \"FAIL: 期望 '62'，实际为 '$act'\"; exit 1",
+      "setup_commands": [
+        "a=15",
+        "b=4"
+      ]
+    },
+    {
+      "id": "m1-quotes-14",
+      "title": "变量全转大写 ${var^^}",
+      "difficulty": "进阶",
+      "prompt": "使用 Bash 4+ 大小写转换语法 `${role^^}`，将预置变量 `$role`（值为 `DevOps`）全部转为大写写入 `~/shell-interactive-lab/workspace/m1_q14.txt`。",
+      "expected": "DEVOPS",
+      "hint": "printf '%s\\n' \"${role^^}\" > ~/shell-interactive-lab/workspace/m1_q14.txt",
+      "solution": "printf '%s\\n' \"${role^^}\" > ~/shell-interactive-lab/workspace/m1_q14.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q14.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'DEVOPS' ]] && { echo \"PASS: 大写转换完全正确！\"; exit 0; }; echo \"FAIL: 期望 'DEVOPS'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    }
+  ],
+  "m1-redirect-pipe": [
+    {
+      "id": "m1-redirect-pipe-8",
+      "title": "Here-String 输入重定向 <<<",
+      "difficulty": "入门",
+      "prompt": "使用 Here-String（`<<<`）把字符串 `'hello shell'` 喂给 `tr 'a-z' 'A-Z'` 转为全大写，结果写入 `~/shell-interactive-lab/workspace/m1_r8.txt`。",
+      "expected": "HELLO SHELL",
+      "hint": "tr 'a-z' 'A-Z' <<< 'hello shell' > ~/shell-interactive-lab/workspace/m1_r8.txt",
+      "solution": "tr 'a-z' 'A-Z' <<< 'hello shell' > ~/shell-interactive-lab/workspace/m1_r8.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r8.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'HELLO SHELL' ]] && { echo \"PASS: Here-String 转换正确！\"; exit 0; }; echo \"FAIL: 期望 'HELLO SHELL'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-redirect-pipe-9",
+      "title": "输入重定向 < 纯净计数",
+      "difficulty": "入门",
+      "prompt": "使用输入重定向 `<` 让 `wc -c` 统计 `~/shell-interactive-lab/configs/app.conf` 的字节数（这样输出中不含文件名），写入 `~/shell-interactive-lab/workspace/m1_r9.txt`。",
+      "expected": "纯整数（不含文件路径）",
+      "hint": "wc -c < ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m1_r9.txt",
+      "solution": "wc -c < ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m1_r9.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r9.txt\"; exp=\"$(wc -c < \"$HOME/shell-interactive-lab/configs/app.conf\")\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 纯净字节数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-redirect-pipe-10",
+      "title": "Here-Doc 写入多行配置",
+      "difficulty": "实战",
+      "prompt": "使用 Here-Doc（`cat <<'EOF'`）向 `~/shell-interactive-lab/workspace/m1_r10.txt` 写入两行内容：第一行 `HOST=localhost`，第二行 `PORT=3000`。",
+      "expected": "HOST=localhost\\nPORT=3000",
+      "hint": "cat <<'EOF' > ~/shell-interactive-lab/workspace/m1_r10.txt\\nHOST=localhost\\nPORT=3000\\nEOF",
+      "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/m1_r10.txt\nHOST=localhost\nPORT=3000\nEOF",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r10.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; exp=$'HOST=localhost\\nPORT=3000'; act=\"$(cat \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: Here-Doc 多行写入正确！\"; exit 0; }; echo \"FAIL: 文件内容与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-redirect-pipe-11",
+      "title": "管道提取日志级别并去重",
+      "difficulty": "实战",
+      "prompt": "用管道提取 `~/shell-interactive-lab/logs/app.log` 第 3 列（日志级别），排序去重后保存到 `~/shell-interactive-lab/workspace/m1_r11.txt`。",
+      "expected": "ERROR\\nINFO\\nWARN",
+      "hint": "awk '{print $3}' ~/shell-interactive-lab/logs/app.log | sort -u > ~/shell-interactive-lab/workspace/m1_r11.txt",
+      "solution": "awk '{print $3}' ~/shell-interactive-lab/logs/app.log | sort -u > ~/shell-interactive-lab/workspace/m1_r11.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r11.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(awk '{print $3}' \"$HOME/shell-interactive-lab/logs/app.log\" | sort -u) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 日志级别去重列表正确！\"; exit 0; }; echo \"FAIL: m1_r11.txt 内容与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-redirect-pipe-12",
+      "title": "Bash 简写 &> 合并输出",
+      "difficulty": "实战",
+      "prompt": "使用 Bash 专属简写 `&>` 运行 `ls /etc/hosts /no_such_item`，把 stdout 和 stderr 合并写入 `~/shell-interactive-lab/workspace/m1_r12.txt`。",
+      "expected": "同时包含 /etc/hosts 与 no_such_item 报错信息",
+      "hint": "ls /etc/hosts /no_such_item &> ~/shell-interactive-lab/workspace/m1_r12.txt",
+      "solution": "ls /etc/hosts /no_such_item &> ~/shell-interactive-lab/workspace/m1_r12.txt || true",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r12.txt\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; grep -q '/etc/hosts' \"$f\" && grep -q 'no_such_item' \"$f\" && { echo \"PASS: &> 合并重定向成功！\"; exit 0; }; echo \"FAIL: 文件缺少 stdout 或 stderr 内容\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-redirect-pipe-13",
+      "title": "命令组 { ...; } 统一重定向",
+      "difficulty": "进阶",
+      "prompt": "使用命令组 `{ printf 'HEADER\\n'; head -n 2 ~/shell-interactive-lab/logs/app.log; }` 将表头和前 2 行日志一次性重定向到 `~/shell-interactive-lab/workspace/m1_r13.txt`。",
+      "expected": "第 1 行为 HEADER，后 2 行为 app.log 前两行",
+      "hint": "注意左花括号后要有空格、最后一条命令末尾要有分号：{ printf 'HEADER\\n'; head -n 2 ~/shell-interactive-lab/logs/app.log; } > ~/shell-interactive-lab/workspace/m1_r13.txt",
+      "solution": "{ printf 'HEADER\\n'; head -n 2 ~/shell-interactive-lab/logs/app.log; } > ~/shell-interactive-lab/workspace/m1_r13.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r13.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <({ printf 'HEADER\\n'; head -n 2 \"$HOME/shell-interactive-lab/logs/app.log\"; }) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 命令组统一重定向完全正确！\"; exit 0; }; echo \"FAIL: m1_r13.txt 内容与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-redirect-pipe-14",
+      "title": "tee -a 追加写入文件",
+      "difficulty": "进阶",
+      "prompt": "先向 `~/shell-interactive-lab/workspace/m1_r14.txt` 写入 `start`，再用 `printf 'end\\n' | tee -a ~/shell-interactive-lab/workspace/m1_r14.txt >/dev/null` 追加第二行。",
+      "expected": "start\\nend",
+      "hint": "printf 'start\\n' > ~/shell-interactive-lab/workspace/m1_r14.txt && printf 'end\\n' | tee -a ~/shell-interactive-lab/workspace/m1_r14.txt >/dev/null",
+      "solution": "printf 'start\\n' > ~/shell-interactive-lab/workspace/m1_r14.txt && printf 'end\\n' | tee -a ~/shell-interactive-lab/workspace/m1_r14.txt >/dev/null",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r14.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; exp=$'start\\nend'; act=\"$(cat \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: tee -a 追加写入正确！\"; exit 0; }; echo \"FAIL: 期望两行 start / end\"; exit 1",
+      "setup_commands": []
+    }
+  ],
+  "m1-exit-codes": [
+    {
+      "id": "m1-exit-codes-8",
+      "title": "记录 false 命令退出码",
+      "difficulty": "入门",
+      "prompt": "运行内建命令 `false`，紧接着把它的退出码 `$?` 写入 `~/shell-interactive-lab/workspace/m1_e8.txt`。",
+      "expected": "1",
+      "hint": "false; printf '%d\\n' \"$?\" > ~/shell-interactive-lab/workspace/m1_e8.txt",
+      "solution": "false; printf '%d\\n' \"$?\" > ~/shell-interactive-lab/workspace/m1_e8.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e8.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"1\" ]] && { echo \"PASS: false 退出码 1 记录正确！\"; exit 0; }; echo \"FAIL: 期望 '1'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-exit-codes-9",
+      "title": "目录存在性判断 -d",
+      "difficulty": "入门",
+      "prompt": "使用 `[[ -d ~/shell-interactive-lab/logs ]]` 判断目录存在，通过 `&&` 向 `~/shell-interactive-lab/workspace/m1_e9.txt` 写入 `IS_DIR`。",
+      "expected": "IS_DIR",
+      "hint": "[[ -d ~/shell-interactive-lab/logs ]] && printf 'IS_DIR\\n' > ~/shell-interactive-lab/workspace/m1_e9.txt",
+      "solution": "[[ -d ~/shell-interactive-lab/logs ]] && printf 'IS_DIR\\n' > ~/shell-interactive-lab/workspace/m1_e9.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e9.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"IS_DIR\" ]] && { echo \"PASS: 目录检测正确！\"; exit 0; }; echo \"FAIL: 期望 'IS_DIR'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-exit-codes-10",
+      "title": "文件非空判断 -s",
+      "difficulty": "实战",
+      "prompt": "使用 `[[ -s ~/shell-interactive-lab/logs/app.log ]]` 判断日志文件存在且非空，通过 `&&` 向 `~/shell-interactive-lab/workspace/m1_e10.txt` 写入 `NON_EMPTY`。",
+      "expected": "NON_EMPTY",
+      "hint": "[[ -s ~/shell-interactive-lab/logs/app.log ]] && printf 'NON_EMPTY\\n' > ~/shell-interactive-lab/workspace/m1_e10.txt",
+      "solution": "[[ -s ~/shell-interactive-lab/logs/app.log ]] && printf 'NON_EMPTY\\n' > ~/shell-interactive-lab/workspace/m1_e10.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e10.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"NON_EMPTY\" ]] && { echo \"PASS: 非空文件检测正确！\"; exit 0; }; echo \"FAIL: 期望 'NON_EMPTY'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-exit-codes-11",
+      "title": "逻辑取反 ! 检测无严重错误",
+      "difficulty": "实战",
+      "prompt": "使用 `! grep -q 'CRITICAL' ~/shell-interactive-lab/logs/app.log` 检测日志中**不包含** `CRITICAL`，满足条件时通过 `&&` 向 `~/shell-interactive-lab/workspace/m1_e11.txt` 写入 `CLEAN`。",
+      "expected": "CLEAN",
+      "hint": "! grep -q 'CRITICAL' ~/shell-interactive-lab/logs/app.log && printf 'CLEAN\\n' > ~/shell-interactive-lab/workspace/m1_e11.txt",
+      "solution": "! grep -q 'CRITICAL' ~/shell-interactive-lab/logs/app.log && printf 'CLEAN\\n' > ~/shell-interactive-lab/workspace/m1_e11.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e11.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"CLEAN\" ]] && { echo \"PASS: 逻辑取反检测成功！\"; exit 0; }; echo \"FAIL: 期望 'CLEAN'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-exit-codes-12",
+      "title": "分号 ; 无视失败继续执行",
+      "difficulty": "实战",
+      "prompt": "用分号 `;` 串联：先执行必然失败的 `ls /no_such_abc 2>/dev/null`，然后依然向 `~/shell-interactive-lab/workspace/m1_e12.txt` 写入 `CONTINUED`。",
+      "expected": "CONTINUED",
+      "hint": "ls /no_such_abc 2>/dev/null; printf 'CONTINUED\\n' > ~/shell-interactive-lab/workspace/m1_e12.txt",
+      "solution": "ls /no_such_abc 2>/dev/null; printf 'CONTINUED\\n' > ~/shell-interactive-lab/workspace/m1_e12.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e12.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"CONTINUED\" ]] && { echo \"PASS: 分号顺序执行验证正确！\"; exit 0; }; echo \"FAIL: 期望 'CONTINUED'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-exit-codes-13",
+      "title": "缺失命令触发 || 兜底",
+      "difficulty": "进阶",
+      "prompt": "使用 `command -v definitely_not_a_cmd_xyz >/dev/null 2>&1` 配合 `||`，在命令不存在时向 `~/shell-interactive-lab/workspace/m1_e13.txt` 写入 `NOT_INSTALLED`。",
+      "expected": "NOT_INSTALLED",
+      "hint": "command -v definitely_not_a_cmd_xyz >/dev/null 2>&1 || printf 'NOT_INSTALLED\\n' > ~/shell-interactive-lab/workspace/m1_e13.txt",
+      "solution": "command -v definitely_not_a_cmd_xyz >/dev/null 2>&1 || printf 'NOT_INSTALLED\\n' > ~/shell-interactive-lab/workspace/m1_e13.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e13.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"NOT_INSTALLED\" ]] && { echo \"PASS: 缺失命令兜底触发正确！\"; exit 0; }; echo \"FAIL: 期望 'NOT_INSTALLED'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m1-exit-codes-14",
+      "title": "串联多重 && 门禁检查",
+      "difficulty": "进阶",
+      "prompt": "用两个 `&&` 串联检查：先确认 `~/shell-interactive-lab/logs/app.log` 存在（`[[ -f ... ]]`），再确认其包含 `WARN`（`grep -q 'WARN'`），两项均通过时写入 `BOTH_OK` 到 `~/shell-interactive-lab/workspace/m1_e14.txt`。",
+      "expected": "BOTH_OK",
+      "hint": "[[ -f ~/shell-interactive-lab/logs/app.log ]] && grep -q 'WARN' ~/shell-interactive-lab/logs/app.log && printf 'BOTH_OK\\n' > ~/shell-interactive-lab/workspace/m1_e14.txt",
+      "solution": "[[ -f ~/shell-interactive-lab/logs/app.log ]] && grep -q 'WARN' ~/shell-interactive-lab/logs/app.log && printf 'BOTH_OK\\n' > ~/shell-interactive-lab/workspace/m1_e14.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e14.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"BOTH_OK\" ]] && { echo \"PASS: 多重门禁串联通过！\"; exit 0; }; echo \"FAIL: 期望 'BOTH_OK'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    }
+  ],
+  "m2-grep": [
+    {
+      "id": "m2-grep-8",
+      "title": "仅输出匹配片段 -o",
+      "difficulty": "入门",
+      "prompt": "使用 `grep -oE '[0-9]+ms'` 从 `~/shell-interactive-lab/logs/app.log` 中仅提取所有毫秒耗时片段（如 `180ms`），保存到 `~/shell-interactive-lab/workspace/m2_g8.txt`。",
+      "expected": "180ms\\n3000ms",
+      "hint": "grep -oE '[0-9]+ms' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g8.txt",
+      "solution": "grep -oE '[0-9]+ms' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g8.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g8.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -oE '[0-9]+ms' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: -o 精准片段提取正确！\"; exit 0; }; echo \"FAIL: m2_g8.txt 内容与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m2-grep-9",
+      "title": "行首锚定 ^ 查找配置项",
+      "difficulty": "入门",
+      "prompt": "使用行首锚定符 `^` 在 `~/shell-interactive-lab/configs/app.conf` 中匹配以 `PORT=` 开头的行，保存到 `~/shell-interactive-lab/workspace/m2_g9.txt`。",
+      "expected": "PORT=8080",
+      "hint": "grep '^PORT=' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_g9.txt",
+      "solution": "grep '^PORT=' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_g9.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g9.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'PORT=8080' ]] && { echo \"PASS: 行首锚定匹配正确！\"; exit 0; }; echo \"FAIL: 期望 'PORT=8080'，实际为 '$act'\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m2-grep-10",
+      "title": "查看匹配后 1 行上下文 -A",
+      "difficulty": "实战",
+      "prompt": "在 `~/shell-interactive-lab/logs/app.log` 中搜索 `deadlock`，使用 `-A 1` 连同其**后 1 行**一起保存到 `~/shell-interactive-lab/workspace/m2_g10.txt`。",
+      "expected": "deadlock 所在行 + 紧随其后的 health 日志行（共 2 行）",
+      "hint": "grep -A 1 'deadlock' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g10.txt",
+      "solution": "grep -A 1 'deadlock' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g10.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g10.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -A 1 'deadlock' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: -A 1 后文提取正确！\"; exit 0; }; echo \"FAIL: m2_g10.txt 内容与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m2-grep-11",
+      "title": "查看匹配前 1 行上下文 -B",
+      "difficulty": "实战",
+      "prompt": "在 `~/shell-interactive-lab/logs/app.log` 中搜索 `502`，使用 `-B 1` 连同其**前 1 行**一起保存到 `~/shell-interactive-lab/workspace/m2_g11.txt`。",
+      "expected": "502 前 1 行 + 502 所在行（共 2 行）",
+      "hint": "grep -B 1 '502' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g11.txt",
+      "solution": "grep -B 1 '502' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g11.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g11.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -B 1 '502' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: -B 1 前文提取正确！\"; exit 0; }; echo \"FAIL: m2_g11.txt 内容与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m2-grep-12",
+      "title": "递归目录只列文件名 -rl",
+      "difficulty": "实战",
+      "prompt": "使用 `grep -rl 'temporary'` 在 `~/shell-interactive-lab/files` 目录下递归查找包含 `temporary` 的文件，仅输出文件路径并排序保存到 `~/shell-interactive-lab/workspace/m2_g12.txt`。",
+      "expected": "files/cache/ 下两个包含 temporary 的文件路径",
+      "hint": "grep -rl 'temporary' ~/shell-interactive-lab/files | sort > ~/shell-interactive-lab/workspace/m2_g12.txt",
+      "solution": "grep -rl 'temporary' ~/shell-interactive-lab/files | sort > ~/shell-interactive-lab/workspace/m2_g12.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g12.txt\"; base=\"$HOME/shell-interactive-lab/files\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -rl 'temporary' \"$base\" | sort) \"$f\" >/dev/null 2>&1 && { echo \"PASS: -rl 递归定位文件完全正确！\"; exit 0; }; echo \"FAIL: m2_g12.txt 文件列表与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m2-grep-13",
+      "title": "整词精确匹配 -w",
+      "difficulty": "进阶",
+      "prompt": "使用 `grep -w '500'` 在 `~/shell-interactive-lab/logs/access.log` 中精确匹配整词 `500`（防止误匹配包含 500 的其他长数字），保存到 `~/shell-interactive-lab/workspace/m2_g13.txt`。",
+      "expected": "全部 4 条状态码为 500 的访问日志",
+      "hint": "grep -w '500' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_g13.txt",
+      "solution": "grep -w '500' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_g13.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g13.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -w '500' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: -w 整词匹配正确！\"; exit 0; }; echo \"FAIL: m2_g13.txt 内容与预期不符\"; exit 1",
+      "setup_commands": []
+    },
+    {
+      "id": "m2-grep-14",
+      "title": "限制最大匹配数 -m 2",
+      "difficulty": "进阶",
+      "prompt": "使用 `grep -m 2 'ERROR'` 从 `~/shell-interactive-lab/logs/app.log` 中只提取**前 2 条** `ERROR` 日志（找到即停止扫描，在大日志中极省时间），保存到 `~/shell-interactive-lab/workspace/m2_g14.txt`。",
+      "expected": "仅包含前 2 条 ERROR 日志",
+      "hint": "grep -m 2 'ERROR' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g14.txt",
+      "solution": "grep -m 2 'ERROR' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g14.txt",
+      "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g14.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -m 2 'ERROR' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: -m 2 限量匹配完全正确！\"; exit 0; }; echo \"FAIL: m2_g14.txt 内容与预期不符\"; exit 1",
+      "setup_commands": []
+    }
+  ]
+}

@@ -1,0 +1,1116 @@
+/* ==========================================================================
+   Shell 交互式实战训练营 — Frontend Application (Multi-Exercise Edition)
+   ========================================================================== */
+
+(() => {
+  'use strict';
+
+  const STORAGE_COMPLETED_EX_KEY = 'shell_playground_completed_ex_v2';
+  const STORAGE_LAST_LESSON_KEY = 'shell_playground_last_lesson_v1';
+
+  const state = {
+    lessons: [],
+    currentLessonId: null,
+    currentExerciseId: null,
+    completedExercises: new Set(),
+    ws: null,
+    wsConnected: false,
+    reconnectTimer: null,
+    reconnectAttempts: 0,
+    pendingPrepareLessonId: null,
+    pendingPrepareExercise: null, // { lesson_id, exercise_id }
+    term: null,
+    fitAddon: null,
+    useFallbackTerminal: false,
+  };
+
+  // DOM References
+  const elSidebar = document.getElementById('sidebar');
+  const elLessonNav = document.getElementById('lesson-nav');
+  const elLessonContent = document.getElementById('lesson-content');
+  const elProgressText = document.getElementById('progress-text');
+  const elProgressFill = document.getElementById('progress-fill');
+  const elConnBadge = document.getElementById('conn-badge');
+  const elConnText = document.getElementById('conn-text');
+  const elXtermContainer = document.getElementById('xterm-container');
+  const elFallbackTerminal = document.getElementById('fallback-terminal');
+  const elFallbackOutput = document.getElementById('fallback-output');
+  const elFallbackForm = document.getElementById('fallback-form');
+  const elFallbackInput = document.getElementById('fallback-input');
+  const elTerminalModeTag = document.getElementById('terminal-mode-tag');
+  const elTerminalPane = document.getElementById('terminal-pane');
+  const elSplitHandle = document.getElementById('split-handle');
+  const elToast = document.getElementById('toast');
+
+  // ---------- Utilities ----------
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function stripAnsi(str) {
+    return String(str)
+      .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
+      .replace(/\x1b\][^\x07]*\x07/g, '');
+  }
+
+  function getLessonExercises(lesson) {
+    if (!lesson) return [];
+    if (Array.isArray(lesson.exercises) && lesson.exercises.length > 0) {
+      return lesson.exercises;
+    }
+    if (lesson.exercise && typeof lesson.exercise === 'object') {
+      return [
+        {
+          id: `${lesson.id}-1`,
+          title: '本课实战练习',
+          difficulty: '实战',
+          ...lesson.exercise,
+        },
+      ];
+    }
+    return [];
+  }
+
+  function getDifficultyMeta(diff) {
+    if (diff === '入门') return { dotClass: 'diff-dot-easy', badgeClass: 'diff-easy', label: '入门' };
+    if (diff === '进阶') return { dotClass: 'diff-dot-hard', badgeClass: 'diff-hard', label: '进阶' };
+    return { dotClass: 'diff-dot-mid', badgeClass: 'diff-mid', label: diff || '实战' };
+  }
+
+  function getLessonProgress(lesson) {
+    const exs = getLessonExercises(lesson);
+    const total = exs.length;
+    const done = exs.filter((ex) => state.completedExercises.has(ex.id)).length;
+    return { done, total, allDone: total > 0 && done === total };
+  }
+
+  let toastTimer = null;
+  function showToast(msg, durationMs = 2400) {
+    elToast.textContent = msg;
+    elToast.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      elToast.classList.add('hidden');
+    }, durationMs);
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_COMPLETED_EX_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          state.completedExercises = new Set(arr);
+        }
+      }
+    } catch {
+      state.completedExercises = new Set();
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_COMPLETED_EX_KEY, JSON.stringify([...state.completedExercises]));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function updateProgressUI() {
+    let totalEx = 0;
+    let doneEx = 0;
+    let doneLessons = 0;
+    const totalLessons = state.lessons.length;
+
+    for (const lesson of state.lessons) {
+      const p = getLessonProgress(lesson);
+      totalEx += p.total;
+      doneEx += p.done;
+      if (p.allDone) doneLessons++;
+    }
+
+    elProgressText.textContent = `已完成 ${doneEx} / ${totalEx} 题 · ${doneLessons} / ${totalLessons} 课`;
+    const pct = totalEx > 0 ? Math.round((doneEx / totalEx) * 100) : 0;
+    elProgressFill.style.width = `${pct}%`;
+  }
+
+  // ---------- Lightweight Safe Markdown Renderer ----------
+
+  function renderInlineMd(text) {
+    let s = escapeHtml(text);
+    const codeTokens = [];
+    s = s.replace(/`([^`]+)`/g, (_, code) => {
+      const idx = codeTokens.length;
+      codeTokens.push(`<code>${code}</code>`);
+      return `\u0000CODE${idx}\u0000`;
+    });
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
+    s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)]);
+    return s;
+  }
+
+  function renderMarkdown(md) {
+    if (!md) return '';
+    const lines = String(md).replace(/\r\n/g, '\n').split('\n');
+    const html = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (line.trim() === '') {
+        i++;
+        continue;
+      }
+
+      if (line.trim().startsWith('```')) {
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith('```')) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        html.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+        continue;
+      }
+
+      if (
+        line.includes('|') &&
+        i + 1 < lines.length &&
+        /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(lines[i + 1])
+      ) {
+        const parseRow = (rowStr) =>
+          rowStr
+            .trim()
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map((c) => c.trim());
+
+        const headers = parseRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+          rows.push(parseRow(lines[i]));
+          i++;
+        }
+        let tableHtml = '<table><thead><tr>';
+        headers.forEach((h) => {
+          tableHtml += `<th>${renderInlineMd(h)}</th>`;
+        });
+        tableHtml += '</tr></thead><tbody>';
+        rows.forEach((r) => {
+          tableHtml += '<tr>';
+          headers.forEach((_, colIdx) => {
+            tableHtml += `<td>${renderInlineMd(r[colIdx] || '')}</td>`;
+          });
+          tableHtml += '</tr>';
+        });
+        tableHtml += '</tbody></table>';
+        html.push(tableHtml);
+        continue;
+      }
+
+      const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+      if (hMatch) {
+        const level = Math.min(hMatch[1].length + 1, 5);
+        html.push(`<h${level}>${renderInlineMd(hMatch[2])}</h${level}>`);
+        i++;
+        continue;
+      }
+
+      if (line.trim().startsWith('>')) {
+        const qLines = [];
+        while (i < lines.length && lines[i].trim().startsWith('>')) {
+          qLines.push(lines[i].trim().replace(/^>\s?/, ''));
+          i++;
+        }
+        html.push(`<blockquote>${qLines.map(renderInlineMd).join('<br/>')}</blockquote>`);
+        continue;
+      }
+
+      if (/^\s*[-*+]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*[-*+]\s+/, ''));
+          i++;
+        }
+        html.push(`<ul>${items.map((it) => `<li>${renderInlineMd(it)}</li>`).join('')}</ul>`);
+        continue;
+      }
+
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*\d+\.\s+/, ''));
+          i++;
+        }
+        html.push(`<ol>${items.map((it) => `<li>${renderInlineMd(it)}</li>`).join('')}</ol>`);
+        continue;
+      }
+
+      const pLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() !== '' &&
+        !lines[i].trim().startsWith('```') &&
+        !lines[i].trim().startsWith('>') &&
+        !/^(#{1,4})\s+/.test(lines[i]) &&
+        !/^\s*[-*+]\s+/.test(lines[i]) &&
+        !/^\s*\d+\.\s+/.test(lines[i])
+      ) {
+        pLines.push(lines[i]);
+        i++;
+      }
+      html.push(`<p>${pLines.map(renderInlineMd).join('<br/>')}</p>`);
+    }
+
+    return html.join('\n');
+  }
+
+  // ---------- Terminal Setup (xterm.js + Offline Fallback) ----------
+
+  function initTerminal() {
+    if (typeof window.Terminal === 'undefined') {
+      state.useFallbackTerminal = true;
+      elXtermContainer.classList.add('hidden');
+      elFallbackTerminal.classList.remove('hidden');
+      elTerminalModeTag.textContent = '轻量终端';
+
+      elFallbackForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cmd = elFallbackInput.value;
+        elFallbackInput.value = '';
+        sendTerminalInput(cmd + '\n');
+      });
+      return;
+    }
+
+    const term = new window.Terminal({
+      cursorBlink: true,
+      fontSize: 14,
+      lineHeight: 1.25,
+      fontFamily: '"JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace',
+      theme: {
+        background: '#090d14',
+        foreground: '#e5edf7',
+        cursor: '#38bdf8',
+        selectionBackground: 'rgba(56, 189, 248, 0.3)',
+        black: '#1e293b',
+        red: '#f87171',
+        green: '#4ade80',
+        yellow: '#fbbf24',
+        blue: '#60a5fa',
+        magenta: '#c084fc',
+        cyan: '#22d3ee',
+        white: '#f1f5f9',
+      },
+      scrollback: 3000,
+    });
+
+    if (window.FitAddon && window.FitAddon.FitAddon) {
+      const fitAddon = new window.FitAddon.FitAddon();
+      term.loadAddon(fitAddon);
+      state.fitAddon = fitAddon;
+    }
+
+    term.open(elXtermContainer);
+    state.term = term;
+
+    term.onData((data) => {
+      sendTerminalInput(data);
+    });
+
+    fitAndResizeTerminal();
+    window.addEventListener('resize', () => {
+      fitAndResizeTerminal();
+    });
+  }
+
+  function fitAndResizeTerminal() {
+    if (!state.term || !state.fitAddon) return;
+    try {
+      state.fitAddon.fit();
+      if (state.wsConnected && state.term.cols && state.term.rows) {
+        wsSend({ type: 'resize', cols: state.term.cols, rows: state.term.rows });
+      }
+    } catch {
+      // Ignore fit errors during hidden layout transitions
+    }
+  }
+
+  function writeToTerminal(text) {
+    if (state.useFallbackTerminal) {
+      elFallbackOutput.textContent += stripAnsi(text);
+      if (elFallbackOutput.textContent.length > 60000) {
+        elFallbackOutput.textContent = elFallbackOutput.textContent.slice(-50000);
+      }
+      elFallbackOutput.scrollTop = elFallbackOutput.scrollHeight;
+    } else if (state.term) {
+      state.term.write(text);
+    }
+  }
+
+  function focusTerminal() {
+    if (state.useFallbackTerminal) {
+      elFallbackInput.focus();
+    } else if (state.term) {
+      state.term.focus();
+    }
+  }
+
+  // ---------- WebSocket Connection ----------
+
+  function setConnectionStatus(status) {
+    elConnBadge.classList.remove('conn-connected', 'conn-connecting', 'conn-disconnected');
+    if (status === 'connected') {
+      elConnBadge.classList.add('conn-connected');
+      elConnText.textContent = '已连接';
+    } else if (status === 'connecting') {
+      elConnBadge.classList.add('conn-connecting');
+      elConnText.textContent = '连接中...';
+    } else {
+      elConnBadge.classList.add('conn-disconnected');
+      elConnText.textContent = '重连中...';
+    }
+  }
+
+  function wsSend(payload) {
+    if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+      state.ws.send(JSON.stringify(payload));
+      return true;
+    }
+    return false;
+  }
+
+  function sendTerminalInput(data) {
+    if (!wsSend({ type: 'input', data })) {
+      showToast('终端尚未连接，正在尝试重连...');
+    }
+  }
+
+  function prepareLessonInTerminal(lessonId) {
+    if (!lessonId) return;
+    if (state.wsConnected) {
+      wsSend({ type: 'prepare_lesson', lesson_id: lessonId });
+      state.pendingPrepareLessonId = null;
+    } else {
+      state.pendingPrepareLessonId = lessonId;
+    }
+  }
+
+  function prepareExerciseInTerminal(lessonId, exerciseId) {
+    if (!lessonId || !exerciseId) return;
+    if (state.wsConnected) {
+      wsSend({ type: 'prepare_exercise', lesson_id: lessonId, exercise_id: exerciseId });
+      state.pendingPrepareExercise = null;
+    } else {
+      state.pendingPrepareExercise = { lesson_id: lessonId, exercise_id: exerciseId };
+    }
+  }
+
+  function connectWebSocket(isManual = false) {
+    if (state.reconnectTimer) {
+      clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = null;
+    }
+    if (state.ws) {
+      try {
+        state.ws.onclose = null;
+        state.ws.close();
+      } catch {
+        // ignore
+      }
+      state.ws = null;
+    }
+
+    setConnectionStatus('connecting');
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${proto}//${window.location.host}/ws/terminal`;
+    const ws = new WebSocket(wsUrl);
+    state.ws = ws;
+
+    ws.onopen = () => {
+      state.wsConnected = true;
+      state.reconnectAttempts = 0;
+      setConnectionStatus('connected');
+      fitAndResizeTerminal();
+
+      const targetLesson = state.pendingPrepareLessonId || state.currentLessonId;
+      if (targetLesson) {
+        prepareLessonInTerminal(targetLesson);
+      }
+      if (state.pendingPrepareExercise) {
+        const { lesson_id, exercise_id } = state.pendingPrepareExercise;
+        setTimeout(() => prepareExerciseInTerminal(lesson_id, exercise_id), 250);
+      }
+      if (isManual) {
+        showToast('终端已重新连接');
+      }
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type === 'output' && typeof msg.data === 'string') {
+          writeToTerminal(msg.data);
+        } else if (msg.type === 'ready' && msg.message) {
+          showToast(msg.message, 1800);
+        }
+      } catch {
+        if (typeof event.data === 'string') {
+          writeToTerminal(event.data);
+        }
+      }
+    };
+
+    ws.onerror = () => {
+      // onclose handles reconnect
+    };
+
+    ws.onclose = () => {
+      state.wsConnected = false;
+      setConnectionStatus('disconnected');
+      state.reconnectAttempts++;
+      const delay = Math.min(1000 * Math.pow(1.6, state.reconnectAttempts - 1), 8000);
+      state.reconnectTimer = setTimeout(() => connectWebSocket(false), delay);
+    };
+  }
+
+  // ---------- Sidebar & Lesson Rendering ----------
+
+  function renderSidebar() {
+    if (!state.lessons.length) {
+      elLessonNav.innerHTML = '<div class="loading-state">暂无课程数据</div>';
+      return;
+    }
+
+    const groups = [];
+    const groupMap = new Map();
+    for (const lesson of state.lessons) {
+      const mod = lesson.module || '课程列表';
+      if (!groupMap.has(mod)) {
+        const g = { module: mod, lessons: [] };
+        groupMap.set(mod, g);
+        groups.push(g);
+      }
+      groupMap.get(mod).lessons.push(lesson);
+    }
+
+    elLessonNav.innerHTML = groups
+      .map((g) => {
+        const itemsHtml = g.lessons
+          .map((l) => {
+            const isActive = l.id === state.currentLessonId;
+            const prog = getLessonProgress(l);
+            const classes = ['lesson-item'];
+            if (isActive) classes.push('active');
+            if (prog.allDone) classes.push('completed');
+            const iconText = prog.allDone ? '✓' : String(l.order);
+
+            let badgeClass = 'lesson-ex-badge';
+            let badgeText = `${prog.done}/${prog.total}`;
+            if (prog.allDone) {
+              badgeClass += ' done';
+              badgeText = `✓ ${prog.done}/${prog.total}`;
+            } else if (prog.done > 0) {
+              badgeClass += ' partial';
+            }
+
+            return `
+              <button class="${classes.join(' ')}" data-lesson-id="${escapeHtml(l.id)}">
+                <span class="lesson-status-icon">${escapeHtml(iconText)}</span>
+                <span class="lesson-item-title">${escapeHtml(l.title)}</span>
+                ${prog.total > 0 ? `<span class="${badgeClass}">${escapeHtml(badgeText)}</span>` : ''}
+              </button>
+            `;
+          })
+          .join('');
+        return `
+          <div class="module-group">
+            <div class="module-title">${escapeHtml(g.module)}</div>
+            ${itemsHtml}
+          </div>
+        `;
+      })
+      .join('');
+
+    elLessonNav.querySelectorAll('.lesson-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-lesson-id');
+        selectLesson(id, true);
+      });
+    });
+  }
+
+  function renderExerciseSection(lesson, nextLesson) {
+    const container = document.getElementById('exercise-card-host');
+    if (!container) return;
+
+    const exercises = getLessonExercises(lesson);
+    if (exercises.length === 0) {
+      container.innerHTML = '';
+      return;
+    }
+
+    let exIdx = exercises.findIndex((e) => e.id === state.currentExerciseId);
+    if (exIdx < 0) {
+      exIdx = 0;
+      state.currentExerciseId = exercises[0].id;
+    }
+    const ex = exercises[exIdx];
+    const nextEx = exIdx < exercises.length - 1 ? exercises[exIdx + 1] : null;
+    const isExPassed = state.completedExercises.has(ex.id);
+    const diffMeta = getDifficultyMeta(ex.difficulty);
+    const prog = getLessonProgress(lesson);
+    const hasExSetup = Array.isArray(ex.setup_commands) && ex.setup_commands.length > 0;
+
+    const pillsHtml = exercises
+      .map((item, idx) => {
+        const dm = getDifficultyMeta(item.difficulty);
+        const passed = state.completedExercises.has(item.id);
+        const active = item.id === ex.id;
+        const cls = ['ex-pill'];
+        if (active) cls.push('active');
+        if (passed) cls.push('passed');
+        return `
+          <button class="${cls.join(' ')}" data-ex-id="${escapeHtml(item.id)}" title="${escapeHtml(item.title || `题 ${idx + 1}`)} (${escapeHtml(dm.label)})">
+            <span class="diff-dot ${dm.dotClass}"></span>
+            <span>题 ${idx + 1}</span>
+            ${passed ? '<span>✓</span>' : ''}
+          </button>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div class="exercise-card">
+        <div class="exercise-top-row">
+          <span class="exercise-badge">🎯 本课实战题库（已完成 ${prog.done} / ${prog.total} 题）</span>
+          ${hasExSetup ? '<button id="btn-reprepare-ex" class="btn btn-xs btn-ghost" title="重新执行本题专属前置命令">🔄 重新准备本题环境</button>' : ''}
+        </div>
+
+        <div class="exercise-pills" role="tablist" aria-label="本课习题列表">
+          ${pillsHtml}
+        </div>
+
+        <div class="exercise-detail-head">
+          <div class="exercise-title-group">
+            <h3 class="exercise-title">题 ${exIdx + 1}：${escapeHtml(ex.title || '实战练习')}</h3>
+            <span class="diff-badge ${diffMeta.badgeClass}">${escapeHtml(diffMeta.label)}</span>
+            ${isExPassed ? '<span class="meta-pill meta-pill-done">✓ 已通过</span>' : ''}
+          </div>
+        </div>
+
+        <div class="exercise-prompt md-body">${renderMarkdown(ex.prompt)}</div>
+
+        ${
+          ex.expected
+            ? `
+              <div class="exercise-expected">
+                <div class="exercise-expected-title">期望结果示例</div>
+                <pre>${escapeHtml(ex.expected)}</pre>
+              </div>
+            `
+            : ''
+        }
+
+        <div class="exercise-toolbar">
+          <button id="btn-verify" class="btn btn-success">✓ 检查本题</button>
+          ${ex.hint ? '<button id="btn-toggle-hint" class="btn btn-amber">💡 查看提示</button>' : ''}
+          ${ex.solution ? '<button id="btn-toggle-solution" class="btn btn-ghost">🔑 查看参考答案</button>' : ''}
+          ${
+            nextEx
+              ? `<button id="btn-next-ex" class="btn btn-primary" style="margin-left:auto;">下一题 →</button>`
+              : nextLesson
+                ? `<button id="btn-next-ex-lesson" class="btn btn-primary" style="margin-left:auto;">下一课 →</button>`
+                : ''
+          }
+        </div>
+
+        <div id="verify-result" class="verify-result hidden"></div>
+
+        ${
+          ex.hint
+            ? `
+              <div id="hint-box" class="collapsible-box hint-box hidden">
+                <div class="md-body"><strong>💡 思路提示：</strong>${renderInlineMd(ex.hint)}</div>
+              </div>
+            `
+            : ''
+        }
+
+        ${
+          ex.solution
+            ? `
+              <div id="solution-box" class="collapsible-box hidden">
+                <div class="solution-head">
+                  <span>🔑 参考答案</span>
+                  <div class="solution-actions">
+                    <button id="btn-run-solution" class="btn btn-primary btn-xs">▶ 一键运行答案</button>
+                    <button id="btn-fill-solution" class="btn btn-xs">📋 填入终端</button>
+                  </div>
+                </div>
+                <pre class="solution-code">${escapeHtml(ex.solution)}</pre>
+              </div>
+            `
+            : ''
+        }
+      </div>
+    `;
+
+    // Pill switching
+    container.querySelectorAll('.ex-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const targetExId = pill.getAttribute('data-ex-id');
+        selectExercise(lesson, nextLesson, targetExId, true);
+      });
+    });
+
+    // Re-prepare exercise env button
+    const btnReprepareEx = document.getElementById('btn-reprepare-ex');
+    if (btnReprepareEx) {
+      btnReprepareEx.addEventListener('click', () => {
+        prepareExerciseInTerminal(lesson.id, ex.id);
+        focusTerminal();
+        showToast(`已重新准备「题 ${exIdx + 1}」环境`);
+      });
+    }
+
+    // Verify button
+    const btnVerify = document.getElementById('btn-verify');
+    if (btnVerify) {
+      btnVerify.addEventListener('click', () => verifyCurrentExercise(lesson, ex, nextEx, nextLesson));
+    }
+
+    // Hint & Solution toggles
+    const btnHint = document.getElementById('btn-toggle-hint');
+    const hintBox = document.getElementById('hint-box');
+    if (btnHint && hintBox) {
+      btnHint.addEventListener('click', () => hintBox.classList.toggle('hidden'));
+    }
+
+    const btnSolution = document.getElementById('btn-toggle-solution');
+    const solutionBox = document.getElementById('solution-box');
+    if (btnSolution && solutionBox) {
+      btnSolution.addEventListener('click', () => solutionBox.classList.toggle('hidden'));
+    }
+
+    const btnRunSolution = document.getElementById('btn-run-solution');
+    if (btnRunSolution && ex.solution) {
+      btnRunSolution.addEventListener('click', () => {
+        sendTerminalInput(ex.solution + '\n');
+        focusTerminal();
+        showToast('已在终端运行参考答案，稍后点击“检查本题”即可验证');
+      });
+    }
+
+    const btnFillSolution = document.getElementById('btn-fill-solution');
+    if (btnFillSolution && ex.solution) {
+      btnFillSolution.addEventListener('click', () => {
+        sendTerminalInput(ex.solution);
+        focusTerminal();
+        showToast('已将参考答案填入终端，可编辑后按 Enter 执行');
+      });
+    }
+
+    // Next exercise / Next lesson
+    const btnNextEx = document.getElementById('btn-next-ex');
+    if (btnNextEx && nextEx) {
+      btnNextEx.addEventListener('click', () => selectExercise(lesson, nextLesson, nextEx.id, true));
+    }
+    const btnNextExLesson = document.getElementById('btn-next-ex-lesson');
+    if (btnNextExLesson && nextLesson) {
+      btnNextExLesson.addEventListener('click', () => selectLesson(nextLesson.id, true));
+    }
+  }
+
+  function selectExercise(lesson, nextLesson, exerciseId, triggerSetup = true) {
+    const exercises = getLessonExercises(lesson);
+    const ex = exercises.find((e) => e.id === exerciseId);
+    if (!ex) return;
+
+    state.currentExerciseId = ex.id;
+    renderExerciseSection(lesson, nextLesson);
+
+    if (triggerSetup && Array.isArray(ex.setup_commands) && ex.setup_commands.length > 0) {
+      prepareExerciseInTerminal(lesson.id, ex.id);
+    }
+  }
+
+  function renderLesson(lesson) {
+    const idx = state.lessons.findIndex((l) => l.id === lesson.id);
+    const prevLesson = idx > 0 ? state.lessons[idx - 1] : null;
+    const nextLesson = idx >= 0 && idx < state.lessons.length - 1 ? state.lessons[idx + 1] : null;
+    const prog = getLessonProgress(lesson);
+
+    const envBadges = Array.isArray(lesson.env_badges) ? lesson.env_badges : [];
+    const sections = Array.isArray(lesson.sections) ? lesson.sections : [];
+    const tryCommands = Array.isArray(lesson.try_commands) ? lesson.try_commands : [];
+
+    const envBannerHtml = envBadges.length
+      ? `
+        <div class="env-banner">
+          <div class="env-banner-title">
+            <span>✨ 环境已自动就绪（已为你自动执行前置变量与目录准备，无需手打）</span>
+          </div>
+          <div class="env-badges">
+            ${envBadges.map((b) => `<span class="env-badge">${escapeHtml(b)}</span>`).join('')}
+          </div>
+        </div>
+      `
+      : '';
+
+    const sectionsHtml = sections
+      .map(
+        (sec) => `
+          <article class="lesson-section">
+            <h2>${escapeHtml(sec.heading)}</h2>
+            <div class="md-body">${renderMarkdown(sec.body_md)}</div>
+          </article>
+        `
+      )
+      .join('');
+
+    const tryHtml = tryCommands.length
+      ? `
+        <div class="block-heading">⚡ 动手试一试（点击直接发送到右侧真实终端）</div>
+        <div class="try-list">
+          ${tryCommands
+            .map(
+              (tc, i) => `
+                <div class="try-card">
+                  <div class="try-card-top">
+                    <span class="try-label">${escapeHtml(tc.label || `示例 ${i + 1}`)}</span>
+                    <div class="try-actions">
+                      <button class="btn btn-primary btn-xs btn-run-try" data-try-idx="${i}">▶ 一键运行</button>
+                      <button class="btn btn-xs btn-fill-try" data-try-idx="${i}">📋 填入终端</button>
+                    </div>
+                  </div>
+                  <pre class="try-cmd">${escapeHtml(tc.cmd)}</pre>
+                  ${tc.explain ? `<p class="try-explain">${renderInlineMd(tc.explain)}</p>` : ''}
+                </div>
+              `
+            )
+            .join('')}
+        </div>
+      `
+      : '';
+
+    const footerHtml = `
+      <div class="lesson-footer">
+        <button id="btn-prev-lesson" class="btn btn-ghost" ${prevLesson ? '' : 'disabled'}>
+          ← ${prevLesson ? escapeHtml(prevLesson.title) : '已是第一课'}
+        </button>
+        <button id="btn-next-lesson" class="btn btn-primary" ${nextLesson ? '' : 'disabled'}>
+          ${nextLesson ? `下一课：${escapeHtml(nextLesson.title)} →` : '已到最后一课 🎉'}
+        </button>
+      </div>
+    `;
+
+    elLessonContent.innerHTML = `
+      <div class="lesson-header">
+        <div class="lesson-meta">
+          <span class="meta-pill">第 ${escapeHtml(lesson.order)} 课</span>
+          <span class="meta-pill">${escapeHtml(lesson.module)}</span>
+          ${lesson.estimated_minutes ? `<span class="meta-pill">⏱ 约 ${escapeHtml(lesson.estimated_minutes)} 分钟</span>` : ''}
+          ${prog.allDone ? '<span class="meta-pill meta-pill-done">✓ 本课全部通过</span>' : `<span class="meta-pill">练习进度 ${prog.done}/${prog.total}</span>`}
+        </div>
+        <h1 class="lesson-title">${escapeHtml(lesson.title)}</h1>
+        <p class="lesson-summary">${escapeHtml(lesson.summary || '')}</p>
+      </div>
+      ${envBannerHtml}
+      ${sectionsHtml}
+      ${tryHtml}
+      <div id="exercise-card-host"></div>
+      ${footerHtml}
+    `;
+
+    // Bind Try Command buttons
+    elLessonContent.querySelectorAll('.btn-run-try').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-try-idx'));
+        const tc = tryCommands[i];
+        if (tc && tc.cmd) {
+          sendTerminalInput(tc.cmd + '\n');
+          focusTerminal();
+        }
+      });
+    });
+
+    elLessonContent.querySelectorAll('.btn-fill-try').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-try-idx'));
+        const tc = tryCommands[i];
+        if (tc && tc.cmd) {
+          sendTerminalInput(tc.cmd);
+          focusTerminal();
+          showToast('已填入终端，可直接编辑后按 Enter 运行');
+        }
+      });
+    });
+
+    // Render Exercise Switcher + Active Exercise
+    renderExerciseSection(lesson, nextLesson);
+
+    // Bind Prev / Next lesson buttons
+    const btnPrev = document.getElementById('btn-prev-lesson');
+    if (btnPrev && prevLesson) {
+      btnPrev.addEventListener('click', () => selectLesson(prevLesson.id, true));
+    }
+    const btnNext = document.getElementById('btn-next-lesson');
+    if (btnNext && nextLesson) {
+      btnNext.addEventListener('click', () => selectLesson(nextLesson.id, true));
+    }
+
+    document.getElementById('lesson-pane').scrollTop = 0;
+  }
+
+  async function verifyCurrentExercise(lesson, ex, nextEx, nextLesson) {
+    const btnVerify = document.getElementById('btn-verify');
+    const resultEl = document.getElementById('verify-result');
+    if (!btnVerify || !resultEl) return;
+
+    btnVerify.disabled = true;
+    btnVerify.textContent = '⏳ 正在校验...';
+
+    try {
+      const resp = await fetch('/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lesson_id: lesson.id, exercise_id: ex.id }),
+      });
+      const data = await resp.json();
+
+      if (data.passed) {
+        state.completedExercises.add(ex.id);
+        saveProgress();
+        updateProgressUI();
+        renderSidebar();
+        // Re-render exercise section so pill checkmarks and lesson counts update immediately
+        renderExerciseSection(lesson, nextLesson);
+
+        const freshResultEl = document.getElementById('verify-result');
+        if (freshResultEl) {
+          freshResultEl.classList.remove('hidden', 'verify-fail');
+          freshResultEl.classList.add('verify-pass');
+          freshResultEl.innerHTML = `
+            <div class="verify-result-head">
+              <span>🎉 恭喜！本题校验通过！</span>
+              ${
+                nextEx
+                  ? `<button id="btn-pass-next-ex" class="btn btn-success btn-xs">下一题 →</button>`
+                  : nextLesson
+                    ? `<button id="btn-pass-next-lesson" class="btn btn-success btn-xs">本课全部完成，进入下一课 →</button>`
+                    : ''
+              }
+            </div>
+            ${data.output ? `<pre class="verify-output">${escapeHtml(data.output)}</pre>` : ''}
+          `;
+          const btnPassNextEx = document.getElementById('btn-pass-next-ex');
+          if (btnPassNextEx && nextEx) {
+            btnPassNextEx.addEventListener('click', () => selectExercise(lesson, nextLesson, nextEx.id, true));
+          }
+          const btnPassNextLesson = document.getElementById('btn-pass-next-lesson');
+          if (btnPassNextLesson && nextLesson) {
+            btnPassNextLesson.addEventListener('click', () => selectLesson(nextLesson.id, true));
+          }
+        }
+        return;
+      }
+
+      resultEl.classList.remove('hidden', 'verify-pass');
+      resultEl.classList.add('verify-fail');
+      resultEl.innerHTML = `
+        <div class="verify-result-head">
+          <span>❌ 尚未通过，请检查终端输出后重试</span>
+        </div>
+        ${data.output ? `<pre class="verify-output">${escapeHtml(data.output)}</pre>` : ''}
+        ${data.hint ? `<div style="margin-top:8px;font-size:12.5px;color:#fde68a;">💡 提示：${escapeHtml(data.hint)}</div>` : ''}
+      `;
+    } catch (err) {
+      resultEl.classList.remove('hidden', 'verify-pass');
+      resultEl.classList.add('verify-fail');
+      resultEl.innerHTML = `
+        <div class="verify-result-head"><span>⚠️ 校验请求失败</span></div>
+        <pre class="verify-output">${escapeHtml(err.message || String(err))}</pre>
+      `;
+    } finally {
+      const curBtn = document.getElementById('btn-verify');
+      if (curBtn) {
+        curBtn.disabled = false;
+        curBtn.textContent = '✓ 检查本题';
+      }
+    }
+  }
+
+  function selectLesson(lessonId, prepareEnv = true) {
+    const lesson = state.lessons.find((l) => l.id === lessonId);
+    if (!lesson) return;
+
+    state.currentLessonId = lesson.id;
+    const exercises = getLessonExercises(lesson);
+    const firstUnpassed = exercises.find((e) => !state.completedExercises.has(e.id));
+    const initialEx = firstUnpassed || exercises[0] || null;
+    state.currentExerciseId = initialEx ? initialEx.id : null;
+
+    try {
+      localStorage.setItem(STORAGE_LAST_LESSON_KEY, lesson.id);
+    } catch {
+      // ignore
+    }
+
+    renderSidebar();
+    renderLesson(lesson);
+
+    if (prepareEnv) {
+      prepareLessonInTerminal(lesson.id);
+      if (initialEx && Array.isArray(initialEx.setup_commands) && initialEx.setup_commands.length > 0) {
+        setTimeout(() => prepareExerciseInTerminal(lesson.id, initialEx.id), 300);
+      }
+    }
+  }
+
+  // ---------- Split Pane Dragging ----------
+
+  function initSplitResize() {
+    let dragging = false;
+
+    elSplitHandle.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      elSplitHandle.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const totalWidth = window.innerWidth;
+      const newTermWidth = Math.max(320, Math.min(totalWidth - 420, totalWidth - e.clientX));
+      elTerminalPane.style.width = `${newTermWidth}px`;
+      fitAndResizeTerminal();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      elSplitHandle.classList.remove('dragging');
+      document.body.style.cursor = '';
+      fitAndResizeTerminal();
+    });
+  }
+
+  // ---------- Global Toolbar Event Listeners ----------
+
+  function initToolbarEvents() {
+    document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+      elSidebar.classList.toggle('collapsed');
+      setTimeout(fitAndResizeTerminal, 220);
+    });
+
+    document.getElementById('btn-clear-progress').addEventListener('click', () => {
+      if (state.completedExercises.size === 0) return;
+      if (window.confirm('确定清空本地所有习题完成记录吗？')) {
+        state.completedExercises.clear();
+        saveProgress();
+        updateProgressUI();
+        renderSidebar();
+        const cur = state.lessons.find((l) => l.id === state.currentLessonId);
+        if (cur) renderLesson(cur);
+        showToast('已重置学习进度');
+      }
+    });
+
+    document.getElementById('btn-reset-lab').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-reset-lab');
+      btn.disabled = true;
+      try {
+        await fetch('/api/init-lab', { method: 'POST' });
+        if (state.currentLessonId) {
+          prepareLessonInTerminal(state.currentLessonId);
+        }
+        showToast('实验环境已重置并重新注入本课变量');
+      } catch {
+        showToast('重置实验环境失败，请检查后端服务');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btn-term-clear').addEventListener('click', () => {
+      if (state.useFallbackTerminal) {
+        elFallbackOutput.textContent = '';
+      } else if (state.term) {
+        state.term.clear();
+      }
+      sendTerminalInput('clear\n');
+      focusTerminal();
+    });
+
+    document.getElementById('btn-term-reprepare').addEventListener('click', () => {
+      if (state.currentLessonId) {
+        prepareLessonInTerminal(state.currentLessonId);
+        focusTerminal();
+        showToast('已重新注入本课前置环境');
+      }
+    });
+
+    document.getElementById('btn-term-reconnect').addEventListener('click', () => {
+      connectWebSocket(true);
+    });
+  }
+
+  // ---------- Bootstrap ----------
+
+  async function bootstrap() {
+    loadProgress();
+    initTerminal();
+    initSplitResize();
+    initToolbarEvents();
+    connectWebSocket(false);
+
+    try {
+      const resp = await fetch('/api/lessons');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      state.lessons = Array.isArray(data.lessons)
+        ? data.lessons.slice().sort((a, b) => (a.order || 0) - (b.order || 0))
+        : [];
+
+      updateProgressUI();
+
+      if (state.lessons.length > 0) {
+        let initialId = state.lessons[0].id;
+        try {
+          const saved = localStorage.getItem(STORAGE_LAST_LESSON_KEY);
+          if (saved && state.lessons.some((l) => l.id === saved)) {
+            initialId = saved;
+          }
+        } catch {
+          // ignore
+        }
+        selectLesson(initialId, true);
+      } else {
+        elLessonNav.innerHTML = '<div class="loading-state">未找到课程数据</div>';
+        elLessonContent.innerHTML = '<div class="loading-state">课程目录为空，请检查后端数据文件。</div>';
+      }
+    } catch (err) {
+      elLessonNav.innerHTML = '<div class="loading-state">加载失败</div>';
+      elLessonContent.innerHTML = `
+        <div class="loading-state">
+          无法加载课程列表（${escapeHtml(err.message || err)}）。请确认 <code>server.py</code> 已在 WSL2 中运行。
+        </div>
+      `;
+    }
+  }
+
+  bootstrap();
+})();

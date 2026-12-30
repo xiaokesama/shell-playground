@@ -1,0 +1,955 @@
+[
+  {
+    "id": "m1-quotes",
+    "order": 1,
+    "module": "模块 1：Shell 核心语法",
+    "title": "单引号 vs 双引号与变量",
+    "summary": "掌握单引号与双引号的本质区别，养成“引用变量必加双引号”的安全习惯，彻底避开空格拆参坑。",
+    "estimated_minutes": 10,
+    "env_badges": [
+      "变量: name=\"Alice Chen\"",
+      "变量: role=\"DevOps\"",
+      "目录: ~/shell-interactive-lab/workspace"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace",
+      "name=\"Alice Chen\"",
+      "role=\"DevOps\""
+    ],
+    "sections": [
+      {
+        "heading": "为什么引号这么重要？",
+        "body_md": "在 Bash 中，**空格默认是参数分隔符**。如果变量里包含空格（例如本节已经为你预置好的 `name=\"Alice Chen\"`），加不加引号、加哪种引号，结果会完全不同：\n\n- **单引号 `'...'`（所见即所得）**：里面的所有字符都是字面量，`$name` **不会**被展开。\n- **双引号 `\"...\"`（保护空格 + 允许展开）**：保留内部空格作为一个整体，同时把 `$name` 替换为 `Alice Chen`。\n- **不加引号 `$name`（危险）**：展开后会被空格拆成两个独立参数 `Alice` 和 `Chen`！"
+      },
+      {
+        "heading": "日常铁律",
+        "body_md": "只要读取变量，默认写成 `\"$var\"`；如果变量名紧跟字母或下划线，用花括号界定边界，例如 `\"${role}_team\"`；需要默认值时使用 `\"${VAR:-default}\"`。"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "单引号：原样输出",
+        "cmd": "printf '%s\\n' '$name'",
+        "explain": "单引号阻止变量展开，终端原样打印字面量 $name。"
+      },
+      {
+        "label": "双引号：安全展开",
+        "cmd": "printf '%s\\n' \"$name\"",
+        "explain": "双引号允许变量展开，同时把带空格的 Alice Chen 保护为一个整体参数。"
+      },
+      {
+        "label": "反面教材：不加引号",
+        "cmd": "printf '[%s]\\n' $name",
+        "explain": "不加引号会导致 Word Splitting，一个变量被拆成 [Alice] 和 [Chen] 两行！"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "m1-quotes-1",
+        "title": "单引号原样写入",
+        "difficulty": "入门",
+        "prompt": "使用**单引号**将字面量 `$name`（不要展开为 Alice Chen）写入 `~/shell-interactive-lab/workspace/m1_q1.txt`。",
+        "expected": "$name",
+        "hint": "单引号内的 $ 不会被解析：printf '%s\\n' '$name' > ~/shell-interactive-lab/workspace/m1_q1.txt",
+        "solution": "printf '%s\\n' '$name' > ~/shell-interactive-lab/workspace/m1_q1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q1.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == '$name' ]] && { echo \"PASS: 正确原样写入了字面量 \\$name！\"; exit 0; }; echo \"FAIL: 期望 '$name'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-quotes-2",
+        "title": "双引号安全展开变量",
+        "difficulty": "入门",
+        "prompt": "使用预置变量 `$name`（值为 `Alice Chen`），向 `~/shell-interactive-lab/workspace/m1_q2.txt` 写入精确内容：`Hello, Alice Chen!`",
+        "expected": "Hello, Alice Chen!",
+        "hint": "用双引号包裹 \"$name\"：printf 'Hello, %s!\\n' \"$name\" > ~/shell-interactive-lab/workspace/m1_q2.txt",
+        "solution": "printf 'Hello, %s!\\n' \"$name\" > ~/shell-interactive-lab/workspace/m1_q2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q2.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'Hello, Alice Chen!' ]] && { echo \"PASS: greeting 内容完全正确！\"; exit 0; }; echo \"FAIL: 期望 'Hello, Alice Chen!'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-quotes-3",
+        "title": "花括号界定变量边界",
+        "difficulty": "实战",
+        "prompt": "使用预置变量 `$role`（值为 `DevOps`）和花括号 `${role}`，向 `~/shell-interactive-lab/workspace/m1_q3.txt` 写入 `DevOps_team`。",
+        "expected": "DevOps_team",
+        "hint": "如果写 \"$role_team\" 会被当成未定义变量 role_team，必须写 \"${role}_team\"。",
+        "solution": "printf '%s\\n' \"${role}_team\" > ~/shell-interactive-lab/workspace/m1_q3.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q3.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'DevOps_team' ]] && { echo \"PASS: 花括号边界拼接正确！\"; exit 0; }; echo \"FAIL: 期望 'DevOps_team'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-quotes-4",
+        "title": "保护带空格的文件路径",
+        "difficulty": "实战",
+        "prompt": "将带空格的文件 `~/shell-interactive-lab/files/report 2026.txt` 复制到 `~/shell-interactive-lab/workspace/m1_q4.txt`。",
+        "expected": "m1_q4.txt 内容与 files/report 2026.txt 完全一致",
+        "hint": "路径包含空格，必须用双引号包起来（注意 ~ 写在双引号外或用 $HOME）：cp \"$HOME/shell-interactive-lab/files/report 2026.txt\" ~/shell-interactive-lab/workspace/m1_q4.txt",
+        "solution": "cp \"$HOME/shell-interactive-lab/files/report 2026.txt\" ~/shell-interactive-lab/workspace/m1_q4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q4.txt\"; src=\"$HOME/shell-interactive-lab/files/report 2026.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -q \"$src\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: 成功复制带空格文件！\"; exit 0; }; echo \"FAIL: m1_q4.txt 内容与源文件不一致\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-quotes-5",
+        "title": "变量默认值写法",
+        "difficulty": "实战",
+        "prompt": "使用 `${APP_PORT:-8080}` 语法（`APP_PORT` 未设置时回退到 `8080`），向 `~/shell-interactive-lab/workspace/m1_q5.txt` 写入 `port=8080`。",
+        "expected": "port=8080",
+        "hint": "printf 'port=%s\\n' \"${APP_PORT:-8080}\" > ~/shell-interactive-lab/workspace/m1_q5.txt",
+        "solution": "unset APP_PORT; printf 'port=%s\\n' \"${APP_PORT:-8080}\" > ~/shell-interactive-lab/workspace/m1_q5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q5.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'port=8080' ]] && { echo \"PASS: 变量默认值生效正确！\"; exit 0; }; echo \"FAIL: 期望 'port=8080'，实际为 '$act'\"; exit 1",
+        "setup_commands": [
+          "unset APP_PORT"
+        ]
+      },
+      {
+        "id": "m1-quotes-6",
+        "title": "命令替换拼接统计值",
+        "difficulty": "进阶",
+        "prompt": "使用命令替换 `$(...)` 获取 `~/shell-interactive-lab/logs/app.log` 的总行数，并以 `lines=<行数>` 的格式写入 `~/shell-interactive-lab/workspace/m1_q6.txt`。",
+        "expected": "lines=10",
+        "hint": "printf 'lines=%s\\n' \"$(wc -l < ~/shell-interactive-lab/logs/app.log)\" > ~/shell-interactive-lab/workspace/m1_q6.txt",
+        "solution": "printf 'lines=%s\\n' \"$(wc -l < ~/shell-interactive-lab/logs/app.log)\" > ~/shell-interactive-lab/workspace/m1_q6.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q6.txt\"; exp=\"lines=$(wc -l < \"$HOME/shell-interactive-lab/logs/app.log\")\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 命令替换结果正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-quotes-7",
+        "title": "向子 Shell 传递环境变量",
+        "difficulty": "进阶",
+        "prompt": "使用临时环境变量前缀 `ENV_TAG=prod` 启动子 Shell `bash -c '...'`，让子 Shell 把 `tag=prod` 写入 `~/shell-interactive-lab/workspace/m1_q7.txt`。",
+        "expected": "tag=prod",
+        "hint": "ENV_TAG=prod bash -c 'printf \"tag=%s\\n\" \"$ENV_TAG\"' > ~/shell-interactive-lab/workspace/m1_q7.txt",
+        "solution": "ENV_TAG=prod bash -c 'printf \"tag=%s\\n\" \"$ENV_TAG\"' > ~/shell-interactive-lab/workspace/m1_q7.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_q7.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'tag=prod' ]] && { echo \"PASS: 环境变量已正确传入子 Shell！\"; exit 0; }; echo \"FAIL: 期望 'tag=prod'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "m1-redirect-pipe",
+    "order": 2,
+    "module": "模块 1：Shell 核心语法",
+    "title": "重定向 (> / >> / 2>&1) 与管道 (|)",
+    "summary": "理解标准输出与标准错误两条通道，熟练掌握日志追加、错误合并以及管道与 tee 分流。",
+    "estimated_minutes": 10,
+    "env_badges": [
+      "目录: ~/shell-interactive-lab/workspace",
+      "日志: ~/shell-interactive-lab/logs/app.log"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace"
+    ],
+    "sections": [
+      {
+        "heading": "三条数据通道与常用重定向",
+        "body_md": "每个命令默认有 3 条通道：`0`（stdin 标准输入）、`1`（stdout 标准输出）、`2`（stderr 标准错误）。\n\n| 写法 | 作用 |\n| :--- | :--- |\n| `cmd > file` | 覆盖写入正常输出 |\n| `cmd >> file` | 追加写入正常输出 |\n| `cmd 2> err.log` | 仅把报错写入文件 |\n| `cmd > all.log 2>&1` | 正常输出和报错**全部**写入同一个文件 |\n| `cmd >/dev/null 2>&1` | 丢弃所有输出（静默执行） |"
+      },
+      {
+        "heading": "高频避坑：`2>&1` 的顺序",
+        "body_md": "重定向从左到右生效，因此 `2>&1` **必须写在 `> all.log` 之后**，这样标准错误才会跟着指向 `all.log`；反过来写 `2>&1 > all.log` 会导致报错依然打到屏幕上。"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "分开保存正常输出与报错",
+        "cmd": "ls /etc/hosts /no_such_path > ok.log 2> err.log; printf '=== ok.log ===\\n'; cat ok.log; printf '=== err.log ===\\n'; cat err.log",
+        "explain": "stdout 进了 ok.log，stderr 进了 err.log，两条通道互不干扰。"
+      },
+      {
+        "label": "管道 + tee 边看边存",
+        "cmd": "head -n 3 ~/shell-interactive-lab/logs/app.log | tee preview.log | wc -l",
+        "explain": "tee 一边把前 3 行存进 preview.log，一边继续送给下游 wc -l 统计行数。"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "m1-redirect-pipe-1",
+        "title": "覆盖写入文件 >",
+        "difficulty": "入门",
+        "prompt": "使用 `>` 将文本 `first-line` 覆盖写入 `~/shell-interactive-lab/workspace/m1_r1.txt`。",
+        "expected": "first-line",
+        "hint": "printf 'first-line\\n' > ~/shell-interactive-lab/workspace/m1_r1.txt",
+        "solution": "printf 'first-line\\n' > ~/shell-interactive-lab/workspace/m1_r1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r1.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == 'first-line' ]] && { echo \"PASS: 覆盖写入正确！\"; exit 0; }; echo \"FAIL: 期望 'first-line'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-redirect-pipe-2",
+        "title": "追加写入两行 >>",
+        "difficulty": "入门",
+        "prompt": "先用 `>` 写入 `line1` 到 `~/shell-interactive-lab/workspace/m1_r2.txt`，再用 `>>` 追加 `line2` 到同一文件（最终共 2 行）。",
+        "expected": "line1\\nline2",
+        "hint": "printf 'line1\\n' > ~/shell-interactive-lab/workspace/m1_r2.txt && printf 'line2\\n' >> ~/shell-interactive-lab/workspace/m1_r2.txt",
+        "solution": "printf 'line1\\n' > ~/shell-interactive-lab/workspace/m1_r2.txt && printf 'line2\\n' >> ~/shell-interactive-lab/workspace/m1_r2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r2.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; exp=$'line1\\nline2'; act=\"$(cat \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 追加写入两行完全正确！\"; exit 0; }; echo \"FAIL: 期望两行 line1 / line2，实际内容不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-redirect-pipe-3",
+        "title": "单独捕获标准错误 2>",
+        "difficulty": "实战",
+        "prompt": "运行 `ls /definitely_missing_file`，使用 `2>` 仅把报错信息保存到 `~/shell-interactive-lab/workspace/m1_r3.txt`。",
+        "expected": "包含 definitely_missing_file 的报错行",
+        "hint": "ls /definitely_missing_file 2> ~/shell-interactive-lab/workspace/m1_r3.txt",
+        "solution": "ls /definitely_missing_file 2> ~/shell-interactive-lab/workspace/m1_r3.txt || true",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r3.txt\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; grep -q 'definitely_missing_file' \"$f\" && { echo \"PASS: 成功捕获 stderr 错误输出！\"; exit 0; }; echo \"FAIL: 文件中未包含预期错误信息\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-redirect-pipe-4",
+        "title": "合并 stdout 与 stderr",
+        "difficulty": "实战",
+        "prompt": "运行 `ls /etc/hosts /definitely_missing_file`，将**正常输出和错误输出合并**写入 `~/shell-interactive-lab/workspace/m1_r4.txt`。",
+        "expected": "同时包含 /etc/hosts 和 definitely_missing_file 的报错信息",
+        "hint": "记住 2>&1 必须写在 > 文件 之后！",
+        "solution": "ls /etc/hosts /definitely_missing_file > ~/shell-interactive-lab/workspace/m1_r4.txt 2>&1 || true",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r4.txt\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; grep -q '/etc/hosts' \"$f\" || { echo \"FAIL: 缺少正常输出 /etc/hosts\"; exit 1; }; grep -q 'definitely_missing_file' \"$f\" || { echo \"FAIL: 缺少 stderr 错误信息（请检查 2>&1 顺序）\"; exit 1; }; echo \"PASS: stdout 与 stderr 合并重定向成功！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-redirect-pipe-5",
+        "title": "管道组合统计行数",
+        "difficulty": "实战",
+        "prompt": "用管道查看 `~/shell-interactive-lab/logs/app.log` 的前 5 行，并统计其中包含 `INFO` 的行数，把结果数字写入 `~/shell-interactive-lab/workspace/m1_r5.txt`。",
+        "expected": "3",
+        "hint": "head -n 5 ~/shell-interactive-lab/logs/app.log | grep -c 'INFO' > ~/shell-interactive-lab/workspace/m1_r5.txt",
+        "solution": "head -n 5 ~/shell-interactive-lab/logs/app.log | grep -c 'INFO' > ~/shell-interactive-lab/workspace/m1_r5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r5.txt\"; exp=\"$(head -n 5 \"$HOME/shell-interactive-lab/logs/app.log\" | grep -c 'INFO')\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 管道统计结果正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-redirect-pipe-6",
+        "title": "tee 三通管分流保存",
+        "difficulty": "进阶",
+        "prompt": "取 `~/shell-interactive-lab/logs/app.log` 的后 4 行，用 `tee` 一边保存到 `~/shell-interactive-lab/workspace/m1_r6_copy.txt`，一边通过管道统计行数写入 `~/shell-interactive-lab/workspace/m1_r6.txt`。",
+        "expected": "m1_r6_copy.txt 有 4 行日志，m1_r6.txt 内容为 4",
+        "hint": "tail -n 4 ~/shell-interactive-lab/logs/app.log | tee ~/shell-interactive-lab/workspace/m1_r6_copy.txt | wc -l > ~/shell-interactive-lab/workspace/m1_r6.txt",
+        "solution": "tail -n 4 ~/shell-interactive-lab/logs/app.log | tee ~/shell-interactive-lab/workspace/m1_r6_copy.txt | wc -l > ~/shell-interactive-lab/workspace/m1_r6.txt",
+        "verify_cmd": "f1=\"$HOME/shell-interactive-lab/workspace/m1_r6.txt\"; f2=\"$HOME/shell-interactive-lab/workspace/m1_r6_copy.txt\"; [[ -f \"$f1\" && -f \"$f2\" ]] || { echo \"FAIL: 缺少 m1_r6.txt 或 m1_r6_copy.txt\"; exit 1; }; [[ \"$(tr -d '[:space:]' < \"$f1\")\" == \"4\" ]] || { echo \"FAIL: m1_r6.txt 期望为 4\"; exit 1; }; diff -q <(tail -n 4 \"$HOME/shell-interactive-lab/logs/app.log\") \"$f2\" >/dev/null 2>&1 || { echo \"FAIL: m1_r6_copy.txt 内容不是最后 4 行\"; exit 1; }; echo \"PASS: tee 分流与统计全部正确！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-redirect-pipe-7",
+        "title": "丢弃报错只保留正常输出",
+        "difficulty": "进阶",
+        "prompt": "执行 `ls /etc/hosts /definitely_missing_file`，将错误输出丢弃到 `/dev/null`，仅把正常输出保存到 `~/shell-interactive-lab/workspace/m1_r7.txt`。",
+        "expected": "仅包含 /etc/hosts 一行，不含任何报错",
+        "hint": "ls /etc/hosts /definitely_missing_file > ~/shell-interactive-lab/workspace/m1_r7.txt 2>/dev/null",
+        "solution": "ls /etc/hosts /definitely_missing_file > ~/shell-interactive-lab/workspace/m1_r7.txt 2>/dev/null || true",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_r7.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; [[ \"$act\" == '/etc/hosts' ]] && { echo \"PASS: 已干净过滤报错只保留 stdout！\"; exit 0; }; echo \"FAIL: 期望仅包含 '/etc/hosts'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "m1-exit-codes",
+    "order": 3,
+    "module": "模块 1：Shell 核心语法",
+    "title": "退出码 $? 与条件执行 && / ||",
+    "summary": "学会通过退出码判断命令成败，用 && 和 || 优雅串联日常检测与兜底操作。",
+    "estimated_minutes": 10,
+    "env_badges": [
+      "变量: TARGET_FILE=\"/etc/hosts\"",
+      "目录: ~/shell-interactive-lab/workspace"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace",
+      "TARGET_FILE=\"/etc/hosts\""
+    ],
+    "sections": [
+      {
+        "heading": "0 代表成功，非 0 代表失败",
+        "body_md": "每条命令执行完都会返回一个退出码，保存在特殊变量 `$?` 中：\n\n- **`0`**：执行成功\n- **非 `0`（1–255）**：执行失败（例如文件不存在、命令未找到 `127`）"
+      },
+      {
+        "heading": "用 && 和 || 串联命令",
+        "body_md": "- `cmd1 && cmd2`：只有 `cmd1` **成功**时，才执行 `cmd2`。\n- `cmd1 || cmd2`：只有 `cmd1` **失败**时，才执行 `cmd2`（常用于报错提示或降级兜底）。\n- `cmd1 ; cmd2`：不管成功与否，顺序执行。"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "查看成功命令的退出码",
+        "cmd": "ls /etc/hosts >/dev/null; printf 'exit_code=%d\\n' \"$?\"",
+        "explain": "/etc/hosts 存在，ls 返回退出码 0。"
+      },
+      {
+        "label": "查看失败命令的退出码",
+        "cmd": "ls /no_such_file 2>/dev/null; printf 'exit_code=%d\\n' \"$?\"",
+        "explain": "文件不存在，ls 返回非零退出码（通常为 2）。"
+      },
+      {
+        "label": "静默检测工具是否安装",
+        "cmd": "command -v bash >/dev/null 2>&1 && printf 'bash ready\\n' || printf 'bash missing\\n'",
+        "explain": "借助 command -v 的退出码配合 && / || 做一行式检测。"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "m1-exit-codes-1",
+        "title": "保存成功退出码 0",
+        "difficulty": "入门",
+        "prompt": "运行 `ls /etc/hosts >/dev/null`，紧接着把它的退出码 `$?` 写入 `~/shell-interactive-lab/workspace/m1_e1.txt`。",
+        "expected": "0",
+        "hint": "ls /etc/hosts >/dev/null; printf '%d\\n' \"$?\" > ~/shell-interactive-lab/workspace/m1_e1.txt",
+        "solution": "ls /etc/hosts >/dev/null; printf '%d\\n' \"$?\" > ~/shell-interactive-lab/workspace/m1_e1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e1.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"0\" ]] && { echo \"PASS: 成功捕获退出码 0！\"; exit 0; }; echo \"FAIL: 期望 '0'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-exit-codes-2",
+        "title": "保存失败退出码",
+        "difficulty": "入门",
+        "prompt": "运行 `ls /no_such_path_xyz 2>/dev/null`，紧接着把它的非零退出码 `$?` 写入 `~/shell-interactive-lab/workspace/m1_e2.txt`。",
+        "expected": "一个非零整数（如 2）",
+        "hint": "ls /no_such_path_xyz 2>/dev/null; printf '%d\\n' \"$?\" > ~/shell-interactive-lab/workspace/m1_e2.txt",
+        "solution": "ls /no_such_path_xyz 2>/dev/null; printf '%d\\n' \"$?\" > ~/shell-interactive-lab/workspace/m1_e2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e2.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" =~ ^[1-9][0-9]*$ ]] && { echo \"PASS: 成功捕获非零退出码 ($act)！\"; exit 0; }; echo \"FAIL: 期望非零整数，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-exit-codes-3",
+        "title": "&& 成功时继续执行",
+        "difficulty": "实战",
+        "prompt": "检测预置变量 `$TARGET_FILE` 存在时（使用 `[[ -f \"$TARGET_FILE\" ]]`），通过 `&&` 向 `~/shell-interactive-lab/workspace/m1_e3.txt` 写入 `EXISTS`。",
+        "expected": "EXISTS",
+        "hint": "[[ -f \"$TARGET_FILE\" ]] && printf 'EXISTS\\n' > ~/shell-interactive-lab/workspace/m1_e3.txt",
+        "solution": "[[ -f \"$TARGET_FILE\" ]] && printf 'EXISTS\\n' > ~/shell-interactive-lab/workspace/m1_e3.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e3.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"EXISTS\" ]] && { echo \"PASS: && 条件执行正确！\"; exit 0; }; echo \"FAIL: 期望 'EXISTS'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-exit-codes-4",
+        "title": "|| 失败时触发兜底",
+        "difficulty": "实战",
+        "prompt": "检测不存在的文件 `/no_such_path_xyz`，利用 `||` 在失败时向 `~/shell-interactive-lab/workspace/m1_e4.txt` 写入 `FALLBACK`。",
+        "expected": "FALLBACK",
+        "hint": "[[ -f /no_such_path_xyz ]] || printf 'FALLBACK\\n' > ~/shell-interactive-lab/workspace/m1_e4.txt",
+        "solution": "[[ -f /no_such_path_xyz ]] || printf 'FALLBACK\\n' > ~/shell-interactive-lab/workspace/m1_e4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e4.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"FALLBACK\" ]] && { echo \"PASS: || 兜底分支触发正确！\"; exit 0; }; echo \"FAIL: 期望 'FALLBACK'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-exit-codes-5",
+        "title": "静默检测命令是否可用",
+        "difficulty": "实战",
+        "prompt": "用 `command -v bash >/dev/null 2>&1` 配合 `&&` 和 `||`：存在则向 `~/shell-interactive-lab/workspace/m1_e5.txt` 写入 `READY`，否则写入 `MISSING`。",
+        "expected": "READY",
+        "hint": "command -v bash >/dev/null 2>&1 && printf 'READY\\n' > ~/shell-interactive-lab/workspace/m1_e5.txt || printf 'MISSING\\n' > ~/shell-interactive-lab/workspace/m1_e5.txt",
+        "solution": "command -v bash >/dev/null 2>&1 && printf 'READY\\n' > ~/shell-interactive-lab/workspace/m1_e5.txt || printf 'MISSING\\n' > ~/shell-interactive-lab/workspace/m1_e5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e5.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"READY\" ]] && { echo \"PASS: 命令存在性检测正确！\"; exit 0; }; echo \"FAIL: 期望 'READY'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-exit-codes-6",
+        "title": "建目录成功后写入状态",
+        "difficulty": "进阶",
+        "prompt": "用 `&&` 串联两条命令：先创建目录 `~/shell-interactive-lab/workspace/m1_e6_dir`，成功后再往里面写入 `status.txt`（内容为 `done`）。",
+        "expected": "m1_e6_dir/status.txt 内容为 done",
+        "hint": "mkdir -p ~/shell-interactive-lab/workspace/m1_e6_dir && printf 'done\\n' > ~/shell-interactive-lab/workspace/m1_e6_dir/status.txt",
+        "solution": "mkdir -p ~/shell-interactive-lab/workspace/m1_e6_dir && printf 'done\\n' > ~/shell-interactive-lab/workspace/m1_e6_dir/status.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e6_dir/status.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"done\" ]] && { echo \"PASS: 建目录与写入串联成功！\"; exit 0; }; echo \"FAIL: 期望 'done'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m1-exit-codes-7",
+        "title": "grep -q 静默检测触发告警",
+        "difficulty": "进阶",
+        "prompt": "使用 `grep -q 'ERROR'` 检测 `~/shell-interactive-lab/logs/app.log` 是否包含报错，命中时通过 `&&` 向 `~/shell-interactive-lab/workspace/m1_e7.txt` 写入 `ALERT`。",
+        "expected": "ALERT",
+        "hint": "grep -q 'ERROR' ~/shell-interactive-lab/logs/app.log && printf 'ALERT\\n' > ~/shell-interactive-lab/workspace/m1_e7.txt",
+        "solution": "grep -q 'ERROR' ~/shell-interactive-lab/logs/app.log && printf 'ALERT\\n' > ~/shell-interactive-lab/workspace/m1_e7.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m1_e7.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"ALERT\" ]] && { echo \"PASS: 日志异常静默告警触发成功！\"; exit 0; }; echo \"FAIL: 期望 'ALERT'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "m2-grep",
+    "order": 4,
+    "module": "模块 2：文件查找与文本三剑客",
+    "title": "grep 日志检索与高亮过滤",
+    "summary": "掌握 grep 最常用的 7 个参数（-i/-n/-c/-v/-E/-C/-F），快速在海量日志中精准定位异常。",
+    "estimated_minutes": 10,
+    "env_badges": [
+      "日志: ~/shell-interactive-lab/logs/app.log",
+      "配置: ~/shell-interactive-lab/configs/app.conf",
+      "目录: ~/shell-interactive-lab/workspace"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace"
+    ],
+    "sections": [
+      {
+        "heading": "日常排查必背参数",
+        "body_md": "| 参数 | 作用 | 示例 |\n| :--- | :--- | :--- |\n| `-i` | 忽略大小写 | `grep -i 'error' app.log` |\n| `-n` | 显示行号 | `grep -n 'ERROR' app.log` |\n| `-c` | 统计匹配行数（无需 `\\| wc -l`） | `grep -c 'ERROR' app.log` |\n| `-v` | 反向排除 | `grep -v 'INFO' app.log` |\n| `-E` | 扩展正则（支持 `\\|` 或） | `grep -E 'ERROR\\|WARN' app.log` |\n| `-C 2` | 查看前后 2 行上下文 | `grep -C 2 'ERROR' app.log` |"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "带行号查看 ERROR",
+        "cmd": "grep -n 'ERROR' ~/shell-interactive-lab/logs/app.log",
+        "explain": "-n 会直接标出每条报错所在行号，方便快速定位。"
+      },
+      {
+        "label": "直接统计 ERROR 条数",
+        "cmd": "grep -c 'ERROR' ~/shell-interactive-lab/logs/app.log",
+        "explain": "直接用 -c 计数，比 grep ... | wc -l 更简洁高效。"
+      },
+      {
+        "label": "同时过滤 ERROR 或 WARN",
+        "cmd": "grep -E 'ERROR|WARN' ~/shell-interactive-lab/logs/app.log",
+        "explain": "-E 开启扩展正则后，| 表示“或者”。"
+      },
+      {
+        "label": "排除所有 INFO 日志",
+        "cmd": "grep -v 'INFO' ~/shell-interactive-lab/logs/app.log",
+        "explain": "-v 反向过滤，常用来去掉噪声日志或健康检查请求。"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "m2-grep-1",
+        "title": "筛选全部 ERROR 日志",
+        "difficulty": "入门",
+        "prompt": "从 `~/shell-interactive-lab/logs/app.log` 中筛选所有包含 `ERROR` 的日志行，保存到 `~/shell-interactive-lab/workspace/m2_g1.txt`（不带行号）。",
+        "expected": "包含全部 4 条 ERROR 原始日志",
+        "hint": "grep 'ERROR' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g1.txt",
+        "solution": "grep 'ERROR' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g1.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep 'ERROR' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 已准确提取全部 ERROR 日志！\"; exit 0; }; echo \"FAIL: 内容与预期不符（注意不要加 -n）\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-grep-2",
+        "title": "用 -c 直接统计 INFO 行数",
+        "difficulty": "入门",
+        "prompt": "使用 `grep -c` 统计 `~/shell-interactive-lab/logs/app.log` 中包含 `INFO` 的行数，把结果数字写入 `~/shell-interactive-lab/workspace/m2_g2.txt`。",
+        "expected": "4",
+        "hint": "grep -c 'INFO' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g2.txt",
+        "solution": "grep -c 'INFO' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g2.txt\"; exp=\"$(grep -c 'INFO' \"$HOME/shell-interactive-lab/logs/app.log\")\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: INFO 行数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-grep-3",
+        "title": "忽略大小写检索 -i",
+        "difficulty": "实战",
+        "prompt": "在 `~/shell-interactive-lab/logs/app.log` 中**忽略大小写**搜索包含 `gateway` 的行（会同时匹配 `[gateway]` 和 `Bad Gateway`），保存到 `~/shell-interactive-lab/workspace/m2_g3.txt`。",
+        "expected": "匹配包含 gateway 或 Gateway 的所有行",
+        "hint": "grep -i 'gateway' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g3.txt",
+        "solution": "grep -i 'gateway' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g3.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g3.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -i 'gateway' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 忽略大小写匹配完全正确！\"; exit 0; }; echo \"FAIL: 内容与 grep -i 'gateway' 不一致\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-grep-4",
+        "title": "扩展正则匹配多关键词",
+        "difficulty": "实战",
+        "prompt": "使用 `grep -E` 从 `~/shell-interactive-lab/logs/app.log` 中同时筛选出 `ERROR` 或 `WARN` 级别的日志，保存到 `~/shell-interactive-lab/workspace/m2_g4.txt`。",
+        "expected": "包含全部 ERROR 和 WARN 行",
+        "hint": "grep -E 'ERROR|WARN' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g4.txt",
+        "solution": "grep -E 'ERROR|WARN' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g4.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -E 'ERROR|WARN' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: ERROR|WARN 联合过滤正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-grep-5",
+        "title": "反向排除 INFO 日志",
+        "difficulty": "实战",
+        "prompt": "使用 `grep -v` 排除 `~/shell-interactive-lab/logs/app.log` 中所有包含 `INFO` 的行，将剩余日志保存到 `~/shell-interactive-lab/workspace/m2_g5.txt`。",
+        "expected": "不包含任何 INFO 的其余日志行",
+        "hint": "grep -v 'INFO' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g5.txt",
+        "solution": "grep -v 'INFO' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g5.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -v 'INFO' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 反向过滤正确！\"; exit 0; }; echo \"FAIL: 内容与 grep -v 'INFO' 不一致\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-grep-6",
+        "title": "带行号定位固定字符串",
+        "difficulty": "进阶",
+        "prompt": "使用 `-nF`（带行号 + 固定字符串，防止方括号被当成正则字符类）在 `~/shell-interactive-lab/logs/app.log` 中搜索 `[order]`，保存到 `~/shell-interactive-lab/workspace/m2_g6.txt`。",
+        "expected": "带行号前缀的 [order] 相关日志行",
+        "hint": "grep -nF '[order]' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g6.txt",
+        "solution": "grep -nF '[order]' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_g6.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g6.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -nF '[order]' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 固定字符串带行号检索正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符（注意用 -F 防止 [order] 被当成正则）\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-grep-7",
+        "title": "提取配置文件有效行",
+        "difficulty": "进阶",
+        "prompt": "使用 `grep -Ev` 过滤掉 `~/shell-interactive-lab/configs/app.conf` 中的注释行（`#` 开头）和空行，仅将有效配置行保存到 `~/shell-interactive-lab/workspace/m2_g7.txt`。",
+        "expected": "PORT=8080 / DEBUG=true / ENV=dev / MAX_CONN=100 / LOG_LEVEL=info",
+        "hint": "grep -Ev '^[[:space:]]*(#|$)' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_g7.txt",
+        "solution": "grep -Ev '^[[:space:]]*(#|$)' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_g7.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_g7.txt\"; src=\"$HOME/shell-interactive-lab/configs/app.conf\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(grep -Ev '^[[:space:]]*(#|$)' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 有效配置行提取完全正确！\"; exit 0; }; echo \"FAIL: 仍有注释行或空行未过滤干净\"; exit 1",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "m2-sort-uniq",
+    "order": 5,
+    "module": "模块 2：文件查找与文本三剑客",
+    "title": "cut / sort / uniq 统计访问排行",
+    "summary": "掌握 Unix 最经典的 Top-N 统计流水线，几秒钟从 Nginx 访问日志中揪出高频访问 IP。",
+    "estimated_minutes": 10,
+    "env_badges": [
+      "日志: ~/shell-interactive-lab/logs/access.log",
+      "目录: ~/shell-interactive-lab/workspace"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace"
+    ],
+    "sections": [
+      {
+        "heading": "万能 Top-N 排行榜公式",
+        "body_md": "日常分析日志时，这套四步组合拳几乎每天都会用到：\n\n`cut -d' ' -f1 access.log | sort | uniq -c | sort -rn | head -n 3`\n\n1. `cut -d' ' -f1`：按空格切分，取出第 1 列（客户端 IP）。\n2. `sort`：把相同的 IP 排在一起（**重要：`uniq` 只能合并相邻重复行，所以前面必须先 `sort`！**）。\n3. `uniq -c`：去重并在行首加上出现次数。\n4. `sort -rn | head -n 3`：按数字降序排列，取前 3 名。"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "预览前 5 行的客户端 IP",
+        "cmd": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log | head -n 5",
+        "explain": "先用 head 抽样确认第 1 列确实是 IP 地址。"
+      },
+      {
+        "label": "统计全部 IP 访问次数排行",
+        "cmd": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log | sort | uniq -c | sort -rn",
+        "explain": "完整的分组计数 + 降序排行流水线。"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "m2-sort-uniq-1",
+        "title": "cut 提取全部客户端 IP",
+        "difficulty": "入门",
+        "prompt": "使用 `cut -d' ' -f1` 提取 `~/shell-interactive-lab/logs/access.log` 中每一行的客户端 IP，保存到 `~/shell-interactive-lab/workspace/m2_s1.txt`。",
+        "expected": "共 16 行，每行一个 IP",
+        "hint": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_s1.txt",
+        "solution": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_s1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_s1.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(cut -d' ' -f1 \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 已正确提取全部 IP 列！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sort-uniq-2",
+        "title": "提取唯一 IP 并升序排列",
+        "difficulty": "入门",
+        "prompt": "提取 `~/shell-interactive-lab/logs/access.log` 中的所有客户端 IP，去重并按字典序升序排列，保存到 `~/shell-interactive-lab/workspace/m2_s2.txt`。",
+        "expected": "6 个不重复的 IP，按升序排列",
+        "hint": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log | sort -u > ~/shell-interactive-lab/workspace/m2_s2.txt",
+        "solution": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log | sort -u > ~/shell-interactive-lab/workspace/m2_s2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_s2.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(cut -d' ' -f1 \"$src\" | sort -u) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 唯一 IP 列表完全正确！\"; exit 0; }; echo \"FAIL: 内容与 sort -u 预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sort-uniq-3",
+        "title": "统计 Top 3 高频访问 IP",
+        "difficulty": "实战",
+        "prompt": "统计 `~/shell-interactive-lab/logs/access.log` 中访问次数排名前 3 的客户端 IP（保留 `uniq -c` 的 `次数 IP` 格式），保存到 `~/shell-interactive-lab/workspace/m2_s3.txt`。",
+        "expected": "3 行，每行 '<次数> <IP>' 按次数降序",
+        "hint": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log | sort | uniq -c | sort -rn | head -n 3 > ~/shell-interactive-lab/workspace/m2_s3.txt",
+        "solution": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log | sort | uniq -c | sort -rn | head -n 3 > ~/shell-interactive-lab/workspace/m2_s3.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_s3.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; [[ \"$(wc -l < \"$f\")\" -eq 3 ]] || { echo \"FAIL: 期望 3 行\"; exit 1; }; exp=\"$(cut -d' ' -f1 \"$src\" | sort | uniq -c | sort -rn | head -n 3 | awk '{print $1, $2}')\"; act=\"$(awk '{print $1, $2}' \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: Top 3 访问 IP 统计完全正确！\"; exit 0; }; echo \"FAIL: 排行结果不匹配\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sort-uniq-4",
+        "title": "计算独立访客数 (UV)",
+        "difficulty": "实战",
+        "prompt": "统计 `~/shell-interactive-lab/logs/access.log` 中共有多少个**不重复的 IP**，把最终整数写入 `~/shell-interactive-lab/workspace/m2_s4.txt`。",
+        "expected": "6",
+        "hint": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log | sort -u | wc -l > ~/shell-interactive-lab/workspace/m2_s4.txt",
+        "solution": "cut -d' ' -f1 ~/shell-interactive-lab/logs/access.log | sort -u | wc -l > ~/shell-interactive-lab/workspace/m2_s4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_s4.txt\"; exp=\"$(cut -d' ' -f1 \"$HOME/shell-interactive-lab/logs/access.log\" | sort -u | wc -l)\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 独立 IP 数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sort-uniq-5",
+        "title": "统计最热门的 Top 3 接口路径",
+        "difficulty": "实战",
+        "prompt": "提取 `~/shell-interactive-lab/logs/access.log` 第 7 列（请求路径），统计出现次数最多的前 3 个路径（`次数 路径` 格式），保存到 `~/shell-interactive-lab/workspace/m2_s5.txt`。",
+        "expected": "3 行，按访问次数降序排列的路径排行",
+        "hint": "cut -d' ' -f7 ~/shell-interactive-lab/logs/access.log | sort | uniq -c | sort -rn | head -n 3 > ~/shell-interactive-lab/workspace/m2_s5.txt",
+        "solution": "cut -d' ' -f7 ~/shell-interactive-lab/logs/access.log | sort | uniq -c | sort -rn | head -n 3 > ~/shell-interactive-lab/workspace/m2_s5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_s5.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; [[ \"$(wc -l < \"$f\")\" -eq 3 ]] || { echo \"FAIL: 期望 3 行\"; exit 1; }; exp=\"$(cut -d' ' -f7 \"$src\" | sort | uniq -c | sort -rn | head -n 3 | awk '{print $1}')\"; act=\"$(awk '{print $1}' \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: Top 3 热门接口统计正确！\"; exit 0; }; echo \"FAIL: 前 3 名的次数分布与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sort-uniq-6",
+        "title": "按响应字节数数值降序去重",
+        "difficulty": "进阶",
+        "prompt": "提取 `~/shell-interactive-lab/logs/access.log` 第 10 列（响应字节数），去重后按**数值从大到小**排序，保存到 `~/shell-interactive-lab/workspace/m2_s6.txt`。",
+        "expected": "4096 在最顶行，64 在最底行（按数值而非字典序）",
+        "hint": "sort -rn -u 可同时按数值降序并去重：cut -d' ' -f10 ~/shell-interactive-lab/logs/access.log | sort -rnu > ~/shell-interactive-lab/workspace/m2_s6.txt",
+        "solution": "cut -d' ' -f10 ~/shell-interactive-lab/logs/access.log | sort -rnu > ~/shell-interactive-lab/workspace/m2_s6.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_s6.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(cut -d' ' -f10 \"$src\" | sort -rnu) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 数值降序去重完全正确！\"; exit 0; }; echo \"FAIL: 排序结果不符（请确认使用了 -n 按数值排序）\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sort-uniq-7",
+        "title": "统计 HTTP 请求方法分布",
+        "difficulty": "进阶",
+        "prompt": "提取 `~/shell-interactive-lab/logs/access.log` 第 6 列并去掉开头的双引号 `\"`（得到 `GET` / `POST`），统计各方法出现次数并按次数降序写入 `~/shell-interactive-lab/workspace/m2_s7.txt`。",
+        "expected": "两行：12 GET 与 4 POST",
+        "hint": "用 tr -d '\"' 去掉引号：cut -d' ' -f6 ~/shell-interactive-lab/logs/access.log | tr -d '\"' | sort | uniq -c | sort -rn > ~/shell-interactive-lab/workspace/m2_s7.txt",
+        "solution": "cut -d' ' -f6 ~/shell-interactive-lab/logs/access.log | tr -d '\"' | sort | uniq -c | sort -rn > ~/shell-interactive-lab/workspace/m2_s7.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_s7.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; exp=\"$(cut -d' ' -f6 \"$src\" | tr -d '\"' | sort | uniq -c | sort -rn | awk '{print $1, $2}')\"; act=\"$(awk '{print $1, $2}' \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: HTTP 方法统计完全正确！\"; exit 0; }; echo \"FAIL: 结果与预期不符（注意去掉双引号）\"; exit 1",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "m2-sed",
+    "order": 6,
+    "module": "模块 2：文件查找与文本三剑客",
+    "title": "sed 高频配置替换与删行",
+    "summary": "用 sed 的 3 个核心操作搞定日常 80% 的配置修改：精准替换、自定义分隔符、以及安全原地编辑 -i。",
+    "estimated_minutes": 10,
+    "env_badges": [
+      "源配置: ~/shell-interactive-lab/configs/app.conf",
+      "安全练习: 各题输出独立文件，不污染源模板"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace",
+      "cp ~/shell-interactive-lab/configs/app.conf ~/shell-interactive-lab/workspace/app.conf"
+    ],
+    "sections": [
+      {
+        "heading": "日常最常用的 4 招 sed",
+        "body_md": "1. **查找替换**：`sed 's/旧内容/新内容/g' file`（不加 `g` 只替换每行第一个匹配）。\n2. **自定义分隔符**：替换路径或 URL 时把 `/` 换成 `|`，例如 `sed 's|/api/|/v2/api/|g' file`。\n3. **按行号截取**：`sed -n '3,6p' file`（`-n` 关闭默认输出，`p` 打印指定范围）。\n4. **删除空行或注释行**：`sed '/^#/d; /^$/d' file`。\n\n**安全习惯**：先不加 `-i` 预览结果，确认无误后再加 `sed -i` 原地生效！"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "查看当前配置副本",
+        "cmd": "cat ~/shell-interactive-lab/workspace/app.conf",
+        "explain": "本节已自动把 configs/app.conf 复制到了 workspace/app.conf。"
+      },
+      {
+        "label": "预览替换 PORT（不修改文件）",
+        "cmd": "sed 's/^PORT=8080$/PORT=9090/' ~/shell-interactive-lab/workspace/app.conf",
+        "explain": "不加 -i 时只打印预览结果，原文件丝毫未动。"
+      },
+      {
+        "label": "过滤注释行和空行预览",
+        "cmd": "sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' ~/shell-interactive-lab/workspace/app.conf",
+        "explain": "清爽查看配置文件中的有效键值对。"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "m2-sed-1",
+        "title": "替换端口号输出新文件",
+        "difficulty": "入门",
+        "prompt": "使用 `sed` 将 `~/shell-interactive-lab/configs/app.conf` 中的 `PORT=8080` 替换为 `PORT=9090`，并重定向保存到 `~/shell-interactive-lab/workspace/m2_sed_1.conf`。",
+        "expected": "PORT=9090，其余行与原配置相同",
+        "hint": "sed 's/^PORT=8080$/PORT=9090/' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_sed_1.conf",
+        "solution": "sed 's/^PORT=8080$/PORT=9090/' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_sed_1.conf",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_sed_1.conf\"; src=\"$HOME/shell-interactive-lab/configs/app.conf\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(sed 's/^PORT=8080$/PORT=9090/' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: PORT 替换完全正确！\"; exit 0; }; echo \"FAIL: m2_sed_1.conf 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sed-2",
+        "title": "删除所有注释行",
+        "difficulty": "入门",
+        "prompt": "使用 `sed` 删除 `~/shell-interactive-lab/configs/app.conf` 中所有以 `#` 开头的注释行，保存到 `~/shell-interactive-lab/workspace/m2_sed_2.conf`。",
+        "expected": "不含任何 # 注释行",
+        "hint": "sed '/^[[:space:]]*#/d' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_sed_2.conf",
+        "solution": "sed '/^[[:space:]]*#/d' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_sed_2.conf",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_sed_2.conf\"; src=\"$HOME/shell-interactive-lab/configs/app.conf\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(sed '/^[[:space:]]*#/d' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 注释行已全部删除！\"; exit 0; }; echo \"FAIL: m2_sed_2.conf 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sed-3",
+        "title": "sed -i 原地修改多个配置项",
+        "difficulty": "实战",
+        "prompt": "使用 `sed -i` 原地修改已为你准备好的副本 `~/shell-interactive-lab/workspace/m2_sed_3.conf`：将 `DEBUG=true` 改为 `DEBUG=false`，并将 `ENV=dev` 改为 `ENV=prod`。",
+        "expected": "DEBUG=false 且 ENV=prod，PORT=8080 与 MAX_CONN=100 不变",
+        "hint": "用分号串联两条替换：sed -i 's/^DEBUG=true$/DEBUG=false/; s/^ENV=dev$/ENV=prod/' ~/shell-interactive-lab/workspace/m2_sed_3.conf",
+        "solution": "sed -i 's/^DEBUG=true$/DEBUG=false/; s/^ENV=dev$/ENV=prod/' ~/shell-interactive-lab/workspace/m2_sed_3.conf",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_sed_3.conf\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; grep -q '^DEBUG=false$' \"$f\" || { echo \"FAIL: 缺少 DEBUG=false\"; exit 1; }; grep -q '^ENV=prod$' \"$f\" || { echo \"FAIL: 缺少 ENV=prod\"; exit 1; }; grep -q '^PORT=8080$' \"$f\" || { echo \"FAIL: PORT=8080 不应被修改\"; exit 1; }; grep -q '^MAX_CONN=100$' \"$f\" || { echo \"FAIL: MAX_CONN=100 不应被修改\"; exit 1; }; echo \"PASS: 原地多规则替换成功！\"",
+        "setup_commands": [
+          "cp ~/shell-interactive-lab/configs/app.conf ~/shell-interactive-lab/workspace/m2_sed_3.conf"
+        ]
+      },
+      {
+        "id": "m2-sed-4",
+        "title": "同时清理注释与空行",
+        "difficulty": "实战",
+        "prompt": "用一条 `sed` 命令同时删除 `~/shell-interactive-lab/configs/app.conf` 中的注释行和空行，保存到 `~/shell-interactive-lab/workspace/m2_sed_4.conf`。",
+        "expected": "仅保留 5 行有效键值对配置",
+        "hint": "sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_sed_4.conf",
+        "solution": "sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_sed_4.conf",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_sed_4.conf\"; src=\"$HOME/shell-interactive-lab/configs/app.conf\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 注释与空行清理完成！\"; exit 0; }; echo \"FAIL: m2_sed_4.conf 仍包含注释或空行\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sed-5",
+        "title": "按行号区间截取日志",
+        "difficulty": "实战",
+        "prompt": "使用 `sed -n '3,6p'` 截取 `~/shell-interactive-lab/logs/app.log` 的第 3 行到第 6 行，保存到 `~/shell-interactive-lab/workspace/m2_sed_5.txt`。",
+        "expected": "app.log 的第 3~6 行（共 4 行）",
+        "hint": "sed -n '3,6p' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_sed_5.txt",
+        "solution": "sed -n '3,6p' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/m2_sed_5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_sed_5.txt\"; src=\"$HOME/shell-interactive-lab/logs/app.log\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(sed -n '3,6p' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 第 3~6 行截取完全正确！\"; exit 0; }; echo \"FAIL: 截取的行区间与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sed-6",
+        "title": "用 | 分隔符替换 URL 路径",
+        "difficulty": "进阶",
+        "prompt": "使用自定义分隔符 `|`，将 `~/shell-interactive-lab/logs/access.log` 中所有的 `/api/` 替换为 `/v2/api/`，输出到 `~/shell-interactive-lab/workspace/m2_sed_6.log`。",
+        "expected": "所有 /api/ 路径均已替换为 /v2/api/",
+        "hint": "sed 's|/api/|/v2/api/|g' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_sed_6.log",
+        "solution": "sed 's|/api/|/v2/api/|g' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_sed_6.log",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_sed_6.log\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(sed 's|/api/|/v2/api/|g' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: URL 路径替换完全正确！\"; exit 0; }; echo \"FAIL: m2_sed_6.log 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-sed-7",
+        "title": "将配置文件转为 export 脚本",
+        "difficulty": "进阶",
+        "prompt": "把 `~/shell-interactive-lab/configs/app.conf` 中的注释行和空行删掉，并给剩下的每一行行首加上 `export `，保存到 `~/shell-interactive-lab/workspace/m2_sed_7.sh`。",
+        "expected": "每行形如 export PORT=8080",
+        "hint": "sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d; s/^/export /' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_sed_7.sh",
+        "solution": "sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d; s/^/export /' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_sed_7.sh",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_sed_7.sh\"; src=\"$HOME/shell-interactive-lab/configs/app.conf\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d; s/^/export /' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 配置成功转换为 export 脚本！\"; exit 0; }; echo \"FAIL: m2_sed_7.sh 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "m2-awk",
+    "order": 7,
+    "module": "模块 2：文件查找与文本三剑客",
+    "title": "awk 按列提取与状态码统计",
+    "summary": "学会用 awk 按列切分日志、按数值条件过滤以及一键分组计数，轻松替代繁琐的多级管道。",
+    "estimated_minutes": 10,
+    "env_badges": [
+      "日志: ~/shell-interactive-lab/logs/access.log",
+      "字段: $1=IP $7=路径 $9=状态码 $10=字节数"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace"
+    ],
+    "sections": [
+      {
+        "heading": "awk 最实用的 4 种写法",
+        "body_md": "`awk` 默认按任意空白自动切列：`$1` 是 IP，`$7` 是请求路径，`$9` 是 HTTP 状态码，`$10` 是响应字节数。\n\n1. **按列提取**：`awk '{ print $1, $7, $9 }' access.log`\n2. **条件筛选**：`awk '$9 >= 400 { print $9, $7 }' access.log`\n3. **列求和**：`awk '{ sum += $10 } END { print sum }' access.log`\n4. **分组计数**：`awk '{ cnt[$9]++ } END { for (c in cnt) print c, cnt[c] }' access.log`"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "提取 IP、路径与状态码",
+        "cmd": "awk '{ print $1, $7, $9 }' ~/shell-interactive-lab/logs/access.log | head -n 5",
+        "explain": "快速确认 $1、$7、$9 分别对应 IP、请求路径和 HTTP 状态码。"
+      },
+      {
+        "label": "筛选所有 4xx / 5xx 异常请求",
+        "cmd": "awk '$9 >= 400 { print $9, $7 }' ~/shell-interactive-lab/logs/access.log",
+        "explain": "awk 支持直接对字段做数值比较，非常直观。"
+      },
+      {
+        "label": "统计各状态码出现次数",
+        "cmd": "awk '{ cnt[$9]++ } END { for (c in cnt) print c, cnt[c] }' ~/shell-interactive-lab/logs/access.log | sort",
+        "explain": "用关联数组 cnt[$9]++ 一次扫描完成分组聚合。"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "m2-awk-1",
+        "title": "提取 IP 与状态码两列",
+        "difficulty": "入门",
+        "prompt": "使用 `awk` 提取 `~/shell-interactive-lab/logs/access.log` 每行的 IP（`$1`）和状态码（`$9`），以空格分隔保存到 `~/shell-interactive-lab/workspace/m2_a1.txt`。",
+        "expected": "共 16 行，每行形如 192.168.1.10 200",
+        "hint": "awk '{ print $1, $9 }' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_a1.txt",
+        "solution": "awk '{ print $1, $9 }' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_a1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_a1.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(awk '{ print $1, $9 }' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: IP 与状态码提取正确！\"; exit 0; }; echo \"FAIL: m2_a1.txt 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-awk-2",
+        "title": "提取 500 错误唯一路径",
+        "difficulty": "入门",
+        "prompt": "使用 `awk` 筛选 `~/shell-interactive-lab/logs/access.log` 中状态码等于 `500`（`$9 == 500`）的请求路径（`$7`），排序去重后保存到 `~/shell-interactive-lab/workspace/m2_a2.txt`。",
+        "expected": "/api/checkout 与 /api/pay（按字典序）",
+        "hint": "awk '$9 == 500 { print $7 }' ~/shell-interactive-lab/logs/access.log | sort -u > ~/shell-interactive-lab/workspace/m2_a2.txt",
+        "solution": "awk '$9 == 500 { print $7 }' ~/shell-interactive-lab/logs/access.log | sort -u > ~/shell-interactive-lab/workspace/m2_a2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_a2.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(awk '$9 == 500 { print $7 }' \"$src\" | sort -u) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 500 错误路径提取正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-awk-3",
+        "title": "筛选大响应请求 ($10 >= 2048)",
+        "difficulty": "实战",
+        "prompt": "筛选 `~/shell-interactive-lab/logs/access.log` 中响应字节数 `$10 >= 2048` 的请求，输出 `路径 字节数`（`$7, $10`），保存到 `~/shell-interactive-lab/workspace/m2_a3.txt`。",
+        "expected": "仅包含字节数 >= 2048 的 4 条请求记录",
+        "hint": "awk '$10 >= 2048 { print $7, $10 }' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_a3.txt",
+        "solution": "awk '$10 >= 2048 { print $7, $10 }' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_a3.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_a3.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(awk '$10 >= 2048 { print $7, $10 }' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 大响应请求筛选正确！\"; exit 0; }; echo \"FAIL: m2_a3.txt 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-awk-4",
+        "title": "汇总日志总响应流量",
+        "difficulty": "实战",
+        "prompt": "用 `awk` 对 `~/shell-interactive-lab/logs/access.log` 的第 10 列（响应字节数）求和，将总字节数写入 `~/shell-interactive-lab/workspace/m2_a4.txt`。",
+        "expected": "一个整数（总字节数）",
+        "hint": "awk '{ sum += $10 } END { print sum }' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_a4.txt",
+        "solution": "awk '{ sum += $10 } END { print sum }' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_a4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_a4.txt\"; exp=\"$(awk '{ sum += $10 } END { print sum }' \"$HOME/shell-interactive-lab/logs/access.log\")\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 总响应字节数计算正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-awk-5",
+        "title": "按状态码分组计数",
+        "difficulty": "实战",
+        "prompt": "用 `awk` 关联数组统计 `~/shell-interactive-lab/logs/access.log` 中每个 HTTP 状态码的出现次数（输出 `<状态码> <次数>`），按状态码升序保存到 `~/shell-interactive-lab/workspace/m2_a5.txt`。",
+        "expected": "200 9 / 404 3 / 500 4",
+        "hint": "awk '{ cnt[$9]++ } END { for (c in cnt) print c, cnt[c] }' ~/shell-interactive-lab/logs/access.log | sort > ~/shell-interactive-lab/workspace/m2_a5.txt",
+        "solution": "awk '{ cnt[$9]++ } END { for (c in cnt) print c, cnt[c] }' ~/shell-interactive-lab/logs/access.log | sort > ~/shell-interactive-lab/workspace/m2_a5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_a5.txt\"; src=\"$HOME/shell-interactive-lab/logs/access.log\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(awk '{ cnt[$9]++ } END { for (c in cnt) print c, cnt[c] }' \"$src\" | sort) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 状态码分组统计完全正确！\"; exit 0; }; echo \"FAIL: m2_a5.txt 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-awk-6",
+        "title": "用 -F= 解析配置键名",
+        "difficulty": "进阶",
+        "prompt": "使用 `awk -F'='` 从 `~/shell-interactive-lab/configs/app.conf` 所有包含 `=` 的配置行中提取键名（`$1`），保存到 `~/shell-interactive-lab/workspace/m2_a6.txt`。",
+        "expected": "PORT / DEBUG / ENV / MAX_CONN / LOG_LEVEL",
+        "hint": "awk -F'=' '/=/ { print $1 }' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_a6.txt",
+        "solution": "awk -F'=' '/=/ { print $1 }' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m2_a6.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_a6.txt\"; src=\"$HOME/shell-interactive-lab/configs/app.conf\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(awk -F'=' '/=/ { print $1 }' \"$src\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 配置键名解析正确！\"; exit 0; }; echo \"FAIL: m2_a6.txt 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-awk-7",
+        "title": "计算 200 请求平均字节数",
+        "difficulty": "进阶",
+        "prompt": "用 `awk` 计算 `~/shell-interactive-lab/logs/access.log` 中状态码为 `200` 的请求的平均响应字节数（四舍五入取整 `printf \"%.0f\\n\"`），写入 `~/shell-interactive-lab/workspace/m2_a7.txt`。",
+        "expected": "四舍五入后的整数平均值",
+        "hint": "awk '$9 == 200 { sum += $10; n++ } END { printf \"%.0f\\n\", sum / n }' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_a7.txt",
+        "solution": "awk '$9 == 200 { sum += $10; n++ } END { printf \"%.0f\\n\", sum / n }' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/m2_a7.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_a7.txt\"; exp=\"$(awk '$9 == 200 { sum += $10; n++ } END { printf \"%.0f\", sum / n }' \"$HOME/shell-interactive-lab/logs/access.log\")\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 200 请求平均字节数正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "m2-find",
+    "order": 8,
+    "module": "模块 2：文件查找与文本三剑客",
+    "title": "find 按条件查找与安全处理带空格文件名",
+    "summary": "掌握 find 按类型与名称递归查找，学会用 -exec ... {} + 安全批量操作包含空格的文件。",
+    "estimated_minutes": 10,
+    "env_badges": [
+      "目录: ~/shell-interactive-lab/files",
+      "含带空格文件: report 2026.txt"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace"
+    ],
+    "sections": [
+      {
+        "heading": "find 高频查找组合",
+        "body_md": "- `find <目录> -type f -name '*.log'`：只找普通文件，`-name` 参数务必加单引号防止 Shell 提前展开 `*`。\n- `find <目录> -maxdepth 1 -type f`：只看第一层，不递归进入子目录。\n- `find <目录> -mindepth 1 -type d`：查找所有子目录。\n- `find <目录> -type f -name '*.txt' -exec ls -lh {} +`：把找到的文件（哪怕含空格！）安全传给 `ls -lh`。"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "列出 files 下全部普通文件",
+        "cmd": "find ~/shell-interactive-lab/files -type f | sort",
+        "explain": "递归查看目录树中所有文件，注意其中包含带空格的文件名。"
+      },
+      {
+        "label": "仅查找 .log 文件",
+        "cmd": "find ~/shell-interactive-lab/files -type f -name '*.log'",
+        "explain": "单引号 '*.log' 确保通配符交给 find 自己解析。"
+      },
+      {
+        "label": "用 -exec 安全查看 .txt 文件大小",
+        "cmd": "find ~/shell-interactive-lab/files -type f -name '*.txt' -exec ls -lh {} +",
+        "explain": "即使文件名里带空格（如 report 2026.txt），-exec {} + 也能完美处理不报错！"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "m2-find-1",
+        "title": "递归查找全部 .txt 文件",
+        "difficulty": "入门",
+        "prompt": "使用 `find` 查找 `~/shell-interactive-lab/files` 及其子目录中所有 `.txt` 普通文件，按路径排序后保存到 `~/shell-interactive-lab/workspace/m2_f1.txt`。",
+        "expected": "files/ 下全部 .txt 文件完整路径（含 report 2026.txt），已排序",
+        "hint": "find ~/shell-interactive-lab/files -type f -name '*.txt' | sort > ~/shell-interactive-lab/workspace/m2_f1.txt",
+        "solution": "find ~/shell-interactive-lab/files -type f -name '*.txt' | sort > ~/shell-interactive-lab/workspace/m2_f1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_f1.txt\"; base=\"$HOME/shell-interactive-lab/files\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(find \"$base\" -type f -name '*.txt' | sort) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 全部 .txt 文件查找正确！\"; exit 0; }; echo \"FAIL: m2_f1.txt 列表与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-find-2",
+        "title": "查找全部 .tmp 临时文件",
+        "difficulty": "入门",
+        "prompt": "使用 `find` 查找 `~/shell-interactive-lab/files` 下所有 `.tmp` 普通文件，按路径排序后保存到 `~/shell-interactive-lab/workspace/m2_f2.txt`。",
+        "expected": "files/cache/ 下的两个 .tmp 文件路径，已排序",
+        "hint": "find ~/shell-interactive-lab/files -type f -name '*.tmp' | sort > ~/shell-interactive-lab/workspace/m2_f2.txt",
+        "solution": "find ~/shell-interactive-lab/files -type f -name '*.tmp' | sort > ~/shell-interactive-lab/workspace/m2_f2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_f2.txt\"; base=\"$HOME/shell-interactive-lab/files\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(find \"$base\" -type f -name '*.tmp' | sort) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 全部 .tmp 文件查找正确！\"; exit 0; }; echo \"FAIL: m2_f2.txt 列表与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-find-3",
+        "title": "限制查找深度 -maxdepth 1",
+        "difficulty": "实战",
+        "prompt": "仅查找 `~/shell-interactive-lab/files` **第一层目录**（不进入子目录）中的普通文件，排序后保存到 `~/shell-interactive-lab/workspace/m2_f3.txt`。",
+        "expected": "仅包含 files/report 2026.txt 一行",
+        "hint": "find ~/shell-interactive-lab/files -maxdepth 1 -type f | sort > ~/shell-interactive-lab/workspace/m2_f3.txt",
+        "solution": "find ~/shell-interactive-lab/files -maxdepth 1 -type f | sort > ~/shell-interactive-lab/workspace/m2_f3.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_f3.txt\"; base=\"$HOME/shell-interactive-lab/files\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(find \"$base\" -maxdepth 1 -type f | sort) \"$f\" >/dev/null 2>&1 && { echo \"PASS: -maxdepth 1 深度限制正确！\"; exit 0; }; echo \"FAIL: m2_f3.txt 列表与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-find-4",
+        "title": "列出所有子目录 -type d",
+        "difficulty": "实战",
+        "prompt": "查找 `~/shell-interactive-lab/files` 下的所有**子目录**（不包含 `files` 自身，使用 `-mindepth 1 -type d`），排序后保存到 `~/shell-interactive-lab/workspace/m2_f4.txt`。",
+        "expected": "cache / logs / notes 三个子目录完整路径",
+        "hint": "find ~/shell-interactive-lab/files -mindepth 1 -type d | sort > ~/shell-interactive-lab/workspace/m2_f4.txt",
+        "solution": "find ~/shell-interactive-lab/files -mindepth 1 -type d | sort > ~/shell-interactive-lab/workspace/m2_f4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_f4.txt\"; base=\"$HOME/shell-interactive-lab/files\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(find \"$base\" -mindepth 1 -type d | sort) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 子目录列表查找正确！\"; exit 0; }; echo \"FAIL: m2_f4.txt 列表与预期不符（注意排除 files 自身）\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-find-5",
+        "title": "找出文件名包含空格的文件",
+        "difficulty": "实战",
+        "prompt": "使用 `-name '* *'` 查找 `~/shell-interactive-lab/files` 下所有文件名包含**空格**的普通文件，排序后保存到 `~/shell-interactive-lab/workspace/m2_f5.txt`。",
+        "expected": "包含 old cache.tmp、daily report.log、report 2026.txt",
+        "hint": "find ~/shell-interactive-lab/files -type f -name '* *' | sort > ~/shell-interactive-lab/workspace/m2_f5.txt",
+        "solution": "find ~/shell-interactive-lab/files -type f -name '* *' | sort > ~/shell-interactive-lab/workspace/m2_f5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_f5.txt\"; base=\"$HOME/shell-interactive-lab/files\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(find \"$base\" -type f -name '* *' | sort) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 带空格文件名全部命中！\"; exit 0; }; echo \"FAIL: m2_f5.txt 列表与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-find-6",
+        "title": "find + -exec grep 跨文件检索",
+        "difficulty": "进阶",
+        "prompt": "使用 `find ... -exec grep -H 'learn' {} +` 在 `~/shell-interactive-lab/files` 下所有 `.txt` 文件中搜索包含 `learn` 的行，排序后保存到 `~/shell-interactive-lab/workspace/m2_f6.txt`。",
+        "expected": "带文件路径前缀的匹配行（来自 notes/todo.txt）",
+        "hint": "find ~/shell-interactive-lab/files -type f -name '*.txt' -exec grep -H 'learn' {} + | sort > ~/shell-interactive-lab/workspace/m2_f6.txt",
+        "solution": "find ~/shell-interactive-lab/files -type f -name '*.txt' -exec grep -H 'learn' {} + | sort > ~/shell-interactive-lab/workspace/m2_f6.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_f6.txt\"; base=\"$HOME/shell-interactive-lab/files\"; [[ -s \"$f\" ]] || { echo \"未找到或文件为空: $f\"; exit 1; }; diff -u <(find \"$base\" -type f -name '*.txt' -exec grep -H 'learn' {} + | sort) \"$f\" >/dev/null 2>&1 && { echo \"PASS: find + grep 联动检索完全正确！\"; exit 0; }; echo \"FAIL: m2_f6.txt 内容与预期不符\"; exit 1",
+        "setup_commands": []
+      },
+      {
+        "id": "m2-find-7",
+        "title": "统计 .log 文件总数",
+        "difficulty": "进阶",
+        "prompt": "查找 `~/shell-interactive-lab/files` 下全部 `.log` 普通文件，并统计一共有多少个，把数字写入 `~/shell-interactive-lab/workspace/m2_f7.txt`。",
+        "expected": "2",
+        "hint": "find ~/shell-interactive-lab/files -type f -name '*.log' | wc -l > ~/shell-interactive-lab/workspace/m2_f7.txt",
+        "solution": "find ~/shell-interactive-lab/files -type f -name '*.log' | wc -l > ~/shell-interactive-lab/workspace/m2_f7.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m2_f7.txt\"; exp=\"$(find \"$HOME/shell-interactive-lab/files\" -type f -name '*.log' | wc -l)\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(tr -d '[:space:]' < \"$f\")\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: .log 文件总数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "setup_commands": []
+      }
+    ]
+  }
+]

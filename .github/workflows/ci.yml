@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-exercises:
+    name: Static Checks & 210 Exercises
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install required CLI tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends jq iproute2 procps curl
+
+      - name: Run static checks & offline vendor verification
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m py_compile server.py tests/test_all_exercises.py
+          bash -n scripts/init_lab_data.sh start.sh
+          if command -v node >/dev/null 2>&1; then
+            node --check web/app.js
+          fi
+
+          # Ensure frontend is 100% offline with vendored xterm.js assets
+          test -s web/vendor/xterm.js
+          test -s web/vendor/xterm.css
+          test -s web/vendor/addon-fit.js
+          if grep -qiE '<(script|link)\b[^>]+(src|href)=["'\'']https?://' web/index.html; then
+            echo "ERROR: External CDN script/link detected in web/index.html" >&2
+            grep -niE '<(script|link)\b[^>]+(src|href)=["'\'']https?://' web/index.html >&2
+            exit 1
+          fi
+
+          # Ensure no CRLF line endings in Linux scripts/Python
+          python3 -c '
+          import pathlib, sys
+          bad = [str(p) for p in [pathlib.Path("server.py"), pathlib.Path("start.sh"), pathlib.Path("scripts/init_lab_data.sh"), pathlib.Path("tests/test_all_exercises.py")] if b"\r" in p.read_bytes()]
+          if bad:
+              print("CRLF found in:", bad, file=sys.stderr)
+              sys.exit(1)
+          print("Static & LF checks passed.")
+          '
+
+      - name: Run all 210 interactive exercises end-to-end
+        run: python3 tests/test_all_exercises.py
+
+  docker-smoke:
+    name: Docker Build & Smoke Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t shell-playground:ci .
+
+      - name: Run container & verify HTTP endpoints
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cid=$(docker run -d --rm -p 18765:8765 shell-playground:ci)
+          cleanup() {
+            docker stop "$cid" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18765/api/lessons >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:18765/ | grep -qi "Shell Playground"
+          curl -fsS http://127.0.0.1:18765/api/lessons | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          lessons = data.get("lessons", [])
+          total = sum(len(l.get("exercises", [])) for l in lessons)
+          assert len(lessons) == 15, f"Expected 15 lessons, got {len(lessons)}"
+          assert total == 210, f"Expected 210 exercises, got {total}"
+          print(f"Docker smoke test passed: {len(lessons)} lessons, {total} exercises.")
+          '

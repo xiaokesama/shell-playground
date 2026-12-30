@@ -1,0 +1,13 @@
+{
+  "name": "Shell Playground",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends jq iproute2 procps curl gawk && bash scripts/init_lab_data.sh",
+  "postStartCommand": "nohup python3 server.py --host 0.0.0.0 --port 8765 >/tmp/shell-playground.log 2>&1 &",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "Shell Playground",
+      "onAutoForward": "openBrowser"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+services:
+  shell-playground:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: shell-playground:latest
+    container_name: shell-playground
+    init: true
+    ports:
+      - "${PORT:-8765}:8765"
+    restart: unless-stopped
+    # Uncomment below to persist your ~/shell-interactive-lab/workspace across container restarts:
+    # volumes:
+    #   - playground_workspace:/home/learner/shell-interactive-lab/workspace
+
+# volumes:
+#   playground_workspace:
