@@ -8,12 +8,12 @@
     "summary": "彻底搞懂 rwx 八进制权限、umask 默认掩码、stat 属性查询，以及软链接与硬链接的底层差异。",
     "estimated_minutes": 12,
     "env_badges": [
-      "目录: ~/shell-interactive-lab/workspace",
+      "目录: ~/lab/workspace",
       "示例文件: ../configs/app.conf"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace",
-      "printf 'hello perm\\n' > ~/shell-interactive-lab/workspace/m6_p_src.txt"
+      "cd ~/lab/workspace",
+      "printf 'hello perm\\n' > ~/lab/workspace/m6_p_src.txt"
     ],
     "sections": [
       {
@@ -28,7 +28,7 @@
     "try_commands": [
       {
         "label": "用 stat 查看权限、inode 与硬链接数",
-        "cmd": "stat -c 'mode=%a (%A) inode=%i links=%h' ~/shell-interactive-lab/workspace/m6_p_src.txt",
+        "cmd": "stat -c 'mode=%a (%A) inode=%i links=%h' ~/lab/workspace/m6_p_src.txt",
         "explain": "比 ls -l 更适合脚本解析的文件元数据查询方式"
       },
       {
@@ -42,66 +42,66 @@
         "id": "m6-perm-links-1",
         "title": "设置0600私密权限",
         "difficulty": "入门",
-        "prompt": "创建文件 `~/shell-interactive-lab/workspace/m6_p1.key`（写入 `secret`）并将其权限设为 `0600`（仅属主可读写）。",
+        "prompt": "创建文件 `~/lab/workspace/m6_p1.key`（写入 `secret`）并将其权限设为 `0600`（仅属主可读写）。",
         "expected": "stat -c '%a' 输出 600",
-        "hint": "printf 'secret\\n' > ~/shell-interactive-lab/workspace/m6_p1.key && chmod 600 ~/shell-interactive-lab/workspace/m6_p1.key",
-        "solution": "printf 'secret\\n' > ~/shell-interactive-lab/workspace/m6_p1.key && chmod 600 ~/shell-interactive-lab/workspace/m6_p1.key",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_p1.key\"\n[[ -f \"$f\" ]] || { echo \"FAIL: m6_p1.key 不存在\"; exit 1; }\nmode=$(stat -c '%a' \"$f\")\n[[ \"$mode\" == \"600\" ]] || { echo \"FAIL: 期望权限 600，实际 $mode\"; exit 1; }\necho \"PASS: 0600 私密文件权限设置正确！\"",
+        "hint": "printf 'secret\\n' > ~/lab/workspace/m6_p1.key && chmod 600 ~/lab/workspace/m6_p1.key",
+        "solution": "printf 'secret\\n' > ~/lab/workspace/m6_p1.key && chmod 600 ~/lab/workspace/m6_p1.key",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_p1.key\"\n[[ -f \"$f\" ]] || { echo \"FAIL: m6_p1.key 不存在\"; exit 1; }\nmode=$(stat -c '%a' \"$f\")\n[[ \"$mode\" == \"600\" ]] || { echo \"FAIL: 期望权限 600，实际 $mode\"; exit 1; }\necho \"PASS: 0600 私密文件权限设置正确！\"",
         "setup_commands": []
       },
       {
         "id": "m6-perm-links-2",
         "title": "stat提取八进制权限",
         "difficulty": "入门",
-        "prompt": "使用 `stat -c '%a'` 提取 `~/shell-interactive-lab/configs/app.conf` 的八进制权限，保存到 `~/shell-interactive-lab/workspace/m6_p2.txt`。",
+        "prompt": "使用 `stat -c '%a'` 提取 `~/lab/configs/app.conf` 的八进制权限，保存到 `~/lab/workspace/m6_p2.txt`。",
         "expected": "3 位或 4 位八进制权限（如 644）",
-        "hint": "stat -c '%a' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m6_p2.txt",
-        "solution": "stat -c '%a' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m6_p2.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_p2.txt\"\nexpected=$(stat -c '%a' \"$HOME/shell-interactive-lab/configs/app.conf\")\nactual=$(tr -d '[:space:]' < \"$f\" 2>/dev/null || true)\n[[ \"$actual\" == \"$expected\" ]] || { echo \"FAIL: 期望 '$expected'，实际 '$actual'\"; exit 1; }\necho \"PASS: stat 八进制权限提取正确 ($actual)！\"",
+        "hint": "stat -c '%a' ~/lab/configs/app.conf > ~/lab/workspace/m6_p2.txt",
+        "solution": "stat -c '%a' ~/lab/configs/app.conf > ~/lab/workspace/m6_p2.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_p2.txt\"\nexpected=$(stat -c '%a' \"$HOME/lab/configs/app.conf\")\nactual=$(tr -d '[:space:]' < \"$f\" 2>/dev/null || true)\n[[ \"$actual\" == \"$expected\" ]] || { echo \"FAIL: 期望 '$expected'，实际 '$actual'\"; exit 1; }\necho \"PASS: stat 八进制权限提取正确 ($actual)！\"",
         "setup_commands": []
       },
       {
         "id": "m6-perm-links-3",
         "title": "符号模式添加执行权限",
         "difficulty": "实战",
-        "prompt": "创建脚本 `~/shell-interactive-lab/workspace/m6_p3.sh`（内容 `#!/usr/bin/env bash` + `echo OK`），先设为 `0644`，再用符号模式 `chmod u+x` 仅给属主添加执行权限（最终为 `744`）。",
+        "prompt": "创建脚本 `~/lab/workspace/m6_p3.sh`（内容 `#!/usr/bin/env bash` + `echo OK`），先设为 `0644`，再用符号模式 `chmod u+x` 仅给属主添加执行权限（最终为 `744`）。",
         "expected": "stat -c '%a' 为 744 且可执行",
         "hint": "chmod 644 ... && chmod u+x ...",
-        "solution": "printf '#!/usr/bin/env bash\\necho OK\\n' > ~/shell-interactive-lab/workspace/m6_p3.sh && chmod 644 ~/shell-interactive-lab/workspace/m6_p3.sh && chmod u+x ~/shell-interactive-lab/workspace/m6_p3.sh",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_p3.sh\"\n[[ -x \"$f\" && \"$(stat -c '%a' \"$f\")\" == \"744\" ]] || { echo \"FAIL: 期望权限 744 且可执行\"; exit 1; }\n[[ \"$(\"$f\")\" == \"OK\" ]] || { echo \"FAIL: 脚本输出应为 OK\"; exit 1; }\necho \"PASS: u+x 符号模式权限修改正确 (744)！\"",
+        "solution": "printf '#!/usr/bin/env bash\\necho OK\\n' > ~/lab/workspace/m6_p3.sh && chmod 644 ~/lab/workspace/m6_p3.sh && chmod u+x ~/lab/workspace/m6_p3.sh",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_p3.sh\"\n[[ -x \"$f\" && \"$(stat -c '%a' \"$f\")\" == \"744\" ]] || { echo \"FAIL: 期望权限 744 且可执行\"; exit 1; }\n[[ \"$(\"$f\")\" == \"OK\" ]] || { echo \"FAIL: 脚本输出应为 OK\"; exit 1; }\necho \"PASS: u+x 符号模式权限修改正确 (744)！\"",
         "setup_commands": []
       },
       {
         "id": "m6-perm-links-4",
         "title": "创建软链接并验证指向",
         "difficulty": "实战",
-        "prompt": "创建软链接 `~/shell-interactive-lab/workspace/m6_p4.link`，使其指向 `~/shell-interactive-lab/configs/app.conf`。",
+        "prompt": "创建软链接 `~/lab/workspace/m6_p4.link`，使其指向 `~/lab/configs/app.conf`。",
         "expected": "m6_p4.link 是符号链接且 readlink -f 指向 configs/app.conf",
-        "hint": "ln -sf ~/shell-interactive-lab/configs/app.conf ~/shell-interactive-lab/workspace/m6_p4.link",
-        "solution": "ln -sf ~/shell-interactive-lab/configs/app.conf ~/shell-interactive-lab/workspace/m6_p4.link",
-        "verify_cmd": "l=\"$HOME/shell-interactive-lab/workspace/m6_p4.link\"\n[[ -L \"$l\" ]] || { echo \"FAIL: m6_p4.link 不是软链接\"; exit 1; }\n[[ \"$(readlink -f \"$l\")\" == \"$(readlink -f \"$HOME/shell-interactive-lab/configs/app.conf\")\" ]] || { echo \"FAIL: 软链接目标不匹配\"; exit 1; }\necho \"PASS: 软链接创建与指向验证通过！\"",
+        "hint": "ln -sf ~/lab/configs/app.conf ~/lab/workspace/m6_p4.link",
+        "solution": "ln -sf ~/lab/configs/app.conf ~/lab/workspace/m6_p4.link",
+        "verify_cmd": "l=\"$HOME/lab/workspace/m6_p4.link\"\n[[ -L \"$l\" ]] || { echo \"FAIL: m6_p4.link 不是软链接\"; exit 1; }\n[[ \"$(readlink -f \"$l\")\" == \"$(readlink -f \"$HOME/lab/configs/app.conf\")\" ]] || { echo \"FAIL: 软链接目标不匹配\"; exit 1; }\necho \"PASS: 软链接创建与指向验证通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-perm-links-5",
         "title": "创建硬链接验证同inode",
         "difficulty": "实战",
-        "prompt": "为文件 `~/shell-interactive-lab/workspace/m6_p5_a.txt`（内容 `shared_data`）创建硬链接 `~/shell-interactive-lab/workspace/m6_p5_b.txt`，确保两者共享相同 inode。",
+        "prompt": "为文件 `~/lab/workspace/m6_p5_a.txt`（内容 `shared_data`）创建硬链接 `~/lab/workspace/m6_p5_b.txt`，确保两者共享相同 inode。",
         "expected": "两个普通文件存在且 stat -c '%i' 相同、硬链接数 >= 2",
         "hint": "printf 'shared_data\\n' > m6_p5_a.txt && ln -f m6_p5_a.txt m6_p5_b.txt",
-        "solution": "printf 'shared_data\\n' > ~/shell-interactive-lab/workspace/m6_p5_a.txt && ln -f ~/shell-interactive-lab/workspace/m6_p5_a.txt ~/shell-interactive-lab/workspace/m6_p5_b.txt",
-        "verify_cmd": "a=\"$HOME/shell-interactive-lab/workspace/m6_p5_a.txt\"\nb=\"$HOME/shell-interactive-lab/workspace/m6_p5_b.txt\"\n[[ -f \"$a\" && -f \"$b\" && ! -L \"$b\" ]] || { echo \"FAIL: 缺少普通文件或使用了软链接\"; exit 1; }\n[[ \"$(stat -c '%i' \"$a\")\" == \"$(stat -c '%i' \"$b\")\" ]] || { echo \"FAIL: 两个文件 inode 不同，不是硬链接\"; exit 1; }\necho \"PASS: 硬链接同 inode 验证通过！\"",
+        "solution": "printf 'shared_data\\n' > ~/lab/workspace/m6_p5_a.txt && ln -f ~/lab/workspace/m6_p5_a.txt ~/lab/workspace/m6_p5_b.txt",
+        "verify_cmd": "a=\"$HOME/lab/workspace/m6_p5_a.txt\"\nb=\"$HOME/lab/workspace/m6_p5_b.txt\"\n[[ -f \"$a\" && -f \"$b\" && ! -L \"$b\" ]] || { echo \"FAIL: 缺少普通文件或使用了软链接\"; exit 1; }\n[[ \"$(stat -c '%i' \"$a\")\" == \"$(stat -c '%i' \"$b\")\" ]] || { echo \"FAIL: 两个文件 inode 不同，不是硬链接\"; exit 1; }\necho \"PASS: 硬链接同 inode 验证通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-perm-links-6",
         "title": "umask 077创建隔离文件",
         "difficulty": "实战",
-        "prompt": "在子 Shell 中临时设置 `umask 077`，新建文件 `~/shell-interactive-lab/workspace/m6_p6.txt`（写入 `private`），验证新建文件的默认权限自动为 `600`。",
+        "prompt": "在子 Shell 中临时设置 `umask 077`，新建文件 `~/lab/workspace/m6_p6.txt`（写入 `private`），验证新建文件的默认权限自动为 `600`。",
         "expected": "(umask 077 && ...) 创建的 m6_p6.txt 权限为 600",
-        "hint": "(umask 077 && printf 'private\\n' > ~/shell-interactive-lab/workspace/m6_p6.txt)",
-        "solution": "rm -f ~/shell-interactive-lab/workspace/m6_p6.txt && (umask 077 && printf 'private\\n' > ~/shell-interactive-lab/workspace/m6_p6.txt)",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_p6.txt\"\n[[ -f \"$f\" && \"$(stat -c '%a' \"$f\")\" == \"600\" ]] || { echo \"FAIL: m6_p6.txt 权限应为 600\"; exit 1; }\necho \"PASS: umask 077 默认权限隔离验证通过！\"",
+        "hint": "(umask 077 && printf 'private\\n' > ~/lab/workspace/m6_p6.txt)",
+        "solution": "rm -f ~/lab/workspace/m6_p6.txt && (umask 077 && printf 'private\\n' > ~/lab/workspace/m6_p6.txt)",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_p6.txt\"\n[[ -f \"$f\" && \"$(stat -c '%a' \"$f\")\" == \"600\" ]] || { echo \"FAIL: m6_p6.txt 权限应为 600\"; exit 1; }\necho \"PASS: umask 077 默认权限隔离验证通过！\"",
         "setup_commands": []
       },
       {
@@ -110,13 +110,13 @@
         "difficulty": "进阶",
         "prompt": "已创建 `m6_p7_v1/` 和 `m6_p7_v2/` 两个版本目录且 `m6_p7_current` 当前指向 `m6_p7_v1`。使用 `ln -sfn` 将 `m6_p7_current` 原子切换到 `m6_p7_v2`（注意不要把软链错误建进 `m6_p7_v1/` 里面！）。",
         "expected": "readlink -f m6_p7_current 指向 m6_p7_v2 且 m6_p7_v1/ 内无多余软链",
-        "hint": "ln -sfn ~/shell-interactive-lab/workspace/m6_p7_v2 ~/shell-interactive-lab/workspace/m6_p7_current",
-        "solution": "ln -sfn ~/shell-interactive-lab/workspace/m6_p7_v2 ~/shell-interactive-lab/workspace/m6_p7_current",
-        "verify_cmd": "cur=\"$HOME/shell-interactive-lab/workspace/m6_p7_current\"\nv2=\"$HOME/shell-interactive-lab/workspace/m6_p7_v2\"\n[[ -L \"$cur\" && \"$(readlink -f \"$cur\")\" == \"$(readlink -f \"$v2\")\" ]] || { echo \"FAIL: m6_p7_current 未正确指向 m6_p7_v2\"; exit 1; }\n[[ ! -L \"$HOME/shell-interactive-lab/workspace/m6_p7_v1/m6_p7_v2\" ]] || { echo \"FAIL: 软链被错误建进了 v1 目录，请使用 -n 参数\"; exit 1; }\necho \"PASS: ln -sfn 目录软链切换验证通过！\"",
+        "hint": "ln -sfn ~/lab/workspace/m6_p7_v2 ~/lab/workspace/m6_p7_current",
+        "solution": "ln -sfn ~/lab/workspace/m6_p7_v2 ~/lab/workspace/m6_p7_current",
+        "verify_cmd": "cur=\"$HOME/lab/workspace/m6_p7_current\"\nv2=\"$HOME/lab/workspace/m6_p7_v2\"\n[[ -L \"$cur\" && \"$(readlink -f \"$cur\")\" == \"$(readlink -f \"$v2\")\" ]] || { echo \"FAIL: m6_p7_current 未正确指向 m6_p7_v2\"; exit 1; }\n[[ ! -L \"$HOME/lab/workspace/m6_p7_v1/m6_p7_v2\" ]] || { echo \"FAIL: 软链被错误建进了 v1 目录，请使用 -n 参数\"; exit 1; }\necho \"PASS: ln -sfn 目录软链切换验证通过！\"",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/m6_p7_v1 ~/shell-interactive-lab/workspace/m6_p7_v2",
-          "rm -rf ~/shell-interactive-lab/workspace/m6_p7_current ~/shell-interactive-lab/workspace/m6_p7_v1/m6_p7_v2",
-          "ln -sfn ~/shell-interactive-lab/workspace/m6_p7_v1 ~/shell-interactive-lab/workspace/m6_p7_current"
+          "mkdir -p ~/lab/workspace/m6_p7_v1 ~/lab/workspace/m6_p7_v2",
+          "rm -rf ~/lab/workspace/m6_p7_current ~/lab/workspace/m6_p7_v1/m6_p7_v2",
+          "ln -sfn ~/lab/workspace/m6_p7_v1 ~/lab/workspace/m6_p7_current"
         ]
       },
       {
@@ -125,44 +125,44 @@
         "difficulty": "进阶",
         "prompt": "已准备参考文件 `m6_p8_ref.txt`（权限 `640`）和目标文件 `m6_p8_dst.txt`（权限 `600`）。使用 `chmod --reference` 将目标文件权限精准同步为与参考文件一致。",
         "expected": "m6_p8_dst.txt 权限变为 640",
-        "hint": "chmod --reference=\"$HOME/shell-interactive-lab/workspace/m6_p8_ref.txt\" \"$HOME/shell-interactive-lab/workspace/m6_p8_dst.txt\"（注意 --reference= 后不能用 ~，要用 $HOME）",
-        "solution": "chmod --reference=\"$HOME/shell-interactive-lab/workspace/m6_p8_ref.txt\" \"$HOME/shell-interactive-lab/workspace/m6_p8_dst.txt\"",
-        "verify_cmd": "dst=\"$HOME/shell-interactive-lab/workspace/m6_p8_dst.txt\"\n[[ -f \"$dst\" && \"$(stat -c '%a' \"$dst\")\" == \"640\" ]] || { echo \"FAIL: m6_p8_dst.txt 权限应同步为 640\"; exit 1; }\necho \"PASS: chmod --reference 权限同步通过！\"",
+        "hint": "chmod --reference=\"$HOME/lab/workspace/m6_p8_ref.txt\" \"$HOME/lab/workspace/m6_p8_dst.txt\"（注意 --reference= 后不能用 ~，要用 $HOME）",
+        "solution": "chmod --reference=\"$HOME/lab/workspace/m6_p8_ref.txt\" \"$HOME/lab/workspace/m6_p8_dst.txt\"",
+        "verify_cmd": "dst=\"$HOME/lab/workspace/m6_p8_dst.txt\"\n[[ -f \"$dst\" && \"$(stat -c '%a' \"$dst\")\" == \"640\" ]] || { echo \"FAIL: m6_p8_dst.txt 权限应同步为 640\"; exit 1; }\necho \"PASS: chmod --reference 权限同步通过！\"",
         "setup_commands": [
-          "printf 'ref\\n' > ~/shell-interactive-lab/workspace/m6_p8_ref.txt && chmod 640 ~/shell-interactive-lab/workspace/m6_p8_ref.txt",
-          "printf 'dst\\n' > ~/shell-interactive-lab/workspace/m6_p8_dst.txt && chmod 600 ~/shell-interactive-lab/workspace/m6_p8_dst.txt"
+          "printf 'ref\\n' > ~/lab/workspace/m6_p8_ref.txt && chmod 640 ~/lab/workspace/m6_p8_ref.txt",
+          "printf 'dst\\n' > ~/lab/workspace/m6_p8_dst.txt && chmod 600 ~/lab/workspace/m6_p8_dst.txt"
         ]
       },
       {
         "id": "m6-perm-links-9",
         "title": "检测悬空软链接(broken)",
         "difficulty": "进阶",
-        "prompt": "目录 `~/shell-interactive-lab/workspace/m6_p9_dir` 中存在正常软链与悬空（失效）软链。使用 `find -L ... -type l` 找出所有失效软链的纯文件名，写入 `~/shell-interactive-lab/workspace/m6_p9.txt`。",
+        "prompt": "目录 `~/lab/workspace/m6_p9_dir` 中存在正常软链与悬空（失效）软链。使用 `find -L ... -type l` 找出所有失效软链的纯文件名，写入 `~/lab/workspace/m6_p9.txt`。",
         "expected": "dead.link",
-        "hint": "find -L ~/shell-interactive-lab/workspace/m6_p9_dir -type l -printf '%f\\n' > ...",
-        "solution": "find -L ~/shell-interactive-lab/workspace/m6_p9_dir -type l -printf '%f\\n' | sort > ~/shell-interactive-lab/workspace/m6_p9.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_p9.txt\"\n[[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"dead.link\" ]] || { echo \"FAIL: 应仅检出 dead.link，实际: $(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: 悬空软链接检测通过！\"",
+        "hint": "find -L ~/lab/workspace/m6_p9_dir -type l -printf '%f\\n' > ...",
+        "solution": "find -L ~/lab/workspace/m6_p9_dir -type l -printf '%f\\n' | sort > ~/lab/workspace/m6_p9.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_p9.txt\"\n[[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"dead.link\" ]] || { echo \"FAIL: 应仅检出 dead.link，实际: $(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: 悬空软链接检测通过！\"",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/m6_p9_dir",
-          "ln -sfn ~/shell-interactive-lab/configs/app.conf ~/shell-interactive-lab/workspace/m6_p9_dir/good.link",
-          "ln -sfn /tmp/nonexistent_target_99999 ~/shell-interactive-lab/workspace/m6_p9_dir/dead.link"
+          "mkdir -p ~/lab/workspace/m6_p9_dir",
+          "ln -sfn ~/lab/configs/app.conf ~/lab/workspace/m6_p9_dir/good.link",
+          "ln -sfn /tmp/nonexistent_target_99999 ~/lab/workspace/m6_p9_dir/dead.link"
         ]
       },
       {
         "id": "m6-perm-links-10",
         "title": "递归规范目录755与文件644",
         "difficulty": "进阶",
-        "prompt": "对目录 `~/shell-interactive-lab/workspace/m6_p10_tree` 下的所有目录统一设为 `755`，所有普通文件统一设为 `644`（使用 `find ... -type d/f -exec chmod`）。",
+        "prompt": "对目录 `~/lab/workspace/m6_p10_tree` 下的所有目录统一设为 `755`，所有普通文件统一设为 `644`（使用 `find ... -type d/f -exec chmod`）。",
         "expected": "子目录 sub 为 755，文件 a.txt 与 sub/b.txt 为 644",
         "hint": "find <dir> -type d -exec chmod 755 {} + && find <dir> -type f -exec chmod 644 {} +",
-        "solution": "find ~/shell-interactive-lab/workspace/m6_p10_tree -type d -exec chmod 755 {} + && find ~/shell-interactive-lab/workspace/m6_p10_tree -type f -exec chmod 644 {} +",
-        "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/m6_p10_tree\"\n[[ \"$(stat -c '%a' \"$d/sub\")\" == \"755\" && \"$(stat -c '%a' \"$d/a.txt\")\" == \"644\" && \"$(stat -c '%a' \"$d/sub/b.txt\")\" == \"644\" ]] || { echo \"FAIL: 目录应为 755，文件应为 644\"; exit 1; }\necho \"PASS: 目录 755 / 文件 644 批量规范化通过！\"",
+        "solution": "find ~/lab/workspace/m6_p10_tree -type d -exec chmod 755 {} + && find ~/lab/workspace/m6_p10_tree -type f -exec chmod 644 {} +",
+        "verify_cmd": "d=\"$HOME/lab/workspace/m6_p10_tree\"\n[[ \"$(stat -c '%a' \"$d/sub\")\" == \"755\" && \"$(stat -c '%a' \"$d/a.txt\")\" == \"644\" && \"$(stat -c '%a' \"$d/sub/b.txt\")\" == \"644\" ]] || { echo \"FAIL: 目录应为 755，文件应为 644\"; exit 1; }\necho \"PASS: 目录 755 / 文件 644 批量规范化通过！\"",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/m6_p10_tree/sub",
-          "printf 'a\\n' > ~/shell-interactive-lab/workspace/m6_p10_tree/a.txt",
-          "printf 'b\\n' > ~/shell-interactive-lab/workspace/m6_p10_tree/sub/b.txt",
-          "chmod 700 ~/shell-interactive-lab/workspace/m6_p10_tree/sub",
-          "chmod 777 ~/shell-interactive-lab/workspace/m6_p10_tree/a.txt ~/shell-interactive-lab/workspace/m6_p10_tree/sub/b.txt"
+          "mkdir -p ~/lab/workspace/m6_p10_tree/sub",
+          "printf 'a\\n' > ~/lab/workspace/m6_p10_tree/a.txt",
+          "printf 'b\\n' > ~/lab/workspace/m6_p10_tree/sub/b.txt",
+          "chmod 700 ~/lab/workspace/m6_p10_tree/sub",
+          "chmod 777 ~/lab/workspace/m6_p10_tree/a.txt ~/lab/workspace/m6_p10_tree/sub/b.txt"
         ]
       }
     ]
@@ -176,11 +176,11 @@
     "summary": "掌握普通变量与 export 环境变量的作用域差异、PATH 查找优先级、临时环境变量注入与 source 加载配置。",
     "estimated_minutes": 10,
     "env_badges": [
-      "目录: ~/shell-interactive-lab/workspace",
+      "目录: ~/lab/workspace",
       "示例配置: ../configs/app.conf"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -209,110 +209,110 @@
         "id": "m6-env-bashrc-1",
         "title": "printenv提取HOME变量",
         "difficulty": "入门",
-        "prompt": "使用 `printenv HOME` 将当前用户家目录路径写入 `~/shell-interactive-lab/workspace/m6_e1.txt`。",
+        "prompt": "使用 `printenv HOME` 将当前用户家目录路径写入 `~/lab/workspace/m6_e1.txt`。",
         "expected": "与 $HOME 一致的路径",
-        "hint": "printenv HOME > ~/shell-interactive-lab/workspace/m6_e1.txt",
-        "solution": "printenv HOME > ~/shell-interactive-lab/workspace/m6_e1.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_e1.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"$HOME\" ]] || { echo \"FAIL: 内容应等于 $HOME\"; exit 1; }\necho \"PASS: printenv HOME 提取通过！\"",
+        "hint": "printenv HOME > ~/lab/workspace/m6_e1.txt",
+        "solution": "printenv HOME > ~/lab/workspace/m6_e1.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_e1.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"$HOME\" ]] || { echo \"FAIL: 内容应等于 $HOME\"; exit 1; }\necho \"PASS: printenv HOME 提取通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-2",
         "title": "拆行导出PATH目录列表",
         "difficulty": "入门",
-        "prompt": "将环境变量 `$PATH` 按冒号 `:` 拆分为每行一个目录，保存到 `~/shell-interactive-lab/workspace/m6_e2.txt`。",
+        "prompt": "将环境变量 `$PATH` 按冒号 `:` 拆分为每行一个目录，保存到 `~/lab/workspace/m6_e2.txt`。",
         "expected": "包含 /usr/bin 与 /bin 等目录的多行文本",
-        "hint": "printf '%s\\n' \"$PATH\" | tr ':' '\\n' > ~/shell-interactive-lab/workspace/m6_e2.txt",
-        "solution": "printf '%s\\n' \"$PATH\" | tr ':' '\\n' > ~/shell-interactive-lab/workspace/m6_e2.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_e2.txt\"\n[[ -s \"$f\" ]] && grep -q '^/usr/bin$' \"$f\" || { echo \"FAIL: m6_e2.txt 应包含 /usr/bin 行\"; exit 1; }\necho \"PASS: PATH 拆行导出通过！\"",
+        "hint": "printf '%s\\n' \"$PATH\" | tr ':' '\\n' > ~/lab/workspace/m6_e2.txt",
+        "solution": "printf '%s\\n' \"$PATH\" | tr ':' '\\n' > ~/lab/workspace/m6_e2.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_e2.txt\"\n[[ -s \"$f\" ]] && grep -q '^/usr/bin$' \"$f\" || { echo \"FAIL: m6_e2.txt 应包含 /usr/bin 行\"; exit 1; }\necho \"PASS: PATH 拆行导出通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-3",
         "title": "验证export传递给子进程",
         "difficulty": "实战",
-        "prompt": "在子进程 `bash -c 'printf \"%s\\n\" \"$MY_TAG\"'` 中读取导出的环境变量 `MY_TAG=\"v2.5\"`，并将输出保存到 `~/shell-interactive-lab/workspace/m6_e3.txt`。",
+        "prompt": "在子进程 `bash -c 'printf \"%s\\n\" \"$MY_TAG\"'` 中读取导出的环境变量 `MY_TAG=\"v2.5\"`，并将输出保存到 `~/lab/workspace/m6_e3.txt`。",
         "expected": "v2.5",
         "hint": "export MY_TAG=\"v2.5\" && bash -c 'printf \"%s\\n\" \"$MY_TAG\"' > ...",
-        "solution": "MY_TAG=\"v2.5\" bash -c 'printf \"%s\\n\" \"$MY_TAG\"' > ~/shell-interactive-lab/workspace/m6_e3.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_e3.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"v2.5\" ]] || { echo \"FAIL: 期望 v2.5\"; exit 1; }\necho \"PASS: 子进程环境变量传递验证通过！\"",
+        "solution": "MY_TAG=\"v2.5\" bash -c 'printf \"%s\\n\" \"$MY_TAG\"' > ~/lab/workspace/m6_e3.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_e3.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"v2.5\" ]] || { echo \"FAIL: 期望 v2.5\"; exit 1; }\necho \"PASS: 子进程环境变量传递验证通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-4",
         "title": "单次注入不污染父Shell",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/m6_e4.sh`，打印 `MODE=${APP_MODE:-unset}`；然后通过单次前置注入 `APP_MODE=canary` 运行它并将输出写入 `~/shell-interactive-lab/workspace/m6_e4.txt`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/m6_e4.sh`，打印 `MODE=${APP_MODE:-unset}`；然后通过单次前置注入 `APP_MODE=canary` 运行它并将输出写入 `~/lab/workspace/m6_e4.txt`。",
         "expected": "m6_e4.txt 内容为 MODE=canary，且直接运行 ./m6_e4.sh 输出 MODE=unset",
-        "hint": "APP_MODE=canary ~/shell-interactive-lab/workspace/m6_e4.sh > ~/shell-interactive-lab/workspace/m6_e4.txt",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/m6_e4.sh\n#!/usr/bin/env bash\nset -euo pipefail\nprintf 'MODE=%s\\n' \"${APP_MODE:-unset}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/m6_e4.sh\nAPP_MODE=canary ~/shell-interactive-lab/workspace/m6_e4.sh > ~/shell-interactive-lab/workspace/m6_e4.txt",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/m6_e4.sh\"\nf=\"$HOME/shell-interactive-lab/workspace/m6_e4.txt\"\n[[ -x \"$s\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"MODE=canary\" ]] || { echo \"FAIL: m6_e4.txt 应为 MODE=canary\"; exit 1; }\n[[ \"$(env -u APP_MODE \"$s\")\" == \"MODE=unset\" ]] || { echo \"FAIL: 未注入 APP_MODE 时应输出 MODE=unset\"; exit 1; }\necho \"PASS: 单次环境变量注入验证通过！\"",
+        "hint": "APP_MODE=canary ~/lab/workspace/m6_e4.sh > ~/lab/workspace/m6_e4.txt",
+        "solution": "cat <<'EOF' > ~/lab/workspace/m6_e4.sh\n#!/usr/bin/env bash\nset -euo pipefail\nprintf 'MODE=%s\\n' \"${APP_MODE:-unset}\"\nEOF\nchmod +x ~/lab/workspace/m6_e4.sh\nAPP_MODE=canary ~/lab/workspace/m6_e4.sh > ~/lab/workspace/m6_e4.txt",
+        "verify_cmd": "s=\"$HOME/lab/workspace/m6_e4.sh\"\nf=\"$HOME/lab/workspace/m6_e4.txt\"\n[[ -x \"$s\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"MODE=canary\" ]] || { echo \"FAIL: m6_e4.txt 应为 MODE=canary\"; exit 1; }\n[[ \"$(env -u APP_MODE \"$s\")\" == \"MODE=unset\" ]] || { echo \"FAIL: 未注入 APP_MODE 时应输出 MODE=unset\"; exit 1; }\necho \"PASS: 单次环境变量注入验证通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-5",
         "title": "source加载.env配置文件",
         "difficulty": "实战",
-        "prompt": "使用 `source` 加载 `~/shell-interactive-lab/configs/app.conf`，然后输出 `$ENV:$PORT`（即 `dev:8080`）到 `~/shell-interactive-lab/workspace/m6_e5.txt`。",
+        "prompt": "使用 `source` 加载 `~/lab/configs/app.conf`，然后输出 `$ENV:$PORT`（即 `dev:8080`）到 `~/lab/workspace/m6_e5.txt`。",
         "expected": "dev:8080",
-        "hint": "(source ~/shell-interactive-lab/configs/app.conf && printf '%s:%s\\n' \"$ENV\" \"$PORT\") > ...",
-        "solution": "(source ~/shell-interactive-lab/configs/app.conf && printf '%s:%s\\n' \"$ENV\" \"$PORT\") > ~/shell-interactive-lab/workspace/m6_e5.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_e5.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"dev:8080\" ]] || { echo \"FAIL: 期望 dev:8080\"; exit 1; }\necho \"PASS: source 加载配置文件通过！\"",
+        "hint": "(source ~/lab/configs/app.conf && printf '%s:%s\\n' \"$ENV\" \"$PORT\") > ...",
+        "solution": "(source ~/lab/configs/app.conf && printf '%s:%s\\n' \"$ENV\" \"$PORT\") > ~/lab/workspace/m6_e5.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_e5.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"dev:8080\" ]] || { echo \"FAIL: 期望 dev:8080\"; exit 1; }\necho \"PASS: source 加载配置文件通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-6",
         "title": "env -i纯净环境执行",
         "difficulty": "实战",
-        "prompt": "使用 `env -i`（清空所有继承环境变量）仅传入 `ONLY_KEY=42` 运行 `env`，将结果保存到 `~/shell-interactive-lab/workspace/m6_e6.txt`（仅含 `ONLY_KEY=42`）。",
+        "prompt": "使用 `env -i`（清空所有继承环境变量）仅传入 `ONLY_KEY=42` 运行 `env`，将结果保存到 `~/lab/workspace/m6_e6.txt`（仅含 `ONLY_KEY=42`）。",
         "expected": "ONLY_KEY=42",
-        "hint": "env -i ONLY_KEY=42 env > ~/shell-interactive-lab/workspace/m6_e6.txt",
-        "solution": "env -i ONLY_KEY=42 env > ~/shell-interactive-lab/workspace/m6_e6.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_e6.txt\"\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"ONLY_KEY=42\" ]] || { echo \"FAIL: 纯净环境输出应仅为 ONLY_KEY=42，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: env -i 纯净环境隔离验证通过！\"",
+        "hint": "env -i ONLY_KEY=42 env > ~/lab/workspace/m6_e6.txt",
+        "solution": "env -i ONLY_KEY=42 env > ~/lab/workspace/m6_e6.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_e6.txt\"\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"ONLY_KEY=42\" ]] || { echo \"FAIL: 纯净环境输出应仅为 ONLY_KEY=42，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: env -i 纯净环境隔离验证通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-7",
         "title": "PATH前置注入自定义命令",
         "difficulty": "进阶",
-        "prompt": "在 `~/shell-interactive-lab/workspace/m6_e7_bin` 下创建一个可执行命令 `mytool`（输出 `CUSTOM_TOOL_OK`），然后通过前置 `PATH=\"$HOME/shell-interactive-lab/workspace/m6_e7_bin:$PATH\"` 直接调用 `mytool`，将其输出写入 `~/shell-interactive-lab/workspace/m6_e7.txt`。",
+        "prompt": "在 `~/lab/workspace/m6_e7_bin` 下创建一个可执行命令 `mytool`（输出 `CUSTOM_TOOL_OK`），然后通过前置 `PATH=\"$HOME/lab/workspace/m6_e7_bin:$PATH\"` 直接调用 `mytool`，将其输出写入 `~/lab/workspace/m6_e7.txt`。",
         "expected": "CUSTOM_TOOL_OK",
         "hint": "mkdir -p m6_e7_bin && printf '#!/usr/bin/env bash\\necho CUSTOM_TOOL_OK\\n' > m6_e7_bin/mytool && chmod +x ... && PATH=\"...:$PATH\" mytool > ...",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/m6_e7_bin && printf '#!/usr/bin/env bash\\necho CUSTOM_TOOL_OK\\n' > ~/shell-interactive-lab/workspace/m6_e7_bin/mytool && chmod +x ~/shell-interactive-lab/workspace/m6_e7_bin/mytool && PATH=\"$HOME/shell-interactive-lab/workspace/m6_e7_bin:$PATH\" mytool > ~/shell-interactive-lab/workspace/m6_e7.txt",
-        "verify_cmd": "bin=\"$HOME/shell-interactive-lab/workspace/m6_e7_bin/mytool\"\nf=\"$HOME/shell-interactive-lab/workspace/m6_e7.txt\"\n[[ -x \"$bin\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"CUSTOM_TOOL_OK\" ]] || { echo \"FAIL: mytool 不可执行或输出不是 CUSTOM_TOOL_OK\"; exit 1; }\necho \"PASS: PATH 前置注入与查找验证通过！\"",
+        "solution": "mkdir -p ~/lab/workspace/m6_e7_bin && printf '#!/usr/bin/env bash\\necho CUSTOM_TOOL_OK\\n' > ~/lab/workspace/m6_e7_bin/mytool && chmod +x ~/lab/workspace/m6_e7_bin/mytool && PATH=\"$HOME/lab/workspace/m6_e7_bin:$PATH\" mytool > ~/lab/workspace/m6_e7.txt",
+        "verify_cmd": "bin=\"$HOME/lab/workspace/m6_e7_bin/mytool\"\nf=\"$HOME/lab/workspace/m6_e7.txt\"\n[[ -x \"$bin\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"CUSTOM_TOOL_OK\" ]] || { echo \"FAIL: mytool 不可执行或输出不是 CUSTOM_TOOL_OK\"; exit 1; }\necho \"PASS: PATH 前置注入与查找验证通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-8",
         "title": "set -a批量导出.env变量",
         "difficulty": "进阶",
-        "prompt": "利用 `set -a; source ~/shell-interactive-lab/configs/app.conf; set +a` 自动将文件内所有键值导出为环境变量，并在子进程 `bash -c 'printf \"%s\\n\" \"$MAX_CONN\"'` 中验证输出 `100` 写入 `~/shell-interactive-lab/workspace/m6_e8.txt`。",
+        "prompt": "利用 `set -a; source ~/lab/configs/app.conf; set +a` 自动将文件内所有键值导出为环境变量，并在子进程 `bash -c 'printf \"%s\\n\" \"$MAX_CONN\"'` 中验证输出 `100` 写入 `~/lab/workspace/m6_e8.txt`。",
         "expected": "100",
         "hint": "set -a (allexport) 会把随后赋值的变量自动 export 给子进程。",
-        "solution": "(set -a; source ~/shell-interactive-lab/configs/app.conf; set +a; bash -c 'printf \"%s\\n\" \"$MAX_CONN\"') > ~/shell-interactive-lab/workspace/m6_e8.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_e8.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"100\" ]] || { echo \"FAIL: 子进程未获取到 MAX_CONN=100\"; exit 1; }\necho \"PASS: set -a 批量导出 .env 验证通过！\"",
+        "solution": "(set -a; source ~/lab/configs/app.conf; set +a; bash -c 'printf \"%s\\n\" \"$MAX_CONN\"') > ~/lab/workspace/m6_e8.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_e8.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"100\" ]] || { echo \"FAIL: 子进程未获取到 MAX_CONN=100\"; exit 1; }\necho \"PASS: set -a 批量导出 .env 验证通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-9",
         "title": "必填环境变量校验脚本",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/m6_e9.sh`，使用 `${API_KEY:?ERROR: API_KEY required}` 强制校验环境变量 `API_KEY`：传入时输出 `KEY_LEN=<长度>`（exit 0），未传或为空时自动报错并以非 0 退出。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/m6_e9.sh`，使用 `${API_KEY:?ERROR: API_KEY required}` 强制校验环境变量 `API_KEY`：传入时输出 `KEY_LEN=<长度>`（exit 0），未传或为空时自动报错并以非 0 退出。",
         "expected": "API_KEY=abcdef ./m6_e9.sh -> KEY_LEN=6; 未传 -> 非 0 退出",
         "hint": "key=\"${API_KEY:?ERROR: API_KEY required}\"; printf 'KEY_LEN=%d\\n' \"${#key}\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/m6_e9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nkey=\"${API_KEY:?ERROR: API_KEY required}\"\nprintf 'KEY_LEN=%d\\n' \"${#key}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/m6_e9.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/m6_e9.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: m6_e9.sh 不存在或不可执行\"; exit 1; }\n[[ \"$(API_KEY=abcdef \"$s\")\" == \"KEY_LEN=6\" ]] || { echo \"FAIL: 传入 abcdef 应输出 KEY_LEN=6\"; exit 1; }\nrc=0; env -u API_KEY \"$s\" >/dev/null 2>&1 || rc=$?\n[[ $rc -ne 0 ]] || { echo \"FAIL: 未传 API_KEY 时应返回非 0\"; exit 1; }\necho \"PASS: 必填环境变量校验通过！\"",
+        "solution": "cat <<'EOF' > ~/lab/workspace/m6_e9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nkey=\"${API_KEY:?ERROR: API_KEY required}\"\nprintf 'KEY_LEN=%d\\n' \"${#key}\"\nEOF\nchmod +x ~/lab/workspace/m6_e9.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/m6_e9.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: m6_e9.sh 不存在或不可执行\"; exit 1; }\n[[ \"$(API_KEY=abcdef \"$s\")\" == \"KEY_LEN=6\" ]] || { echo \"FAIL: 传入 abcdef 应输出 KEY_LEN=6\"; exit 1; }\nrc=0; env -u API_KEY \"$s\" >/dev/null 2>&1 || rc=$?\n[[ $rc -ne 0 ]] || { echo \"FAIL: 未传 API_KEY 时应返回非 0\"; exit 1; }\necho \"PASS: 必填环境变量校验通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-env-bashrc-10",
         "title": "env -u删除敏感变量运行",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/m6_e10.sh` 输出 `${SECRET:-CLEAN}`；先导出 `SECRET=leak`，再用 `env -u SECRET` 在运行脚本前抹除该敏感变量，把输出 `CLEAN` 写入 `~/shell-interactive-lab/workspace/m6_e10.txt`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/m6_e10.sh` 输出 `${SECRET:-CLEAN}`；先导出 `SECRET=leak`，再用 `env -u SECRET` 在运行脚本前抹除该敏感变量，把输出 `CLEAN` 写入 `~/lab/workspace/m6_e10.txt`。",
         "expected": "CLEAN",
-        "hint": "SECRET=leak env -u SECRET ~/shell-interactive-lab/workspace/m6_e10.sh > ...",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/m6_e10.sh\n#!/usr/bin/env bash\nset -euo pipefail\nprintf '%s\\n' \"${SECRET:-CLEAN}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/m6_e10.sh\nSECRET=leak env -u SECRET ~/shell-interactive-lab/workspace/m6_e10.sh > ~/shell-interactive-lab/workspace/m6_e10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_e10.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"CLEAN\" ]] || { echo \"FAIL: 期望 CLEAN\"; exit 1; }\necho \"PASS: env -u 敏感变量抹除验证通过！\"",
+        "hint": "SECRET=leak env -u SECRET ~/lab/workspace/m6_e10.sh > ...",
+        "solution": "cat <<'EOF' > ~/lab/workspace/m6_e10.sh\n#!/usr/bin/env bash\nset -euo pipefail\nprintf '%s\\n' \"${SECRET:-CLEAN}\"\nEOF\nchmod +x ~/lab/workspace/m6_e10.sh\nSECRET=leak env -u SECRET ~/lab/workspace/m6_e10.sh > ~/lab/workspace/m6_e10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_e10.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"CLEAN\" ]] || { echo \"FAIL: 期望 CLEAN\"; exit 1; }\necho \"PASS: env -u 敏感变量抹除验证通过！\"",
         "setup_commands": []
       }
     ]
@@ -326,13 +326,13 @@
     "summary": "掌握 diff -u 配置对比、tr 字符清洗、paste 列合并，以及 find -print0 | xargs -0 -P 安全并行批处理。",
     "estimated_minutes": 10,
     "env_badges": [
-      "目录: ~/shell-interactive-lab/workspace",
+      "目录: ~/lab/workspace",
       "已生成对比样本: m6_old.conf 与 m6_new.conf"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace",
-      "printf 'PORT=8080\\nENV=dev\\nTIMEOUT=10\\n' > ~/shell-interactive-lab/workspace/m6_old.conf",
-      "printf 'PORT=8080\\nENV=prod\\nTIMEOUT=30\\n' > ~/shell-interactive-lab/workspace/m6_new.conf"
+      "cd ~/lab/workspace",
+      "printf 'PORT=8080\\nENV=dev\\nTIMEOUT=10\\n' > ~/lab/workspace/m6_old.conf",
+      "printf 'PORT=8080\\nENV=prod\\nTIMEOUT=30\\n' > ~/lab/workspace/m6_new.conf"
     ],
     "sections": [
       {
@@ -347,7 +347,7 @@
     "try_commands": [
       {
         "label": "对比 m6_old.conf 与 m6_new.conf",
-        "cmd": "diff -u ~/shell-interactive-lab/workspace/m6_old.conf ~/shell-interactive-lab/workspace/m6_new.conf || true",
+        "cmd": "diff -u ~/lab/workspace/m6_old.conf ~/lab/workspace/m6_new.conf || true",
         "explain": "观察标准 Unified Diff 格式的 - 和 + 差异行"
       },
       {
@@ -361,125 +361,125 @@
         "id": "m6-diff-xargs-1",
         "title": "tr转换文本为全大写",
         "difficulty": "入门",
-        "prompt": "将 `~/shell-interactive-lab/configs/app.conf` 的内容全部转为大写字母，保存到 `~/shell-interactive-lab/workspace/m6_d1.txt`。",
+        "prompt": "将 `~/lab/configs/app.conf` 的内容全部转为大写字母，保存到 `~/lab/workspace/m6_d1.txt`。",
         "expected": "包含 LOG_LEVEL=INFO 与 DEBUG=TRUE",
-        "hint": "tr '[:lower:]' '[:upper:]' < ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m6_d1.txt",
-        "solution": "tr '[:lower:]' '[:upper:]' < ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/m6_d1.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d1.txt\"\n[[ -s \"$f\" ]] && grep -q 'LOG_LEVEL=INFO' \"$f\" && grep -q 'DEBUG=TRUE' \"$f\" || { echo \"FAIL: 未正确转为大写\"; exit 1; }\necho \"PASS: tr 全大写转换通过！\"",
+        "hint": "tr '[:lower:]' '[:upper:]' < ~/lab/configs/app.conf > ~/lab/workspace/m6_d1.txt",
+        "solution": "tr '[:lower:]' '[:upper:]' < ~/lab/configs/app.conf > ~/lab/workspace/m6_d1.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d1.txt\"\n[[ -s \"$f\" ]] && grep -q 'LOG_LEVEL=INFO' \"$f\" && grep -q 'DEBUG=TRUE' \"$f\" || { echo \"FAIL: 未正确转为大写\"; exit 1; }\necho \"PASS: tr 全大写转换通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-diff-xargs-2",
         "title": "diff -u导出配置差异",
         "difficulty": "入门",
-        "prompt": "对比 `~/shell-interactive-lab/workspace/m6_old.conf` 和 `~/shell-interactive-lab/workspace/m6_new.conf`，将 `diff -u` 输出保存到 `~/shell-interactive-lab/workspace/m6_d2.patch`。",
+        "prompt": "对比 `~/lab/workspace/m6_old.conf` 和 `~/lab/workspace/m6_new.conf`，将 `diff -u` 输出保存到 `~/lab/workspace/m6_d2.patch`。",
         "expected": "包含 -ENV=dev 与 +ENV=prod 的 Unified Diff",
         "hint": "diff -u m6_old.conf m6_new.conf > m6_d2.patch || true",
-        "solution": "diff -u ~/shell-interactive-lab/workspace/m6_old.conf ~/shell-interactive-lab/workspace/m6_new.conf > ~/shell-interactive-lab/workspace/m6_d2.patch || true",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d2.patch\"\n[[ -s \"$f\" ]] && grep -q '^-ENV=dev$' \"$f\" && grep -q '^+ENV=prod$' \"$f\" || { echo \"FAIL: m6_d2.patch 缺少预期 diff 差异行\"; exit 1; }\necho \"PASS: diff -u 补丁导出通过！\"",
+        "solution": "diff -u ~/lab/workspace/m6_old.conf ~/lab/workspace/m6_new.conf > ~/lab/workspace/m6_d2.patch || true",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d2.patch\"\n[[ -s \"$f\" ]] && grep -q '^-ENV=dev$' \"$f\" && grep -q '^+ENV=prod$' \"$f\" || { echo \"FAIL: m6_d2.patch 缺少预期 diff 差异行\"; exit 1; }\necho \"PASS: diff -u 补丁导出通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-diff-xargs-3",
         "title": "tr -d删除Windows CRLF",
         "difficulty": "实战",
-        "prompt": "已生成含 `\\r\\n` 换行符的文件 `~/shell-interactive-lab/workspace/m6_d3_crlf.txt`。用 `tr -d '\\r'` 清洗后写入 `~/shell-interactive-lab/workspace/m6_d3.txt`。",
+        "prompt": "已生成含 `\\r\\n` 换行符的文件 `~/lab/workspace/m6_d3_crlf.txt`。用 `tr -d '\\r'` 清洗后写入 `~/lab/workspace/m6_d3.txt`。",
         "expected": "内容为两行 line1 / line2 且不含任何 \\r 字节",
-        "hint": "tr -d '\\r' < ~/shell-interactive-lab/workspace/m6_d3_crlf.txt > ~/shell-interactive-lab/workspace/m6_d3.txt",
-        "solution": "tr -d '\\r' < ~/shell-interactive-lab/workspace/m6_d3_crlf.txt > ~/shell-interactive-lab/workspace/m6_d3.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d3.txt\"\npython3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); assert b==b\"line1\\nline2\\n\", repr(b)' \"$f\" || { echo \"FAIL: 文件仍含 \\\\r 或内容不匹配\"; exit 1; }\necho \"PASS: CRLF 清洗为纯 LF 通过！\"",
+        "hint": "tr -d '\\r' < ~/lab/workspace/m6_d3_crlf.txt > ~/lab/workspace/m6_d3.txt",
+        "solution": "tr -d '\\r' < ~/lab/workspace/m6_d3_crlf.txt > ~/lab/workspace/m6_d3.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d3.txt\"\npython3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); assert b==b\"line1\\nline2\\n\", repr(b)' \"$f\" || { echo \"FAIL: 文件仍含 \\\\r 或内容不匹配\"; exit 1; }\necho \"PASS: CRLF 清洗为纯 LF 通过！\"",
         "setup_commands": [
-          "printf 'line1\\r\\nline2\\r\\n' > ~/shell-interactive-lab/workspace/m6_d3_crlf.txt"
+          "printf 'line1\\r\\nline2\\r\\n' > ~/lab/workspace/m6_d3_crlf.txt"
         ]
       },
       {
         "id": "m6-diff-xargs-4",
         "title": "tr -s压缩连续空格",
         "difficulty": "实战",
-        "prompt": "已生成含多余连续空格的文件 `~/shell-interactive-lab/workspace/m6_d4_in.txt`。使用 `tr -s ' '` 将多个连续空格压缩为单个空格，写入 `~/shell-interactive-lab/workspace/m6_d4.txt`。",
+        "prompt": "已生成含多余连续空格的文件 `~/lab/workspace/m6_d4_in.txt`。使用 `tr -s ' '` 将多个连续空格压缩为单个空格，写入 `~/lab/workspace/m6_d4.txt`。",
         "expected": "a b c\nx y z",
-        "hint": "tr -s ' ' < ~/shell-interactive-lab/workspace/m6_d4_in.txt > ~/shell-interactive-lab/workspace/m6_d4.txt",
-        "solution": "tr -s ' ' < ~/shell-interactive-lab/workspace/m6_d4_in.txt > ~/shell-interactive-lab/workspace/m6_d4.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d4.txt\"\nexpected=$'a b c\\nx y z'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 连续空格未压缩干净\"; exit 1; }\necho \"PASS: tr -s 压缩空格通过！\"",
+        "hint": "tr -s ' ' < ~/lab/workspace/m6_d4_in.txt > ~/lab/workspace/m6_d4.txt",
+        "solution": "tr -s ' ' < ~/lab/workspace/m6_d4_in.txt > ~/lab/workspace/m6_d4.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d4.txt\"\nexpected=$'a b c\\nx y z'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 连续空格未压缩干净\"; exit 1; }\necho \"PASS: tr -s 压缩空格通过！\"",
         "setup_commands": [
-          "printf 'a    b   c\\nx  y     z\\n' > ~/shell-interactive-lab/workspace/m6_d4_in.txt"
+          "printf 'a    b   c\\nx  y     z\\n' > ~/lab/workspace/m6_d4_in.txt"
         ]
       },
       {
         "id": "m6-diff-xargs-5",
         "title": "paste -sd逗号拼接多行",
         "difficulty": "实战",
-        "prompt": "从 `~/shell-interactive-lab/logs/access.log` 提取所有去重并排序的客户端 IP（第 1 列），使用 `paste -sd ',' -` 拼接成单行逗号分隔字符串写入 `~/shell-interactive-lab/workspace/m6_d5.txt`。",
+        "prompt": "从 `~/lab/logs/access.log` 提取所有去重并排序的客户端 IP（第 1 列），使用 `paste -sd ',' -` 拼接成单行逗号分隔字符串写入 `~/lab/workspace/m6_d5.txt`。",
         "expected": "192.168.1.10,192.168.1.11,192.168.1.12,192.168.1.13,192.168.1.14,192.168.1.15",
-        "hint": "awk '{print $1}' ~/shell-interactive-lab/logs/access.log | sort -u | paste -sd ',' - > ...",
-        "solution": "awk '{print $1}' ~/shell-interactive-lab/logs/access.log | sort -u | paste -sd ',' - > ~/shell-interactive-lab/workspace/m6_d5.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d5.txt\"\nexpected=\"192.168.1.10,192.168.1.11,192.168.1.12,192.168.1.13,192.168.1.14,192.168.1.15\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 期望 '$expected'\"; exit 1; }\necho \"PASS: paste -sd 逗号拼接通过！\"",
+        "hint": "awk '{print $1}' ~/lab/logs/access.log | sort -u | paste -sd ',' - > ...",
+        "solution": "awk '{print $1}' ~/lab/logs/access.log | sort -u | paste -sd ',' - > ~/lab/workspace/m6_d5.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d5.txt\"\nexpected=\"192.168.1.10,192.168.1.11,192.168.1.12,192.168.1.13,192.168.1.14,192.168.1.15\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 期望 '$expected'\"; exit 1; }\necho \"PASS: paste -sd 逗号拼接通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-diff-xargs-6",
         "title": "paste横向合并两列文件",
         "difficulty": "实战",
-        "prompt": "已准备 `m6_d6_k.txt`（键）和 `m6_d6_v.txt`（值）。用 `paste -d '='` 将两文件按行横向合并为 `key=value` 格式写入 `~/shell-interactive-lab/workspace/m6_d6.txt`。",
+        "prompt": "已准备 `m6_d6_k.txt`（键）和 `m6_d6_v.txt`（值）。用 `paste -d '='` 将两文件按行横向合并为 `key=value` 格式写入 `~/lab/workspace/m6_d6.txt`。",
         "expected": "host=localhost\nport=5432\ndb=orders",
-        "hint": "paste -d '=' ~/shell-interactive-lab/workspace/m6_d6_k.txt ~/shell-interactive-lab/workspace/m6_d6_v.txt > ...",
-        "solution": "paste -d '=' ~/shell-interactive-lab/workspace/m6_d6_k.txt ~/shell-interactive-lab/workspace/m6_d6_v.txt > ~/shell-interactive-lab/workspace/m6_d6.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d6.txt\"\nexpected=$'host=localhost\\nport=5432\\ndb=orders'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 合并结果不匹配\"; exit 1; }\necho \"PASS: paste 横向列合并通过！\"",
+        "hint": "paste -d '=' ~/lab/workspace/m6_d6_k.txt ~/lab/workspace/m6_d6_v.txt > ...",
+        "solution": "paste -d '=' ~/lab/workspace/m6_d6_k.txt ~/lab/workspace/m6_d6_v.txt > ~/lab/workspace/m6_d6.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d6.txt\"\nexpected=$'host=localhost\\nport=5432\\ndb=orders'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 合并结果不匹配\"; exit 1; }\necho \"PASS: paste 横向列合并通过！\"",
         "setup_commands": [
-          "printf 'host\\nport\\ndb\\n' > ~/shell-interactive-lab/workspace/m6_d6_k.txt",
-          "printf 'localhost\\n5432\\norders\\n' > ~/shell-interactive-lab/workspace/m6_d6_v.txt"
+          "printf 'host\\nport\\ndb\\n' > ~/lab/workspace/m6_d6_k.txt",
+          "printf 'localhost\\n5432\\norders\\n' > ~/lab/workspace/m6_d6_v.txt"
         ]
       },
       {
         "id": "m6-diff-xargs-7",
         "title": "xargs -0安全批量算哈希",
         "difficulty": "进阶",
-        "prompt": "使用 `find ~/shell-interactive-lab/files -type f -name '*.txt' -print0 | xargs -0 sha256sum`，将所有 `.txt` 文件（含带空格的 `report 2026.txt`）的 SHA256 按路径排序写入 `~/shell-interactive-lab/workspace/m6_d7.txt`。",
+        "prompt": "使用 `find ~/lab/files -type f -name '*.txt' -print0 | xargs -0 sha256sum`，将所有 `.txt` 文件（含带空格的 `report 2026.txt`）的 SHA256 按路径排序写入 `~/lab/workspace/m6_d7.txt`。",
         "expected": "2 行 sha256sum 输出，包含 report 2026.txt 与 todo.txt",
         "hint": "find ... -print0 | xargs -0 sha256sum | sort -k2 > ...",
-        "solution": "find ~/shell-interactive-lab/files -type f -name '*.txt' -print0 | xargs -0 sha256sum | sort -k2 > ~/shell-interactive-lab/workspace/m6_d7.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d7.txt\"\n[[ -s \"$f\" && \"$(wc -l < \"$f\" | tr -d '[:space:]')\" -eq 2 ]] || { echo \"FAIL: 应有 2 行哈希记录\"; exit 1; }\ngrep -q 'report 2026.txt' \"$f\" && sha256sum -c \"$f\" >/dev/null || { echo \"FAIL: sha256sum -c 校验失败\"; exit 1; }\necho \"PASS: find -print0 | xargs -0 安全批量哈希通过！\"",
+        "solution": "find ~/lab/files -type f -name '*.txt' -print0 | xargs -0 sha256sum | sort -k2 > ~/lab/workspace/m6_d7.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d7.txt\"\n[[ -s \"$f\" && \"$(wc -l < \"$f\" | tr -d '[:space:]')\" -eq 2 ]] || { echo \"FAIL: 应有 2 行哈希记录\"; exit 1; }\ngrep -q 'report 2026.txt' \"$f\" && sha256sum -c \"$f\" >/dev/null || { echo \"FAIL: sha256sum -c 校验失败\"; exit 1; }\necho \"PASS: find -print0 | xargs -0 安全批量哈希通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-diff-xargs-8",
         "title": "xargs -P 4并行批处理",
         "difficulty": "进阶",
-        "prompt": "用 `printf '1\\n2\\n3\\n4\\n5\\n6\\n'` 管道配合 `xargs -n 1 -P 4 -I {} bash -c 'echo $(( $1 * $1 ))' _ {}` 并行计算 1~6 的平方，按数值排序写入 `~/shell-interactive-lab/workspace/m6_d8.txt`。",
+        "prompt": "用 `printf '1\\n2\\n3\\n4\\n5\\n6\\n'` 管道配合 `xargs -n 1 -P 4 -I {} bash -c 'echo $(( $1 * $1 ))' _ {}` 并行计算 1~6 的平方，按数值排序写入 `~/lab/workspace/m6_d8.txt`。",
         "expected": "1\n4\n9\n16\n25\n36",
         "hint": "并行执行输出顺序不固定，务必在末尾加上 | sort -n。",
-        "solution": "printf '1\\n2\\n3\\n4\\n5\\n6\\n' | xargs -n 1 -P 4 -I {} bash -c 'echo $(( $1 * $1 ))' _ {} | sort -n > ~/shell-interactive-lab/workspace/m6_d8.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d8.txt\"\nexpected=$'1\\n4\\n9\\n16\\n25\\n36'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 平方序列不匹配\"; exit 1; }\necho \"PASS: xargs -P 4 并行计算通过！\"",
+        "solution": "printf '1\\n2\\n3\\n4\\n5\\n6\\n' | xargs -n 1 -P 4 -I {} bash -c 'echo $(( $1 * $1 ))' _ {} | sort -n > ~/lab/workspace/m6_d8.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d8.txt\"\nexpected=$'1\\n4\\n9\\n16\\n25\\n36'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 平方序列不匹配\"; exit 1; }\necho \"PASS: xargs -P 4 并行计算通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-diff-xargs-9",
         "title": "diff -rq递归对比两目录",
         "difficulty": "进阶",
-        "prompt": "使用 `diff -rq` 递归对比 `m6_d9_a` 与 `m6_d9_b` 两个目录，将差异报告保存到 `~/shell-interactive-lab/workspace/m6_d9.txt`。",
+        "prompt": "使用 `diff -rq` 递归对比 `m6_d9_a` 与 `m6_d9_b` 两个目录，将差异报告保存到 `~/lab/workspace/m6_d9.txt`。",
         "expected": "报告包含 Only in 与 differ 两类差异",
-        "hint": "diff -rq ~/shell-interactive-lab/workspace/m6_d9_a ~/shell-interactive-lab/workspace/m6_d9_b > ~/shell-interactive-lab/workspace/m6_d9.txt || true",
-        "solution": "diff -rq ~/shell-interactive-lab/workspace/m6_d9_a ~/shell-interactive-lab/workspace/m6_d9_b > ~/shell-interactive-lab/workspace/m6_d9.txt || true",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d9.txt\"\n[[ -s \"$f\" ]] && grep -q 'extra.txt' \"$f\" && grep -q 'same.txt' \"$f\" || { echo \"FAIL: 未检出 extra.txt 与 same.txt 差异\"; exit 1; }\necho \"PASS: diff -rq 目录递归对比通过！\"",
+        "hint": "diff -rq ~/lab/workspace/m6_d9_a ~/lab/workspace/m6_d9_b > ~/lab/workspace/m6_d9.txt || true",
+        "solution": "diff -rq ~/lab/workspace/m6_d9_a ~/lab/workspace/m6_d9_b > ~/lab/workspace/m6_d9.txt || true",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d9.txt\"\n[[ -s \"$f\" ]] && grep -q 'extra.txt' \"$f\" && grep -q 'same.txt' \"$f\" || { echo \"FAIL: 未检出 extra.txt 与 same.txt 差异\"; exit 1; }\necho \"PASS: diff -rq 目录递归对比通过！\"",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/m6_d9_a ~/shell-interactive-lab/workspace/m6_d9_b",
-          "printf 'v1\\n' > ~/shell-interactive-lab/workspace/m6_d9_a/same.txt",
-          "printf 'v2\\n' > ~/shell-interactive-lab/workspace/m6_d9_b/same.txt",
-          "printf 'only_b\\n' > ~/shell-interactive-lab/workspace/m6_d9_b/extra.txt"
+          "mkdir -p ~/lab/workspace/m6_d9_a ~/lab/workspace/m6_d9_b",
+          "printf 'v1\\n' > ~/lab/workspace/m6_d9_a/same.txt",
+          "printf 'v2\\n' > ~/lab/workspace/m6_d9_b/same.txt",
+          "printf 'only_b\\n' > ~/lab/workspace/m6_d9_b/extra.txt"
         ]
       },
       {
         "id": "m6-diff-xargs-10",
         "title": "comm集合求两列表差集",
         "difficulty": "进阶",
-        "prompt": "已准备已排序的两个清单 `m6_d10_all.txt` 和 `m6_d10_done.txt`。使用 `comm -23` 求出“在 all 中但不在 done 中”的未完成项，写入 `~/shell-interactive-lab/workspace/m6_d10.txt`。",
+        "prompt": "已准备已排序的两个清单 `m6_d10_all.txt` 和 `m6_d10_done.txt`。使用 `comm -23` 求出“在 all 中但不在 done 中”的未完成项，写入 `~/lab/workspace/m6_d10.txt`。",
         "expected": "task2\ntask4",
         "hint": "comm -23 抑制第 2 列（仅在文件2）和第 3 列（共有），只保留第 1 列（仅在文件1）。",
-        "solution": "comm -23 ~/shell-interactive-lab/workspace/m6_d10_all.txt ~/shell-interactive-lab/workspace/m6_d10_done.txt > ~/shell-interactive-lab/workspace/m6_d10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_d10.txt\"\nexpected=$'task2\\ntask4'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 差集应为 task2 与 task4\"; exit 1; }\necho \"PASS: comm -23 集合差集运算通过！\"",
+        "solution": "comm -23 ~/lab/workspace/m6_d10_all.txt ~/lab/workspace/m6_d10_done.txt > ~/lab/workspace/m6_d10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_d10.txt\"\nexpected=$'task2\\ntask4'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 差集应为 task2 与 task4\"; exit 1; }\necho \"PASS: comm -23 集合差集运算通过！\"",
         "setup_commands": [
-          "printf 'task1\\ntask2\\ntask3\\ntask4\\n' > ~/shell-interactive-lab/workspace/m6_d10_all.txt",
-          "printf 'task1\\ntask3\\n' > ~/shell-interactive-lab/workspace/m6_d10_done.txt"
+          "printf 'task1\\ntask2\\ntask3\\ntask4\\n' > ~/lab/workspace/m6_d10_all.txt",
+          "printf 'task1\\ntask3\\n' > ~/lab/workspace/m6_d10_done.txt"
         ]
       }
     ]
@@ -493,11 +493,11 @@
     "summary": "掌握 rsync 末尾斜杠规则、--dry-run 预演、--delete 镜像同步、--exclude 排除，以及 crontab 五段表达式与防坑规范。",
     "estimated_minutes": 12,
     "env_badges": [
-      "目录: ~/shell-interactive-lab/workspace",
+      "目录: ~/lab/workspace",
       "同步源目录: ../files/ 与 ../configs/"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -512,7 +512,7 @@
     "try_commands": [
       {
         "label": "演练 rsync --dry-run 预演同步",
-        "cmd": "rsync -avn ~/shell-interactive-lab/configs/ /tmp/rsync_preview_demo/",
+        "cmd": "rsync -avn ~/lab/configs/ /tmp/rsync_preview_demo/",
         "explain": "-n 仅展示将要复制的文件列表，不实际落盘"
       },
       {
@@ -526,66 +526,66 @@
         "id": "m6-rsync-cron-1",
         "title": "rsync带斜杠同步内容",
         "difficulty": "入门",
-        "prompt": "使用 `rsync -a`（源路径末尾**带斜杠**）将 `~/shell-interactive-lab/configs/` 里的文件同步到 `~/shell-interactive-lab/workspace/m6_r1_dst/`（要求存在 `m6_r1_dst/app.conf`）。",
+        "prompt": "使用 `rsync -a`（源路径末尾**带斜杠**）将 `~/lab/configs/` 里的文件同步到 `~/lab/workspace/m6_r1_dst/`（要求存在 `m6_r1_dst/app.conf`）。",
         "expected": "存在 m6_r1_dst/app.conf（而非 m6_r1_dst/configs/app.conf）",
-        "hint": "rsync -a ~/shell-interactive-lab/configs/ ~/shell-interactive-lab/workspace/m6_r1_dst/",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/m6_r1_dst && rsync -a ~/shell-interactive-lab/configs/ ~/shell-interactive-lab/workspace/m6_r1_dst/",
-        "verify_cmd": "[[ -f \"$HOME/shell-interactive-lab/workspace/m6_r1_dst/app.conf\" ]] || { echo \"FAIL: 未找到 m6_r1_dst/app.conf（检查源路径是否加了末尾斜杠 /）\"; exit 1; }\necho \"PASS: rsync 带斜杠内容同步通过！\"",
+        "hint": "rsync -a ~/lab/configs/ ~/lab/workspace/m6_r1_dst/",
+        "solution": "mkdir -p ~/lab/workspace/m6_r1_dst && rsync -a ~/lab/configs/ ~/lab/workspace/m6_r1_dst/",
+        "verify_cmd": "[[ -f \"$HOME/lab/workspace/m6_r1_dst/app.conf\" ]] || { echo \"FAIL: 未找到 m6_r1_dst/app.conf（检查源路径是否加了末尾斜杠 /）\"; exit 1; }\necho \"PASS: rsync 带斜杠内容同步通过！\"",
         "setup_commands": [
-          "rm -rf ~/shell-interactive-lab/workspace/m6_r1_dst"
+          "rm -rf ~/lab/workspace/m6_r1_dst"
         ]
       },
       {
         "id": "m6-rsync-cron-2",
         "title": "rsync不带斜杠同步目录",
         "difficulty": "入门",
-        "prompt": "使用 `rsync -a`（源路径末尾**不带斜杠**）将 `~/shell-interactive-lab/configs` 整个目录同步到 `~/shell-interactive-lab/workspace/m6_r2_dst/`（要求生成 `m6_r2_dst/configs/app.conf`）。",
+        "prompt": "使用 `rsync -a`（源路径末尾**不带斜杠**）将 `~/lab/configs` 整个目录同步到 `~/lab/workspace/m6_r2_dst/`（要求生成 `m6_r2_dst/configs/app.conf`）。",
         "expected": "存在 m6_r2_dst/configs/app.conf",
-        "hint": "rsync -a ~/shell-interactive-lab/configs ~/shell-interactive-lab/workspace/m6_r2_dst/",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/m6_r2_dst && rsync -a ~/shell-interactive-lab/configs ~/shell-interactive-lab/workspace/m6_r2_dst/",
-        "verify_cmd": "[[ -f \"$HOME/shell-interactive-lab/workspace/m6_r2_dst/configs/app.conf\" ]] || { echo \"FAIL: 未找到 m6_r2_dst/configs/app.conf\"; exit 1; }\necho \"PASS: rsync 不带斜杠整目录同步通过！\"",
+        "hint": "rsync -a ~/lab/configs ~/lab/workspace/m6_r2_dst/",
+        "solution": "mkdir -p ~/lab/workspace/m6_r2_dst && rsync -a ~/lab/configs ~/lab/workspace/m6_r2_dst/",
+        "verify_cmd": "[[ -f \"$HOME/lab/workspace/m6_r2_dst/configs/app.conf\" ]] || { echo \"FAIL: 未找到 m6_r2_dst/configs/app.conf\"; exit 1; }\necho \"PASS: rsync 不带斜杠整目录同步通过！\"",
         "setup_commands": [
-          "rm -rf ~/shell-interactive-lab/workspace/m6_r2_dst"
+          "rm -rf ~/lab/workspace/m6_r2_dst"
         ]
       },
       {
         "id": "m6-rsync-cron-3",
         "title": "rsync --exclude排除.tmp",
         "difficulty": "实战",
-        "prompt": "使用 `rsync -a --exclude='*.tmp'` 将 `~/shell-interactive-lab/files/` 同步到 `~/shell-interactive-lab/workspace/m6_r3_dst/`，确保包含 `report 2026.txt` 且不含任何 `.tmp` 文件。",
+        "prompt": "使用 `rsync -a --exclude='*.tmp'` 将 `~/lab/files/` 同步到 `~/lab/workspace/m6_r3_dst/`，确保包含 `report 2026.txt` 且不含任何 `.tmp` 文件。",
         "expected": "存在 report 2026.txt，且 find m6_r3_dst -name '*.tmp' 为空",
-        "hint": "rsync -a --exclude='*.tmp' ~/shell-interactive-lab/files/ ~/shell-interactive-lab/workspace/m6_r3_dst/",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/m6_r3_dst && rsync -a --exclude='*.tmp' ~/shell-interactive-lab/files/ ~/shell-interactive-lab/workspace/m6_r3_dst/",
-        "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/m6_r3_dst\"\n[[ -f \"$d/report 2026.txt\" ]] || { echo \"FAIL: 缺少 report 2026.txt\"; exit 1; }\n[[ -z \"$(find \"$d\" -name '*.tmp')\" ]] || { echo \"FAIL: 目标目录中仍包含 .tmp 文件\"; exit 1; }\necho \"PASS: rsync --exclude='*.tmp' 同步通过！\"",
+        "hint": "rsync -a --exclude='*.tmp' ~/lab/files/ ~/lab/workspace/m6_r3_dst/",
+        "solution": "mkdir -p ~/lab/workspace/m6_r3_dst && rsync -a --exclude='*.tmp' ~/lab/files/ ~/lab/workspace/m6_r3_dst/",
+        "verify_cmd": "d=\"$HOME/lab/workspace/m6_r3_dst\"\n[[ -f \"$d/report 2026.txt\" ]] || { echo \"FAIL: 缺少 report 2026.txt\"; exit 1; }\n[[ -z \"$(find \"$d\" -name '*.tmp')\" ]] || { echo \"FAIL: 目标目录中仍包含 .tmp 文件\"; exit 1; }\necho \"PASS: rsync --exclude='*.tmp' 同步通过！\"",
         "setup_commands": [
-          "rm -rf ~/shell-interactive-lab/workspace/m6_r3_dst"
+          "rm -rf ~/lab/workspace/m6_r3_dst"
         ]
       },
       {
         "id": "m6-rsync-cron-4",
         "title": "rsync --dry-run预演不落盘",
         "difficulty": "实战",
-        "prompt": "使用 `rsync -avn` 预演将 `~/shell-interactive-lab/configs/` 同步到空目录 `~/shell-interactive-lab/workspace/m6_r4_dst/`，把预演日志写入 `~/shell-interactive-lab/workspace/m6_r4.txt`（确认 `m6_r4_dst/` 仍为空）。",
+        "prompt": "使用 `rsync -avn` 预演将 `~/lab/configs/` 同步到空目录 `~/lab/workspace/m6_r4_dst/`，把预演日志写入 `~/lab/workspace/m6_r4.txt`（确认 `m6_r4_dst/` 仍为空）。",
         "expected": "m6_r4.txt 包含 app.conf，且 m6_r4_dst/app.conf 不存在",
-        "hint": "rsync -avn ~/shell-interactive-lab/configs/ ~/shell-interactive-lab/workspace/m6_r4_dst/ > ~/shell-interactive-lab/workspace/m6_r4.txt",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/m6_r4_dst && rsync -avn ~/shell-interactive-lab/configs/ ~/shell-interactive-lab/workspace/m6_r4_dst/ > ~/shell-interactive-lab/workspace/m6_r4.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_r4.txt\"\n[[ -s \"$f\" ]] && grep -q 'app.conf' \"$f\" || { echo \"FAIL: 预演日志缺少 app.conf\"; exit 1; }\n[[ ! -e \"$HOME/shell-interactive-lab/workspace/m6_r4_dst/app.conf\" ]] || { echo \"FAIL: --dry-run 不应真正写入目标文件\"; exit 1; }\necho \"PASS: rsync --dry-run 安全预演验证通过！\"",
+        "hint": "rsync -avn ~/lab/configs/ ~/lab/workspace/m6_r4_dst/ > ~/lab/workspace/m6_r4.txt",
+        "solution": "mkdir -p ~/lab/workspace/m6_r4_dst && rsync -avn ~/lab/configs/ ~/lab/workspace/m6_r4_dst/ > ~/lab/workspace/m6_r4.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_r4.txt\"\n[[ -s \"$f\" ]] && grep -q 'app.conf' \"$f\" || { echo \"FAIL: 预演日志缺少 app.conf\"; exit 1; }\n[[ ! -e \"$HOME/lab/workspace/m6_r4_dst/app.conf\" ]] || { echo \"FAIL: --dry-run 不应真正写入目标文件\"; exit 1; }\necho \"PASS: rsync --dry-run 安全预演验证通过！\"",
         "setup_commands": [
-          "rm -rf ~/shell-interactive-lab/workspace/m6_r4_dst && mkdir -p ~/shell-interactive-lab/workspace/m6_r4_dst"
+          "rm -rf ~/lab/workspace/m6_r4_dst && mkdir -p ~/lab/workspace/m6_r4_dst"
         ]
       },
       {
         "id": "m6-rsync-cron-5",
         "title": "rsync --delete严格镜像",
         "difficulty": "实战",
-        "prompt": "目标目录 `~/shell-interactive-lab/workspace/m6_r5_dst/` 中有一个多余的旧文件 `stale.txt`。使用 `rsync -a --delete` 将 `~/shell-interactive-lab/configs/` 严格镜像同步过去，自动清理 `stale.txt`。",
+        "prompt": "目标目录 `~/lab/workspace/m6_r5_dst/` 中有一个多余的旧文件 `stale.txt`。使用 `rsync -a --delete` 将 `~/lab/configs/` 严格镜像同步过去，自动清理 `stale.txt`。",
         "expected": "存在 app.conf 且 stale.txt 已被自动删除",
-        "hint": "rsync -a --delete ~/shell-interactive-lab/configs/ ~/shell-interactive-lab/workspace/m6_r5_dst/",
-        "solution": "rsync -a --delete ~/shell-interactive-lab/configs/ ~/shell-interactive-lab/workspace/m6_r5_dst/",
-        "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/m6_r5_dst\"\n[[ -f \"$d/app.conf\" && ! -e \"$d/stale.txt\" ]] || { echo \"FAIL: 未同步 app.conf 或未删除 stale.txt\"; exit 1; }\necho \"PASS: rsync --delete 镜像同步通过！\"",
+        "hint": "rsync -a --delete ~/lab/configs/ ~/lab/workspace/m6_r5_dst/",
+        "solution": "rsync -a --delete ~/lab/configs/ ~/lab/workspace/m6_r5_dst/",
+        "verify_cmd": "d=\"$HOME/lab/workspace/m6_r5_dst\"\n[[ -f \"$d/app.conf\" && ! -e \"$d/stale.txt\" ]] || { echo \"FAIL: 未同步 app.conf 或未删除 stale.txt\"; exit 1; }\necho \"PASS: rsync --delete 镜像同步通过！\"",
         "setup_commands": [
-          "rm -rf ~/shell-interactive-lab/workspace/m6_r5_dst && mkdir -p ~/shell-interactive-lab/workspace/m6_r5_dst",
-          "printf 'old\\n' > ~/shell-interactive-lab/workspace/m6_r5_dst/stale.txt"
+          "rm -rf ~/lab/workspace/m6_r5_dst && mkdir -p ~/lab/workspace/m6_r5_dst",
+          "printf 'old\\n' > ~/lab/workspace/m6_r5_dst/stale.txt"
         ]
       },
       {
@@ -595,61 +595,61 @@
         "prompt": "源 `m6_r6_src/data.txt`（内容 `BBBB`）与目标 `m6_r6_dst/data.txt`（内容 `AAAA`）故意设为**相同大小与相同时间戳**。使用 `rsync -ac`（`--checksum`）强制按内容校验和同步覆盖目标文件。",
         "expected": "m6_r6_dst/data.txt 内容更新为 BBBB",
         "hint": "默认 rsync 只看大小+mtime 会跳过此文件，加 -c (--checksum) 才会比对内容。",
-        "solution": "rsync -ac ~/shell-interactive-lab/workspace/m6_r6_src/ ~/shell-interactive-lab/workspace/m6_r6_dst/",
-        "verify_cmd": "[[ \"$(tr -d '[:space:]' < \"$HOME/shell-interactive-lab/workspace/m6_r6_dst/data.txt\" 2>/dev/null)\" == \"BBBB\" ]] || { echo \"FAIL: 目标文件未被更新为 BBBB（请使用 -c/--checksum）\"; exit 1; }\necho \"PASS: rsync --checksum 内容校验同步通过！\"",
+        "solution": "rsync -ac ~/lab/workspace/m6_r6_src/ ~/lab/workspace/m6_r6_dst/",
+        "verify_cmd": "[[ \"$(tr -d '[:space:]' < \"$HOME/lab/workspace/m6_r6_dst/data.txt\" 2>/dev/null)\" == \"BBBB\" ]] || { echo \"FAIL: 目标文件未被更新为 BBBB（请使用 -c/--checksum）\"; exit 1; }\necho \"PASS: rsync --checksum 内容校验同步通过！\"",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/m6_r6_src ~/shell-interactive-lab/workspace/m6_r6_dst",
-          "printf 'BBBB\\n' > ~/shell-interactive-lab/workspace/m6_r6_src/data.txt",
-          "printf 'AAAA\\n' > ~/shell-interactive-lab/workspace/m6_r6_dst/data.txt",
-          "touch -t 202604100900 ~/shell-interactive-lab/workspace/m6_r6_src/data.txt ~/shell-interactive-lab/workspace/m6_r6_dst/data.txt"
+          "mkdir -p ~/lab/workspace/m6_r6_src ~/lab/workspace/m6_r6_dst",
+          "printf 'BBBB\\n' > ~/lab/workspace/m6_r6_src/data.txt",
+          "printf 'AAAA\\n' > ~/lab/workspace/m6_r6_dst/data.txt",
+          "touch -t 202604100900 ~/lab/workspace/m6_r6_src/data.txt ~/lab/workspace/m6_r6_dst/data.txt"
         ]
       },
       {
         "id": "m6-rsync-cron-7",
         "title": "rsync按规则仅同步.log",
         "difficulty": "进阶",
-        "prompt": "使用 `rsync -a --include='*/' --include='*.log' --exclude='*' --prune-empty-dirs` 从 `~/shell-interactive-lab/files/` 仅同步 `.log` 文件到 `~/shell-interactive-lab/workspace/m6_r7_dst/`。",
+        "prompt": "使用 `rsync -a --include='*/' --include='*.log' --exclude='*' --prune-empty-dirs` 从 `~/lab/files/` 仅同步 `.log` 文件到 `~/lab/workspace/m6_r7_dst/`。",
         "expected": "存在 logs/app.log 与 logs/daily report.log，不含 .txt 与 .tmp",
         "hint": "注意 --include='*/' 必须放在 --exclude='*' 前面，否则 rsync 不会进入子目录！",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/m6_r7_dst && rsync -a --include='*/' --include='*.log' --exclude='*' --prune-empty-dirs ~/shell-interactive-lab/files/ ~/shell-interactive-lab/workspace/m6_r7_dst/",
-        "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/m6_r7_dst\"\n[[ -f \"$d/logs/app.log\" && -f \"$d/logs/daily report.log\" ]] || { echo \"FAIL: 缺少 .log 文件\"; exit 1; }\n[[ -z \"$(find \"$d\" -type f ! -name '*.log')\" ]] || { echo \"FAIL: 同步了非 .log 文件\"; exit 1; }\necho \"PASS: rsync 白名单仅同步 .log 通过！\"",
+        "solution": "mkdir -p ~/lab/workspace/m6_r7_dst && rsync -a --include='*/' --include='*.log' --exclude='*' --prune-empty-dirs ~/lab/files/ ~/lab/workspace/m6_r7_dst/",
+        "verify_cmd": "d=\"$HOME/lab/workspace/m6_r7_dst\"\n[[ -f \"$d/logs/app.log\" && -f \"$d/logs/daily report.log\" ]] || { echo \"FAIL: 缺少 .log 文件\"; exit 1; }\n[[ -z \"$(find \"$d\" -type f ! -name '*.log')\" ]] || { echo \"FAIL: 同步了非 .log 文件\"; exit 1; }\necho \"PASS: rsync 白名单仅同步 .log 通过！\"",
         "setup_commands": [
-          "rm -rf ~/shell-interactive-lab/workspace/m6_r7_dst"
+          "rm -rf ~/lab/workspace/m6_r7_dst"
         ]
       },
       {
         "id": "m6-rsync-cron-8",
         "title": "编写标准crontab定时条目",
         "difficulty": "进阶",
-        "prompt": "编写一条标准 crontab 规则文件 `~/shell-interactive-lab/workspace/m6_r8.cron`：每天凌晨 `03:15` 执行 `/usr/local/bin/backup.sh` 并将 stdout+stderr 追加写入 `/var/log/backup.log`。",
+        "prompt": "编写一条标准 crontab 规则文件 `~/lab/workspace/m6_r8.cron`：每天凌晨 `03:15` 执行 `/usr/local/bin/backup.sh` 并将 stdout+stderr 追加写入 `/var/log/backup.log`。",
         "expected": "15 3 * * * /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1",
         "hint": "crontab 五段顺序是：分(15) 时(3) 日(*) 月(*) 周(*)。",
-        "solution": "printf '15 3 * * * /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1\\n' > ~/shell-interactive-lab/workspace/m6_r8.cron",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_r8.cron\"\nline=$(grep -vE '^\\s*(#|$)' \"$f\" 2>/dev/null | head -n 1)\n[[ \"$line\" =~ ^15[[:space:]]+0?3[[:space:]]+\\*[[:space:]]+\\*[[:space:]]+\\*[[:space:]]+/usr/local/bin/backup\\.sh.*\\>\\>.*backup\\.log.*2\\>\\&1$ ]] || { echo \"FAIL: crontab 表达式不规范: '$line'\"; exit 1; }\necho \"PASS: 标准 crontab 定时条目格式校验通过！\"",
+        "solution": "printf '15 3 * * * /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1\\n' > ~/lab/workspace/m6_r8.cron",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_r8.cron\"\nline=$(grep -vE '^\\s*(#|$)' \"$f\" 2>/dev/null | head -n 1)\n[[ \"$line\" =~ ^15[[:space:]]+0?3[[:space:]]+\\*[[:space:]]+\\*[[:space:]]+\\*[[:space:]]+/usr/local/bin/backup\\.sh.*\\>\\>.*backup\\.log.*2\\>\\&1$ ]] || { echo \"FAIL: crontab 表达式不规范: '$line'\"; exit 1; }\necho \"PASS: 标准 crontab 定时条目格式校验通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-rsync-cron-9",
         "title": "编写Cron安全包装脚本",
         "difficulty": "进阶",
-        "prompt": "创建可在 Cron 极简环境（`env -i`）下安全运行的备份脚本 `~/shell-interactive-lab/workspace/m6_r9_cron.sh`：脚本内显式设置 `export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`，并用 `rsync -a` 把 `$HOME/shell-interactive-lab/configs/` 同步到 `$HOME/shell-interactive-lab/workspace/m6_r9_bak/`。",
+        "prompt": "创建可在 Cron 极简环境（`env -i`）下安全运行的备份脚本 `~/lab/workspace/m6_r9_cron.sh`：脚本内显式设置 `export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`，并用 `rsync -a` 把 `$HOME/lab/configs/` 同步到 `$HOME/lab/workspace/m6_r9_bak/`。",
         "expected": "在 env -i HOME=\"$HOME\" 下运行成功并生成 m6_r9_bak/app.conf",
         "hint": "Cron 默认几乎没有 PATH，在脚本顶部显式 export PATH 是生产铁律。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/m6_r9_cron.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexport PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir -p \"$HOME/shell-interactive-lab/workspace/m6_r9_bak\"\nrsync -a \"$HOME/shell-interactive-lab/configs/\" \"$HOME/shell-interactive-lab/workspace/m6_r9_bak/\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/m6_r9_cron.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/m6_r9_cron.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: m6_r9_cron.sh 不存在或不可执行\"; exit 1; }\nrm -rf \"$HOME/shell-interactive-lab/workspace/m6_r9_bak\"\nenv -i HOME=\"$HOME\" /bin/bash \"$s\" || { echo \"FAIL: 在 env -i 极简环境下执行失败（请显式设置 PATH）\"; exit 1; }\n[[ -f \"$HOME/shell-interactive-lab/workspace/m6_r9_bak/app.conf\" ]] || { echo \"FAIL: 未生成备份文件 m6_r9_bak/app.conf\"; exit 1; }\necho \"PASS: Cron 极简环境安全包装脚本通过！\"",
+        "solution": "cat <<'EOF' > ~/lab/workspace/m6_r9_cron.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexport PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir -p \"$HOME/lab/workspace/m6_r9_bak\"\nrsync -a \"$HOME/lab/configs/\" \"$HOME/lab/workspace/m6_r9_bak/\"\nEOF\nchmod +x ~/lab/workspace/m6_r9_cron.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/m6_r9_cron.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: m6_r9_cron.sh 不存在或不可执行\"; exit 1; }\nrm -rf \"$HOME/lab/workspace/m6_r9_bak\"\nenv -i HOME=\"$HOME\" /bin/bash \"$s\" || { echo \"FAIL: 在 env -i 极简环境下执行失败（请显式设置 PATH）\"; exit 1; }\n[[ -f \"$HOME/lab/workspace/m6_r9_bak/app.conf\" ]] || { echo \"FAIL: 未生成备份文件 m6_r9_bak/app.conf\"; exit 1; }\necho \"PASS: Cron 极简环境安全包装脚本通过！\"",
         "setup_commands": []
       },
       {
         "id": "m6-rsync-cron-10",
         "title": "rsync统计增量传输摘要",
         "difficulty": "进阶",
-        "prompt": "运行 `rsync -a --stats ~/shell-interactive-lab/logs/ ~/shell-interactive-lab/workspace/m6_r10_dst/`，并将统计摘要保存到 `~/shell-interactive-lab/workspace/m6_r10.txt`。",
+        "prompt": "运行 `rsync -a --stats ~/lab/logs/ ~/lab/workspace/m6_r10_dst/`，并将统计摘要保存到 `~/lab/workspace/m6_r10.txt`。",
         "expected": "包含 Number of files 与 Total file size 统计摘要",
-        "hint": "rsync -a --stats ~/shell-interactive-lab/logs/ ~/shell-interactive-lab/workspace/m6_r10_dst/ > ~/shell-interactive-lab/workspace/m6_r10.txt",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/m6_r10_dst && rsync -a --stats ~/shell-interactive-lab/logs/ ~/shell-interactive-lab/workspace/m6_r10_dst/ > ~/shell-interactive-lab/workspace/m6_r10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/m6_r10.txt\"\n[[ -s \"$f\" ]] && grep -q 'Number of files' \"$f\" && grep -q 'Total file size' \"$f\" || { echo \"FAIL: 缺少 rsync --stats 摘要\"; exit 1; }\necho \"PASS: rsync --stats 统计报告生成通过！\"",
+        "hint": "rsync -a --stats ~/lab/logs/ ~/lab/workspace/m6_r10_dst/ > ~/lab/workspace/m6_r10.txt",
+        "solution": "mkdir -p ~/lab/workspace/m6_r10_dst && rsync -a --stats ~/lab/logs/ ~/lab/workspace/m6_r10_dst/ > ~/lab/workspace/m6_r10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/m6_r10.txt\"\n[[ -s \"$f\" ]] && grep -q 'Number of files' \"$f\" && grep -q 'Total file size' \"$f\" || { echo \"FAIL: 缺少 rsync --stats 摘要\"; exit 1; }\necho \"PASS: rsync --stats 统计报告生成通过！\"",
         "setup_commands": [
-          "rm -rf ~/shell-interactive-lab/workspace/m6_r10_dst"
+          "rm -rf ~/lab/workspace/m6_r10_dst"
         ]
       }
     ]

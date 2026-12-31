@@ -9,9 +9,16 @@ services:
     ports:
       - "${PORT:-8765}:8765"
     restart: unless-stopped
-    # Uncomment below to persist your ~/shell-interactive-lab/workspace across container restarts:
+    # Uncomment below to enable Lightweight Trusted Multi-User Mode (invite code + SQLite progress + per-user ~/lab):
+    # environment:
+    #   INVITE_CODE: "xiaoke"
     # volumes:
-    #   - playground_workspace:/home/learner/shell-interactive-lab/workspace
+    #   - sp-data:/data
+    #
+    # Or in single-user mode, persist your ~/lab/workspace across container restarts:
+    # volumes:
+    #   - playground_workspace:/home/learner/lab/workspace
 
 # volumes:
+#   sp-data:
 #   playground_workspace:

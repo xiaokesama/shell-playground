@@ -80,6 +80,22 @@ chmod +x start.sh scripts/init_lab_data.sh
 .\start.ps1
 ```
 
+### 👥 多人共享 / 小团队训练模式（轻量认证）
+
+需要给团队或同学共享一台服务器一起刷题时，只需通过环境变量传入 `INVITE_CODE` 并挂载 `/data` 持久化目录，即可一键开启**轻量多人模式**：
+
+```bash
+docker run -d --name shell-playground \
+  -p 8765:8765 \
+  -e INVITE_CODE=your_secret_code \
+  -v sp-data:/data \
+  ghcr.io/xiaokesama/shell-playground:latest
+```
+
+- **凭邀请码自助注册/登录**：内置 SQLite 自动持久化每位成员的 410 题进度，换设备登录不丢进度。
+- **独立 `~/lab` 工作区**：每位成员拥有各自隔离的 `~/lab` 目录，互不干扰。
+- **定位说明**：本模式面向可信小团队/班级内部轻量共享（未设置 `INVITE_CODE` 时自动保持零门槛单人模式，免登录直接开练）。
+
 ---
 
 ## 📚 三阶学习体系与 410 题完整大纲
@@ -144,7 +160,7 @@ chmod +x start.sh scripts/init_lab_data.sh
 shell-playground/
 ├── server.py                      # 零依赖 Python 3 异步 HTTP + RFC 6455 WebSocket + PTY 服务
 ├── scripts/
-│   └── init_lab_data.sh           # 幂等初始化 ~/shell-interactive-lab/ 实验数据集
+│   └── init_lab_data.sh           # 幂等初始化 ~/lab/ 实验数据集
 ├── data/
 │   ├── lessons_beginner.json      # 🟢 入门篇（8 课 · 80 题）
 │   ├── lessons_part1.json         # 🔵 中级篇 模块 1–2（8 课）

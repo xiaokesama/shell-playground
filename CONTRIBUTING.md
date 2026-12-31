@@ -19,7 +19,7 @@
       "id": "m2-grep-15",
       "title": "6-10字简短题名",
       "difficulty": "实战",
-      "prompt": "清晰描述任务，明确指定输出文件路径 ~/shell-interactive-lab/workspace/m2_g15.txt",
+      "prompt": "清晰描述任务，明确指定输出文件路径 ~/lab/workspace/m2_g15.txt",
       "expected": "期望文件内容或格式说明",
       "hint": "友好的思路或关键参数提示",
       "solution": "可直接运行并通过 verify_cmd 的标准参考命令",
@@ -49,8 +49,8 @@
 ## 2. 必须遵守的工程规范
 
 1. **输出文件严格隔离（严禁互相覆盖）**
-   - 每道题必须将产物写入 `~/shell-interactive-lab/workspace/` 下的**独立文件名**（例如 `m2_g15.txt`），不能与已有题目撞名。
-   - 如果题目涉及原地修改配置文件（如 `sed -i`），请在 `setup_commands` 中从 `~/shell-interactive-lab/configs/` 复制出独立副本再编辑，切勿破坏源模板文件。
+   - 每道题必须将产物写入 `~/lab/workspace/` 下的**独立文件名**（例如 `m2_g15.txt`），不能与已有题目撞名。
+   - 如果题目涉及原地修改配置文件（如 `sed -i`），请在 `setup_commands` 中从 `~/lab/configs/` 复制出独立副本再编辑，切勿破坏源模板文件。
 2. **判题命令须自包含且幂等**
    - `verify_cmd` 运行在全新的 `bash -lc` 子进程中，不会共享用户交互终端里的内存变量，因此必须通过校验 `workspace/` 中的文件或执行用户编写的脚本来判题。
    - 单题校验耗时应控制在 **2 秒以内**，避免依赖公网请求；涉及后台进程（如 `sleep`）时务必安全清理。

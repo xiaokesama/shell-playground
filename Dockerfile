@@ -28,10 +28,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zip \
     && rm -rf /var/lib/apt/lists/*
 
-# Create a non-root learner account with a clean bash environment
+# Create a non-root learner account and persistent /data directory
 RUN useradd -m -s /bin/bash learner \
-    && mkdir -p /opt/shell-playground \
-    && chown -R learner:learner /opt/shell-playground
+    && mkdir -p /opt/shell-playground /data \
+    && chown -R learner:learner /opt/shell-playground /data
 
 COPY --chown=learner:learner server.py start.sh /opt/shell-playground/
 COPY --chown=learner:learner scripts /opt/shell-playground/scripts
@@ -42,11 +42,12 @@ RUN chmod +x /opt/shell-playground/start.sh /opt/shell-playground/scripts/init_l
 
 USER learner
 ENV HOME=/home/learner \
-    LAB_DIR=/home/learner/shell-interactive-lab
+    LAB_DIR=/home/learner/lab \
+    SHELL_PLAYGROUND_DATA=/data
 
 RUN bash /opt/shell-playground/scripts/init_lab_data.sh "$LAB_DIR"
 
-WORKDIR /home/learner/shell-interactive-lab
+WORKDIR /home/learner/lab
 
 EXPOSE 8765
 

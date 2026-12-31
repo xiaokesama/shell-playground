@@ -8,11 +8,11 @@
     "summary": "零基础认识 Linux 目录树、绝对路径与相对路径，熟练使用 pwd、ls、cd 在目录间自由穿梭。",
     "estimated_minutes": 10,
     "env_badges": [
-      "当前目录: ~/shell-interactive-lab/workspace",
-      "实验根目录: ~/shell-interactive-lab"
+      "当前目录: ~/lab/workspace",
+      "实验根目录: ~/lab"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -21,7 +21,7 @@
       },
       {
         "heading": "绝对路径 vs 相对路径",
-        "body_md": "- **绝对路径**：以 `/` 或 `~` 开头，无论你现在在哪，指向的都是同一个地方（例如 `~/shell-interactive-lab/logs`）。\n- **相对路径**：以当前目录为起点（例如从 `logs` 执行 `cd ../configs` 就能跳到同级的 `configs` 目录）。"
+        "body_md": "- **绝对路径**：以 `/` 或 `~` 开头，无论你现在在哪，指向的都是同一个地方（例如 `~/lab/logs`）。\n- **相对路径**：以当前目录为起点（例如从 `logs` 执行 `cd ../configs` 就能跳到同级的 `configs` 目录）。"
       }
     ],
     "try_commands": [
@@ -32,12 +32,12 @@
       },
       {
         "label": "查看实验目录详情",
-        "cmd": "ls -lh ~/shell-interactive-lab",
+        "cmd": "ls -lh ~/lab",
         "explain": "-l 显示权限/大小/时间，-h 把字节数显示成 KB/MB。"
       },
       {
         "label": "快速在两个目录间切换",
-        "cmd": "cd ~/shell-interactive-lab/logs && pwd && cd - >/dev/null && pwd",
+        "cmd": "cd ~/lab/logs && pwd && cd - >/dev/null && pwd",
         "explain": "cd - 就像遥控器的“返回上一个频道”按钮，超级实用！"
       }
     ],
@@ -46,110 +46,110 @@
         "id": "b1-navigation-1",
         "title": "用 pwd 保存当前路径",
         "difficulty": "入门",
-        "prompt": "使用 `pwd` 获取当前目录（`~/shell-interactive-lab/workspace`）的绝对路径，并保存到 `~/shell-interactive-lab/workspace/b1_1.txt`。",
-        "expected": "/home/<user>/shell-interactive-lab/workspace",
-        "hint": "pwd > ~/shell-interactive-lab/workspace/b1_1.txt",
-        "solution": "pwd > ~/shell-interactive-lab/workspace/b1_1.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_1.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; exp=\"$HOME/shell-interactive-lab/workspace\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 当前路径记录正确！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "prompt": "使用 `pwd` 获取当前目录（`~/lab/workspace`）的绝对路径，并保存到 `~/lab/workspace/b1_1.txt`。",
+        "expected": "/home/<user>/lab/workspace",
+        "hint": "pwd > ~/lab/workspace/b1_1.txt",
+        "solution": "pwd > ~/lab/workspace/b1_1.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_1.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; exp=\"$HOME/lab/workspace\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 当前路径记录正确！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-2",
         "title": "列出实验根目录内容",
         "difficulty": "入门",
-        "prompt": "使用 `ls ~/shell-interactive-lab` 列出实验根目录下的所有子目录名，保存到 `~/shell-interactive-lab/workspace/b1_2.txt`。",
+        "prompt": "使用 `ls ~/lab` 列出实验根目录下的所有子目录名，保存到 `~/lab/workspace/b1_2.txt`。",
         "expected": "包含 configs / data / files / logs / workspace",
-        "hint": "ls ~/shell-interactive-lab > ~/shell-interactive-lab/workspace/b1_2.txt",
-        "solution": "ls ~/shell-interactive-lab > ~/shell-interactive-lab/workspace/b1_2.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_2.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; for d in configs data files logs workspace; do grep -qx \"$d\" \"$f\" || { echo \"FAIL: 缺少目录 $d\"; exit 1; }; done; echo \"PASS: 根目录列表正确！\"",
+        "hint": "ls ~/lab > ~/lab/workspace/b1_2.txt",
+        "solution": "ls ~/lab > ~/lab/workspace/b1_2.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_2.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; for d in configs data files logs workspace; do grep -qx \"$d\" \"$f\" || { echo \"FAIL: 缺少目录 $d\"; exit 1; }; done; echo \"PASS: 根目录列表正确！\"",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-3",
         "title": "显示隐藏目录项 ls -a",
         "difficulty": "入门",
-        "prompt": "使用 `ls -a ~/shell-interactive-lab/logs`（包含隐藏项 `.` 和 `..`），将结果保存到 `~/shell-interactive-lab/workspace/b1_3.txt`。",
+        "prompt": "使用 `ls -a ~/lab/logs`（包含隐藏项 `.` 和 `..`），将结果保存到 `~/lab/workspace/b1_3.txt`。",
         "expected": "包含 . 和 .. 以及日志文件",
-        "hint": "ls -a ~/shell-interactive-lab/logs > ~/shell-interactive-lab/workspace/b1_3.txt",
-        "solution": "ls -a ~/shell-interactive-lab/logs > ~/shell-interactive-lab/workspace/b1_3.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_3.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; grep -qx '\\.' \"$f\" && grep -qx '\\.\\.' \"$f\" && grep -qx 'app.log' \"$f\" && { echo \"PASS: ls -a 输出包含隐藏项！\"; exit 0; }; echo \"FAIL: 缺少 . 或 .. 或 app.log\"; exit 1",
+        "hint": "ls -a ~/lab/logs > ~/lab/workspace/b1_3.txt",
+        "solution": "ls -a ~/lab/logs > ~/lab/workspace/b1_3.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_3.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; grep -qx '\\.' \"$f\" && grep -qx '\\.\\.' \"$f\" && grep -qx 'app.log' \"$f\" && { echo \"PASS: ls -a 输出包含隐藏项！\"; exit 0; }; echo \"FAIL: 缺少 . 或 .. 或 app.log\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-4",
         "title": "每行一个列出日志文件",
         "difficulty": "入门",
-        "prompt": "使用 `ls -1 ~/shell-interactive-lab/logs` 将日志目录中的文件名每行一个保存到 `~/shell-interactive-lab/workspace/b1_4.txt`。",
+        "prompt": "使用 `ls -1 ~/lab/logs` 将日志目录中的文件名每行一个保存到 `~/lab/workspace/b1_4.txt`。",
         "expected": "access.log 与 app.log 各占一行",
-        "hint": "ls -1 ~/shell-interactive-lab/logs > ~/shell-interactive-lab/workspace/b1_4.txt",
-        "solution": "ls -1 ~/shell-interactive-lab/logs > ~/shell-interactive-lab/workspace/b1_4.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_4.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(ls -1 \"$HOME/shell-interactive-lab/logs\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: logs 目录列表正确！\"; exit 0; }; echo \"FAIL: b1_4.txt 内容与预期不符\"; exit 1",
+        "hint": "ls -1 ~/lab/logs > ~/lab/workspace/b1_4.txt",
+        "solution": "ls -1 ~/lab/logs > ~/lab/workspace/b1_4.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_4.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(ls -1 \"$HOME/lab/logs\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: logs 目录列表正确！\"; exit 0; }; echo \"FAIL: b1_4.txt 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-5",
         "title": "切换到 logs 目录并记录路径",
         "difficulty": "实战",
-        "prompt": "切换到 `~/shell-interactive-lab/logs` 目录，并用 `pwd` 将切换后的路径保存到 `~/shell-interactive-lab/workspace/b1_5.txt`。",
-        "expected": "/home/<user>/shell-interactive-lab/logs",
-        "hint": "cd ~/shell-interactive-lab/logs && pwd > ~/shell-interactive-lab/workspace/b1_5.txt",
-        "solution": "cd ~/shell-interactive-lab/logs && pwd > ~/shell-interactive-lab/workspace/b1_5.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_5.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; exp=\"$HOME/shell-interactive-lab/logs\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 成功切换并记录 logs 路径！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "prompt": "切换到 `~/lab/logs` 目录，并用 `pwd` 将切换后的路径保存到 `~/lab/workspace/b1_5.txt`。",
+        "expected": "/home/<user>/lab/logs",
+        "hint": "cd ~/lab/logs && pwd > ~/lab/workspace/b1_5.txt",
+        "solution": "cd ~/lab/logs && pwd > ~/lab/workspace/b1_5.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_5.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; exp=\"$HOME/lab/logs\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 成功切换并记录 logs 路径！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-6",
         "title": "用相对路径 ../ 切换同级目录",
         "difficulty": "实战",
-        "prompt": "先进入 `~/shell-interactive-lab/logs`，再用相对路径 `cd ../configs` 跳到同级的 `configs` 目录，并用 `pwd` 保存结果到 `~/shell-interactive-lab/workspace/b1_6.txt`。",
-        "expected": "/home/<user>/shell-interactive-lab/configs",
-        "hint": "cd ~/shell-interactive-lab/logs && cd ../configs && pwd > ~/shell-interactive-lab/workspace/b1_6.txt",
-        "solution": "cd ~/shell-interactive-lab/logs && cd ../configs && pwd > ~/shell-interactive-lab/workspace/b1_6.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_6.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; exp=\"$HOME/shell-interactive-lab/configs\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 相对路径跳转完全正确！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "prompt": "先进入 `~/lab/logs`，再用相对路径 `cd ../configs` 跳到同级的 `configs` 目录，并用 `pwd` 保存结果到 `~/lab/workspace/b1_6.txt`。",
+        "expected": "/home/<user>/lab/configs",
+        "hint": "cd ~/lab/logs && cd ../configs && pwd > ~/lab/workspace/b1_6.txt",
+        "solution": "cd ~/lab/logs && cd ../configs && pwd > ~/lab/workspace/b1_6.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_6.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; exp=\"$HOME/lab/configs\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 相对路径跳转完全正确！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-7",
         "title": "查看人类可读文件详情 ls -lh",
         "difficulty": "实战",
-        "prompt": "使用 `ls -lh ~/shell-interactive-lab/logs/access.log` 查看访问日志的详细信息，保存到 `~/shell-interactive-lab/workspace/b1_7.txt`。",
+        "prompt": "使用 `ls -lh ~/lab/logs/access.log` 查看访问日志的详细信息，保存到 `~/lab/workspace/b1_7.txt`。",
         "expected": "包含权限、大小与 access.log 路径的一行长列表输出",
-        "hint": "ls -lh ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/b1_7.txt",
-        "solution": "ls -lh ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/b1_7.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_7.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; grep -q 'access.log' \"$f\" && grep -qE '^-' \"$f\" && { echo \"PASS: ls -lh 详情保存正确！\"; exit 0; }; echo \"FAIL: b1_7.txt 不像 ls -lh 的输出\"; exit 1",
+        "hint": "ls -lh ~/lab/logs/access.log > ~/lab/workspace/b1_7.txt",
+        "solution": "ls -lh ~/lab/logs/access.log > ~/lab/workspace/b1_7.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_7.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; grep -q 'access.log' \"$f\" && grep -qE '^-' \"$f\" && { echo \"PASS: ls -lh 详情保存正确！\"; exit 0; }; echo \"FAIL: b1_7.txt 不像 ls -lh 的输出\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-8",
         "title": "递归列出目录树 ls -R",
         "difficulty": "实战",
-        "prompt": "使用 `ls -R ~/shell-interactive-lab/files` 递归列出 `files` 目录下所有层级的文件，保存到 `~/shell-interactive-lab/workspace/b1_8.txt`。",
+        "prompt": "使用 `ls -R ~/lab/files` 递归列出 `files` 目录下所有层级的文件，保存到 `~/lab/workspace/b1_8.txt`。",
         "expected": "包含 cache / logs / notes 及内部文件",
-        "hint": "ls -R ~/shell-interactive-lab/files > ~/shell-interactive-lab/workspace/b1_8.txt",
-        "solution": "ls -R ~/shell-interactive-lab/files > ~/shell-interactive-lab/workspace/b1_8.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_8.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; grep -q 'todo.txt' \"$f\" && grep -q 'session.tmp' \"$f\" && { echo \"PASS: 递归目录列表正确！\"; exit 0; }; echo \"FAIL: 缺少子目录中的文件\"; exit 1",
+        "hint": "ls -R ~/lab/files > ~/lab/workspace/b1_8.txt",
+        "solution": "ls -R ~/lab/files > ~/lab/workspace/b1_8.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_8.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; grep -q 'todo.txt' \"$f\" && grep -q 'session.tmp' \"$f\" && { echo \"PASS: 递归目录列表正确！\"; exit 0; }; echo \"FAIL: 缺少子目录中的文件\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-9",
         "title": "按文件大小降序排列 ls -S",
         "difficulty": "进阶",
-        "prompt": "使用 `ls -1S ~/shell-interactive-lab/logs` 按文件大小从大到小列出日志文件名，保存到 `~/shell-interactive-lab/workspace/b1_9.txt`。",
+        "prompt": "使用 `ls -1S ~/lab/logs` 按文件大小从大到小列出日志文件名，保存到 `~/lab/workspace/b1_9.txt`。",
         "expected": "较大的 access.log 排在 app.log 前面",
-        "hint": "ls -1S ~/shell-interactive-lab/logs > ~/shell-interactive-lab/workspace/b1_9.txt",
-        "solution": "ls -1S ~/shell-interactive-lab/logs > ~/shell-interactive-lab/workspace/b1_9.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_9.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(ls -1S \"$HOME/shell-interactive-lab/logs\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 按大小降序排列正确！\"; exit 0; }; echo \"FAIL: 排序与 ls -1S 不一致\"; exit 1",
+        "hint": "ls -1S ~/lab/logs > ~/lab/workspace/b1_9.txt",
+        "solution": "ls -1S ~/lab/logs > ~/lab/workspace/b1_9.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_9.txt\"; [[ -s \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; diff -u <(ls -1S \"$HOME/lab/logs\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 按大小降序排列正确！\"; exit 0; }; echo \"FAIL: 排序与 ls -1S 不一致\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b1-navigation-10",
         "title": "用 cd - 秒切回上一目录",
         "difficulty": "进阶",
-        "prompt": "依次执行：进入 `~/shell-interactive-lab/logs`，再进入 `~/shell-interactive-lab/configs`，最后执行 `cd - >/dev/null` 切回上一次目录，并用 `pwd` 保存结果到 `~/shell-interactive-lab/workspace/b1_10.txt`。",
-        "expected": "/home/<user>/shell-interactive-lab/logs",
-        "hint": "cd ~/shell-interactive-lab/logs && cd ~/shell-interactive-lab/configs && cd - >/dev/null && pwd > ~/shell-interactive-lab/workspace/b1_10.txt",
-        "solution": "cd ~/shell-interactive-lab/logs && cd ~/shell-interactive-lab/configs && cd - >/dev/null && pwd > ~/shell-interactive-lab/workspace/b1_10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b1_10.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; exp=\"$HOME/shell-interactive-lab/logs\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: cd - 切换回 logs 目录成功！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
+        "prompt": "依次执行：进入 `~/lab/logs`，再进入 `~/lab/configs`，最后执行 `cd - >/dev/null` 切回上一次目录，并用 `pwd` 保存结果到 `~/lab/workspace/b1_10.txt`。",
+        "expected": "/home/<user>/lab/logs",
+        "hint": "cd ~/lab/logs && cd ~/lab/configs && cd - >/dev/null && pwd > ~/lab/workspace/b1_10.txt",
+        "solution": "cd ~/lab/logs && cd ~/lab/configs && cd - >/dev/null && pwd > ~/lab/workspace/b1_10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b1_10.txt\"; [[ -f \"$f\" ]] || { echo \"未找到文件: $f\"; exit 1; }; act=\"$(cat \"$f\")\"; exp=\"$HOME/lab/logs\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: cd - 切换回 logs 目录成功！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$act'\"; exit 1",
         "setup_commands": []
       }
     ]
@@ -163,11 +163,11 @@
     "summary": "熟练掌握 Linux 最核心的 5 个文件操作命令，安全完成建目录、复制、重命名与清理工作。",
     "estimated_minutes": 10,
     "env_badges": [
-      "工作目录: ~/shell-interactive-lab/workspace",
-      "源模板: ~/shell-interactive-lab/configs/app.conf"
+      "工作目录: ~/lab/workspace",
+      "源模板: ~/lab/configs/app.conf"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -192,124 +192,124 @@
         "id": "b2-file-ops-1",
         "title": "用 touch 创建空文件",
         "difficulty": "入门",
-        "prompt": "使用 `touch` 创建空文件 `~/shell-interactive-lab/workspace/b2_1.txt`。",
+        "prompt": "使用 `touch` 创建空文件 `~/lab/workspace/b2_1.txt`。",
         "expected": "存在文件 b2_1.txt",
-        "hint": "touch ~/shell-interactive-lab/workspace/b2_1.txt",
-        "solution": "touch ~/shell-interactive-lab/workspace/b2_1.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b2_1.txt\"; [[ -f \"$f\" ]] && { echo \"PASS: 文件 b2_1.txt 创建成功！\"; exit 0; }; echo \"FAIL: 未找到文件 $f\"; exit 1",
+        "hint": "touch ~/lab/workspace/b2_1.txt",
+        "solution": "touch ~/lab/workspace/b2_1.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b2_1.txt\"; [[ -f \"$f\" ]] && { echo \"PASS: 文件 b2_1.txt 创建成功！\"; exit 0; }; echo \"FAIL: 未找到文件 $f\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b2-file-ops-2",
         "title": "用 mkdir -p 建多级目录",
         "difficulty": "入门",
-        "prompt": "使用 `mkdir -p` 一次性创建三级目录 `~/shell-interactive-lab/workspace/b2_2_dir/sub/deep`。",
+        "prompt": "使用 `mkdir -p` 一次性创建三级目录 `~/lab/workspace/b2_2_dir/sub/deep`。",
         "expected": "目录 b2_2_dir/sub/deep 存在",
-        "hint": "mkdir -p ~/shell-interactive-lab/workspace/b2_2_dir/sub/deep",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/b2_2_dir/sub/deep",
-        "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/b2_2_dir/sub/deep\"; [[ -d \"$d\" ]] && { echo \"PASS: 多级目录创建成功！\"; exit 0; }; echo \"FAIL: 未找到目录 $d\"; exit 1",
+        "hint": "mkdir -p ~/lab/workspace/b2_2_dir/sub/deep",
+        "solution": "mkdir -p ~/lab/workspace/b2_2_dir/sub/deep",
+        "verify_cmd": "d=\"$HOME/lab/workspace/b2_2_dir/sub/deep\"; [[ -d \"$d\" ]] && { echo \"PASS: 多级目录创建成功！\"; exit 0; }; echo \"FAIL: 未找到目录 $d\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b2-file-ops-3",
         "title": "用 cp 复制配置文件",
         "difficulty": "入门",
-        "prompt": "将 `~/shell-interactive-lab/configs/app.conf` 复制到 `~/shell-interactive-lab/workspace/b2_3.conf`。",
+        "prompt": "将 `~/lab/configs/app.conf` 复制到 `~/lab/workspace/b2_3.conf`。",
         "expected": "b2_3.conf 内容与原 app.conf 完全一致",
-        "hint": "cp ~/shell-interactive-lab/configs/app.conf ~/shell-interactive-lab/workspace/b2_3.conf",
-        "solution": "cp ~/shell-interactive-lab/configs/app.conf ~/shell-interactive-lab/workspace/b2_3.conf",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b2_3.conf\"; [[ -f \"$f\" ]] && diff -q \"$HOME/shell-interactive-lab/configs/app.conf\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: 配置文件复制成功！\"; exit 0; }; echo \"FAIL: 文件不存在或内容不一致\"; exit 1",
+        "hint": "cp ~/lab/configs/app.conf ~/lab/workspace/b2_3.conf",
+        "solution": "cp ~/lab/configs/app.conf ~/lab/workspace/b2_3.conf",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b2_3.conf\"; [[ -f \"$f\" ]] && diff -q \"$HOME/lab/configs/app.conf\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: 配置文件复制成功！\"; exit 0; }; echo \"FAIL: 文件不存在或内容不一致\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b2-file-ops-4",
         "title": "用 mv 重命名文件",
         "difficulty": "入门",
-        "prompt": "已为你准备好文件 `~/shell-interactive-lab/workspace/b2_4_old.txt`。请用 `mv` 将它重命名为 `~/shell-interactive-lab/workspace/b2_4.txt`。",
+        "prompt": "已为你准备好文件 `~/lab/workspace/b2_4_old.txt`。请用 `mv` 将它重命名为 `~/lab/workspace/b2_4.txt`。",
         "expected": "b2_4.txt 存在，且 b2_4_old.txt 不再存在",
-        "hint": "mv ~/shell-interactive-lab/workspace/b2_4_old.txt ~/shell-interactive-lab/workspace/b2_4.txt",
-        "solution": "mv ~/shell-interactive-lab/workspace/b2_4_old.txt ~/shell-interactive-lab/workspace/b2_4.txt",
-        "verify_cmd": "old=\"$HOME/shell-interactive-lab/workspace/b2_4_old.txt\"; new=\"$HOME/shell-interactive-lab/workspace/b2_4.txt\"; [[ -f \"$new\" && ! -e \"$old\" ]] && { echo \"PASS: 重命名成功！\"; exit 0; }; echo \"FAIL: 请确保 b2_4_old.txt 已改名为 b2_4.txt\"; exit 1",
+        "hint": "mv ~/lab/workspace/b2_4_old.txt ~/lab/workspace/b2_4.txt",
+        "solution": "mv ~/lab/workspace/b2_4_old.txt ~/lab/workspace/b2_4.txt",
+        "verify_cmd": "old=\"$HOME/lab/workspace/b2_4_old.txt\"; new=\"$HOME/lab/workspace/b2_4.txt\"; [[ -f \"$new\" && ! -e \"$old\" ]] && { echo \"PASS: 重命名成功！\"; exit 0; }; echo \"FAIL: 请确保 b2_4_old.txt 已改名为 b2_4.txt\"; exit 1",
         "setup_commands": [
-          "printf 'rename me\\n' > ~/shell-interactive-lab/workspace/b2_4_old.txt",
-          "rm -f ~/shell-interactive-lab/workspace/b2_4.txt"
+          "printf 'rename me\\n' > ~/lab/workspace/b2_4_old.txt",
+          "rm -f ~/lab/workspace/b2_4.txt"
         ]
       },
       {
         "id": "b2-file-ops-5",
         "title": "用 rm 删除临时文件",
         "difficulty": "实战",
-        "prompt": "删除已为你创建的临时文件 `~/shell-interactive-lab/workspace/b2_5_trash.tmp`，然后向 `~/shell-interactive-lab/workspace/b2_5.txt` 写入 `cleaned`。",
+        "prompt": "删除已为你创建的临时文件 `~/lab/workspace/b2_5_trash.tmp`，然后向 `~/lab/workspace/b2_5.txt` 写入 `cleaned`。",
         "expected": "b2_5_trash.tmp 已删除，b2_5.txt 内容为 cleaned",
-        "hint": "rm -f ~/shell-interactive-lab/workspace/b2_5_trash.tmp && printf 'cleaned\\n' > ~/shell-interactive-lab/workspace/b2_5.txt",
-        "solution": "rm -f ~/shell-interactive-lab/workspace/b2_5_trash.tmp && printf 'cleaned\\n' > ~/shell-interactive-lab/workspace/b2_5.txt",
-        "verify_cmd": "t=\"$HOME/shell-interactive-lab/workspace/b2_5_trash.tmp\"; f=\"$HOME/shell-interactive-lab/workspace/b2_5.txt\"; [[ ! -e \"$t\" && -f \"$f\" && \"$(cat \"$f\")\" == \"cleaned\" ]] && { echo \"PASS: 临时文件清理完成！\"; exit 0; }; echo \"FAIL: 请确认已删除 b2_5_trash.tmp 并写入 cleaned 到 b2_5.txt\"; exit 1",
+        "hint": "rm -f ~/lab/workspace/b2_5_trash.tmp && printf 'cleaned\\n' > ~/lab/workspace/b2_5.txt",
+        "solution": "rm -f ~/lab/workspace/b2_5_trash.tmp && printf 'cleaned\\n' > ~/lab/workspace/b2_5.txt",
+        "verify_cmd": "t=\"$HOME/lab/workspace/b2_5_trash.tmp\"; f=\"$HOME/lab/workspace/b2_5.txt\"; [[ ! -e \"$t\" && -f \"$f\" && \"$(cat \"$f\")\" == \"cleaned\" ]] && { echo \"PASS: 临时文件清理完成！\"; exit 0; }; echo \"FAIL: 请确认已删除 b2_5_trash.tmp 并写入 cleaned 到 b2_5.txt\"; exit 1",
         "setup_commands": [
-          "printf 'junk\\n' > ~/shell-interactive-lab/workspace/b2_5_trash.tmp",
-          "rm -f ~/shell-interactive-lab/workspace/b2_5.txt"
+          "printf 'junk\\n' > ~/lab/workspace/b2_5_trash.tmp",
+          "rm -f ~/lab/workspace/b2_5.txt"
         ]
       },
       {
         "id": "b2-file-ops-6",
         "title": "用 cp -r 递归复制目录",
         "difficulty": "实战",
-        "prompt": "使用 `cp -r` 将整个 `~/shell-interactive-lab/configs` 目录复制到 `~/shell-interactive-lab/workspace/b2_6_configs`。",
+        "prompt": "使用 `cp -r` 将整个 `~/lab/configs` 目录复制到 `~/lab/workspace/b2_6_configs`。",
         "expected": "存在 b2_6_configs/app.conf",
-        "hint": "cp -r ~/shell-interactive-lab/configs ~/shell-interactive-lab/workspace/b2_6_configs",
-        "solution": "rm -rf ~/shell-interactive-lab/workspace/b2_6_configs && cp -r ~/shell-interactive-lab/configs ~/shell-interactive-lab/workspace/b2_6_configs",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b2_6_configs/app.conf\"; [[ -f \"$f\" ]] && diff -q \"$HOME/shell-interactive-lab/configs/app.conf\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: 目录递归复制成功！\"; exit 0; }; echo \"FAIL: 未找到 b2_6_configs/app.conf\"; exit 1",
+        "hint": "cp -r ~/lab/configs ~/lab/workspace/b2_6_configs",
+        "solution": "rm -rf ~/lab/workspace/b2_6_configs && cp -r ~/lab/configs ~/lab/workspace/b2_6_configs",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b2_6_configs/app.conf\"; [[ -f \"$f\" ]] && diff -q \"$HOME/lab/configs/app.conf\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: 目录递归复制成功！\"; exit 0; }; echo \"FAIL: 未找到 b2_6_configs/app.conf\"; exit 1",
         "setup_commands": [
-          "rm -rf ~/shell-interactive-lab/workspace/b2_6_configs"
+          "rm -rf ~/lab/workspace/b2_6_configs"
         ]
       },
       {
         "id": "b2-file-ops-7",
         "title": "将文件移动到新目录",
         "difficulty": "实战",
-        "prompt": "创建目录 `~/shell-interactive-lab/workspace/b2_7_dir`，并将预创建的 `~/shell-interactive-lab/workspace/b2_7_note.txt` 移动到该目录中。",
+        "prompt": "创建目录 `~/lab/workspace/b2_7_dir`，并将预创建的 `~/lab/workspace/b2_7_note.txt` 移动到该目录中。",
         "expected": "b2_7_dir/b2_7_note.txt 存在，原位置不再存在",
-        "hint": "mkdir -p ~/shell-interactive-lab/workspace/b2_7_dir && mv ~/shell-interactive-lab/workspace/b2_7_note.txt ~/shell-interactive-lab/workspace/b2_7_dir/",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/b2_7_dir && mv ~/shell-interactive-lab/workspace/b2_7_note.txt ~/shell-interactive-lab/workspace/b2_7_dir/",
-        "verify_cmd": "old=\"$HOME/shell-interactive-lab/workspace/b2_7_note.txt\"; new=\"$HOME/shell-interactive-lab/workspace/b2_7_dir/b2_7_note.txt\"; [[ -f \"$new\" && ! -e \"$old\" ]] && { echo \"PASS: 文件移动成功！\"; exit 0; }; echo \"FAIL: 请确保 b2_7_note.txt 已移入 b2_7_dir/\"; exit 1",
+        "hint": "mkdir -p ~/lab/workspace/b2_7_dir && mv ~/lab/workspace/b2_7_note.txt ~/lab/workspace/b2_7_dir/",
+        "solution": "mkdir -p ~/lab/workspace/b2_7_dir && mv ~/lab/workspace/b2_7_note.txt ~/lab/workspace/b2_7_dir/",
+        "verify_cmd": "old=\"$HOME/lab/workspace/b2_7_note.txt\"; new=\"$HOME/lab/workspace/b2_7_dir/b2_7_note.txt\"; [[ -f \"$new\" && ! -e \"$old\" ]] && { echo \"PASS: 文件移动成功！\"; exit 0; }; echo \"FAIL: 请确保 b2_7_note.txt 已移入 b2_7_dir/\"; exit 1",
         "setup_commands": [
-          "printf 'move me\\n' > ~/shell-interactive-lab/workspace/b2_7_note.txt",
-          "rm -rf ~/shell-interactive-lab/workspace/b2_7_dir"
+          "printf 'move me\\n' > ~/lab/workspace/b2_7_note.txt",
+          "rm -rf ~/lab/workspace/b2_7_dir"
         ]
       },
       {
         "id": "b2-file-ops-8",
         "title": "用 rm -rf 删除非空目录",
         "difficulty": "实战",
-        "prompt": "删除预创建的非空目录 `~/shell-interactive-lab/workspace/b2_8_old_dir`，然后向 `~/shell-interactive-lab/workspace/b2_8.txt` 写入 `removed`。",
+        "prompt": "删除预创建的非空目录 `~/lab/workspace/b2_8_old_dir`，然后向 `~/lab/workspace/b2_8.txt` 写入 `removed`。",
         "expected": "b2_8_old_dir 已删除，b2_8.txt 内容为 removed",
-        "hint": "rm -rf ~/shell-interactive-lab/workspace/b2_8_old_dir && printf 'removed\\n' > ~/shell-interactive-lab/workspace/b2_8.txt",
-        "solution": "rm -rf ~/shell-interactive-lab/workspace/b2_8_old_dir && printf 'removed\\n' > ~/shell-interactive-lab/workspace/b2_8.txt",
-        "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/b2_8_old_dir\"; f=\"$HOME/shell-interactive-lab/workspace/b2_8.txt\"; [[ ! -e \"$d\" && -f \"$f\" && \"$(cat \"$f\")\" == \"removed\" ]] && { echo \"PASS: 非空目录删除成功！\"; exit 0; }; echo \"FAIL: 请确认 b2_8_old_dir 已删除且 b2_8.txt 为 removed\"; exit 1",
+        "hint": "rm -rf ~/lab/workspace/b2_8_old_dir && printf 'removed\\n' > ~/lab/workspace/b2_8.txt",
+        "solution": "rm -rf ~/lab/workspace/b2_8_old_dir && printf 'removed\\n' > ~/lab/workspace/b2_8.txt",
+        "verify_cmd": "d=\"$HOME/lab/workspace/b2_8_old_dir\"; f=\"$HOME/lab/workspace/b2_8.txt\"; [[ ! -e \"$d\" && -f \"$f\" && \"$(cat \"$f\")\" == \"removed\" ]] && { echo \"PASS: 非空目录删除成功！\"; exit 0; }; echo \"FAIL: 请确认 b2_8_old_dir 已删除且 b2_8.txt 为 removed\"; exit 1",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/b2_8_old_dir && printf 'x\\n' > ~/shell-interactive-lab/workspace/b2_8_old_dir/a.txt",
-          "rm -f ~/shell-interactive-lab/workspace/b2_8.txt"
+          "mkdir -p ~/lab/workspace/b2_8_old_dir && printf 'x\\n' > ~/lab/workspace/b2_8_old_dir/a.txt",
+          "rm -f ~/lab/workspace/b2_8.txt"
         ]
       },
       {
         "id": "b2-file-ops-9",
         "title": "一次性创建多个空文件",
         "difficulty": "进阶",
-        "prompt": "用一条 `touch` 命令在 `~/shell-interactive-lab/workspace/` 下同时创建 `b2_9_a.txt`、`b2_9_b.txt`、`b2_9_c.txt` 三个文件。",
+        "prompt": "用一条 `touch` 命令在 `~/lab/workspace/` 下同时创建 `b2_9_a.txt`、`b2_9_b.txt`、`b2_9_c.txt` 三个文件。",
         "expected": "三个文件均存在",
-        "hint": "touch ~/shell-interactive-lab/workspace/b2_9_{a,b,c}.txt",
-        "solution": "touch ~/shell-interactive-lab/workspace/b2_9_{a,b,c}.txt",
-        "verify_cmd": "for x in a b c; do [[ -f \"$HOME/shell-interactive-lab/workspace/b2_9_${x}.txt\" ]] || { echo \"FAIL: 缺少 b2_9_${x}.txt\"; exit 1; }; done; echo \"PASS: 三个文件已全部创建！\"",
+        "hint": "touch ~/lab/workspace/b2_9_{a,b,c}.txt",
+        "solution": "touch ~/lab/workspace/b2_9_{a,b,c}.txt",
+        "verify_cmd": "for x in a b c; do [[ -f \"$HOME/lab/workspace/b2_9_${x}.txt\" ]] || { echo \"FAIL: 缺少 b2_9_${x}.txt\"; exit 1; }; done; echo \"PASS: 三个文件已全部创建！\"",
         "setup_commands": []
       },
       {
         "id": "b2-file-ops-10",
         "title": "复制含空格文件名的文件",
         "difficulty": "进阶",
-        "prompt": "将包含空格的文件 `~/shell-interactive-lab/files/report 2026.txt` 复制为 `~/shell-interactive-lab/workspace/b2_10.txt`。",
+        "prompt": "将包含空格的文件 `~/lab/files/report 2026.txt` 复制为 `~/lab/workspace/b2_10.txt`。",
         "expected": "b2_10.txt 与 files/report 2026.txt 内容一致",
-        "hint": "用双引号保护含空格的路径：cp \"$HOME/shell-interactive-lab/files/report 2026.txt\" ~/shell-interactive-lab/workspace/b2_10.txt",
-        "solution": "cp \"$HOME/shell-interactive-lab/files/report 2026.txt\" ~/shell-interactive-lab/workspace/b2_10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b2_10.txt\"; [[ -f \"$f\" ]] && diff -q \"$HOME/shell-interactive-lab/files/report 2026.txt\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: 含空格文件复制成功！\"; exit 0; }; echo \"FAIL: 文件不存在或内容不一致\"; exit 1",
+        "hint": "用双引号保护含空格的路径：cp \"$HOME/lab/files/report 2026.txt\" ~/lab/workspace/b2_10.txt",
+        "solution": "cp \"$HOME/lab/files/report 2026.txt\" ~/lab/workspace/b2_10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b2_10.txt\"; [[ -f \"$f\" ]] && diff -q \"$HOME/lab/files/report 2026.txt\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: 含空格文件复制成功！\"; exit 0; }; echo \"FAIL: 文件不存在或内容不一致\"; exit 1",
         "setup_commands": []
       }
     ]
@@ -323,11 +323,11 @@
     "summary": "掌握查看小文件、预览大日志头尾、合并文本以及统计行数/单词数/字节数的日常高频操作。",
     "estimated_minutes": 10,
     "env_badges": [
-      "日志: ~/shell-interactive-lab/logs/app.log",
-      "配置: ~/shell-interactive-lab/configs/app.conf"
+      "日志: ~/lab/logs/app.log",
+      "配置: ~/lab/configs/app.conf"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -338,17 +338,17 @@
     "try_commands": [
       {
         "label": "带行号查看配置文件",
-        "cmd": "cat -n ~/shell-interactive-lab/configs/app.conf",
+        "cmd": "cat -n ~/lab/configs/app.conf",
         "explain": "快速看清小配置每一行的行号。"
       },
       {
         "label": "查看日志最后 3 行",
-        "cmd": "tail -n 3 ~/shell-interactive-lab/logs/app.log",
+        "cmd": "tail -n 3 ~/lab/logs/app.log",
         "explain": "排查刚发生的线上报错时最常用。"
       },
       {
         "label": "统计日志文件行数",
-        "cmd": "wc -l ~/shell-interactive-lab/logs/app.log ~/shell-interactive-lab/logs/access.log",
+        "cmd": "wc -l ~/lab/logs/app.log ~/lab/logs/access.log",
         "explain": "可以同时统计多个文件的行数并给出 total 合计。"
       }
     ],
@@ -357,110 +357,110 @@
         "id": "b3-view-files-1",
         "title": "用 cat 输出配置文件",
         "difficulty": "入门",
-        "prompt": "使用 `cat` 将 `~/shell-interactive-lab/configs/app.conf` 的完整内容写入 `~/shell-interactive-lab/workspace/b3_1.txt`。",
+        "prompt": "使用 `cat` 将 `~/lab/configs/app.conf` 的完整内容写入 `~/lab/workspace/b3_1.txt`。",
         "expected": "与 configs/app.conf 内容一致",
-        "hint": "cat ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b3_1.txt",
-        "solution": "cat ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b3_1.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_1.txt\"; [[ -f \"$f\" ]] && diff -q \"$HOME/shell-interactive-lab/configs/app.conf\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: cat 输出正确！\"; exit 0; }; echo \"FAIL: 内容与 app.conf 不一致\"; exit 1",
+        "hint": "cat ~/lab/configs/app.conf > ~/lab/workspace/b3_1.txt",
+        "solution": "cat ~/lab/configs/app.conf > ~/lab/workspace/b3_1.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_1.txt\"; [[ -f \"$f\" ]] && diff -q \"$HOME/lab/configs/app.conf\" \"$f\" >/dev/null 2>&1 && { echo \"PASS: cat 输出正确！\"; exit 0; }; echo \"FAIL: 内容与 app.conf 不一致\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-2",
         "title": "用 head 取前 3 行日志",
         "difficulty": "入门",
-        "prompt": "使用 `head -n 3` 提取 `~/shell-interactive-lab/logs/app.log` 的前 3 行，保存到 `~/shell-interactive-lab/workspace/b3_2.txt`。",
+        "prompt": "使用 `head -n 3` 提取 `~/lab/logs/app.log` 的前 3 行，保存到 `~/lab/workspace/b3_2.txt`。",
         "expected": "app.log 的前 3 行",
-        "hint": "head -n 3 ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b3_2.txt",
-        "solution": "head -n 3 ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b3_2.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_2.txt\"; [[ -s \"$f\" ]] && diff -u <(head -n 3 \"$HOME/shell-interactive-lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 前 3 行提取正确！\"; exit 0; }; echo \"FAIL: b3_2.txt 内容与预期不符\"; exit 1",
+        "hint": "head -n 3 ~/lab/logs/app.log > ~/lab/workspace/b3_2.txt",
+        "solution": "head -n 3 ~/lab/logs/app.log > ~/lab/workspace/b3_2.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_2.txt\"; [[ -s \"$f\" ]] && diff -u <(head -n 3 \"$HOME/lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 前 3 行提取正确！\"; exit 0; }; echo \"FAIL: b3_2.txt 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-3",
         "title": "用 tail 取最后 3 行日志",
         "difficulty": "入门",
-        "prompt": "使用 `tail -n 3` 提取 `~/shell-interactive-lab/logs/app.log` 的最后 3 行，保存到 `~/shell-interactive-lab/workspace/b3_3.txt`。",
+        "prompt": "使用 `tail -n 3` 提取 `~/lab/logs/app.log` 的最后 3 行，保存到 `~/lab/workspace/b3_3.txt`。",
         "expected": "app.log 的最后 3 行",
-        "hint": "tail -n 3 ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b3_3.txt",
-        "solution": "tail -n 3 ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b3_3.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_3.txt\"; [[ -s \"$f\" ]] && diff -u <(tail -n 3 \"$HOME/shell-interactive-lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 最后 3 行提取正确！\"; exit 0; }; echo \"FAIL: b3_3.txt 内容与预期不符\"; exit 1",
+        "hint": "tail -n 3 ~/lab/logs/app.log > ~/lab/workspace/b3_3.txt",
+        "solution": "tail -n 3 ~/lab/logs/app.log > ~/lab/workspace/b3_3.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_3.txt\"; [[ -s \"$f\" ]] && diff -u <(tail -n 3 \"$HOME/lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 最后 3 行提取正确！\"; exit 0; }; echo \"FAIL: b3_3.txt 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-4",
         "title": "用 wc -l 统计日志总行数",
         "difficulty": "入门",
-        "prompt": "使用 `wc -l < ~/shell-interactive-lab/logs/access.log` 统计访问日志总行数（纯数字），写入 `~/shell-interactive-lab/workspace/b3_4.txt`。",
+        "prompt": "使用 `wc -l < ~/lab/logs/access.log` 统计访问日志总行数（纯数字），写入 `~/lab/workspace/b3_4.txt`。",
         "expected": "16",
-        "hint": "wc -l < ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/b3_4.txt",
-        "solution": "wc -l < ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/b3_4.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_4.txt\"; exp=\"$(wc -l < \"$HOME/shell-interactive-lab/logs/access.log\")\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 行数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'\"; exit 1",
+        "hint": "wc -l < ~/lab/logs/access.log > ~/lab/workspace/b3_4.txt",
+        "solution": "wc -l < ~/lab/logs/access.log > ~/lab/workspace/b3_4.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_4.txt\"; exp=\"$(wc -l < \"$HOME/lab/logs/access.log\")\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 行数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-5",
         "title": "用 cat -n 加上行号",
         "difficulty": "实战",
-        "prompt": "使用 `cat -n` 给 `~/shell-interactive-lab/configs/app.conf` 每一行加上行号，保存到 `~/shell-interactive-lab/workspace/b3_5.txt`。",
+        "prompt": "使用 `cat -n` 给 `~/lab/configs/app.conf` 每一行加上行号，保存到 `~/lab/workspace/b3_5.txt`。",
         "expected": "带行号的 app.conf 内容",
-        "hint": "cat -n ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b3_5.txt",
-        "solution": "cat -n ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b3_5.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_5.txt\"; [[ -s \"$f\" ]] && diff -u <(cat -n \"$HOME/shell-interactive-lab/configs/app.conf\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: cat -n 行号添加正确！\"; exit 0; }; echo \"FAIL: 内容与 cat -n 预期不符\"; exit 1",
+        "hint": "cat -n ~/lab/configs/app.conf > ~/lab/workspace/b3_5.txt",
+        "solution": "cat -n ~/lab/configs/app.conf > ~/lab/workspace/b3_5.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_5.txt\"; [[ -s \"$f\" ]] && diff -u <(cat -n \"$HOME/lab/configs/app.conf\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: cat -n 行号添加正确！\"; exit 0; }; echo \"FAIL: 内容与 cat -n 预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-6",
         "title": "用 wc -w 统计单词数",
         "difficulty": "实战",
-        "prompt": "使用 `wc -w < ~/shell-interactive-lab/files/notes/todo.txt` 统计待办笔记的单词数，写入 `~/shell-interactive-lab/workspace/b3_6.txt`。",
+        "prompt": "使用 `wc -w < ~/lab/files/notes/todo.txt` 统计待办笔记的单词数，写入 `~/lab/workspace/b3_6.txt`。",
         "expected": "8",
-        "hint": "wc -w < ~/shell-interactive-lab/files/notes/todo.txt > ~/shell-interactive-lab/workspace/b3_6.txt",
-        "solution": "wc -w < ~/shell-interactive-lab/files/notes/todo.txt > ~/shell-interactive-lab/workspace/b3_6.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_6.txt\"; exp=\"$(wc -w < \"$HOME/shell-interactive-lab/files/notes/todo.txt\")\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 单词数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'\"; exit 1",
+        "hint": "wc -w < ~/lab/files/notes/todo.txt > ~/lab/workspace/b3_6.txt",
+        "solution": "wc -w < ~/lab/files/notes/todo.txt > ~/lab/workspace/b3_6.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_6.txt\"; exp=\"$(wc -w < \"$HOME/lab/files/notes/todo.txt\")\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 单词数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-7",
         "title": "用 wc -c 统计文件字节数",
         "difficulty": "实战",
-        "prompt": "使用 `wc -c < ~/shell-interactive-lab/configs/app.conf` 统计配置文件字节数，写入 `~/shell-interactive-lab/workspace/b3_7.txt`。",
+        "prompt": "使用 `wc -c < ~/lab/configs/app.conf` 统计配置文件字节数，写入 `~/lab/workspace/b3_7.txt`。",
         "expected": "纯数字字节数",
-        "hint": "wc -c < ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b3_7.txt",
-        "solution": "wc -c < ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b3_7.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_7.txt\"; exp=\"$(wc -c < \"$HOME/shell-interactive-lab/configs/app.conf\")\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 字节数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'\"; exit 1",
+        "hint": "wc -c < ~/lab/configs/app.conf > ~/lab/workspace/b3_7.txt",
+        "solution": "wc -c < ~/lab/configs/app.conf > ~/lab/workspace/b3_7.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_7.txt\"; exp=\"$(wc -c < \"$HOME/lab/configs/app.conf\")\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 字节数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-8",
         "title": "用 cat 合并两个文本文件",
         "difficulty": "实战",
-        "prompt": "使用 `cat` 按顺序合并 `~/shell-interactive-lab/files/notes/todo.txt` 和 `~/shell-interactive-lab/files/logs/app.log`，保存到 `~/shell-interactive-lab/workspace/b3_8.txt`。",
+        "prompt": "使用 `cat` 按顺序合并 `~/lab/files/notes/todo.txt` 和 `~/lab/files/logs/app.log`，保存到 `~/lab/workspace/b3_8.txt`。",
         "expected": "先是 todo.txt 内容，紧接着 files/logs/app.log 内容",
-        "hint": "cat ~/shell-interactive-lab/files/notes/todo.txt ~/shell-interactive-lab/files/logs/app.log > ~/shell-interactive-lab/workspace/b3_8.txt",
-        "solution": "cat ~/shell-interactive-lab/files/notes/todo.txt ~/shell-interactive-lab/files/logs/app.log > ~/shell-interactive-lab/workspace/b3_8.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_8.txt\"; [[ -s \"$f\" ]] && diff -u <(cat \"$HOME/shell-interactive-lab/files/notes/todo.txt\" \"$HOME/shell-interactive-lab/files/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 双文件合并完全正确！\"; exit 0; }; echo \"FAIL: 合并内容与预期不符\"; exit 1",
+        "hint": "cat ~/lab/files/notes/todo.txt ~/lab/files/logs/app.log > ~/lab/workspace/b3_8.txt",
+        "solution": "cat ~/lab/files/notes/todo.txt ~/lab/files/logs/app.log > ~/lab/workspace/b3_8.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_8.txt\"; [[ -s \"$f\" ]] && diff -u <(cat \"$HOME/lab/files/notes/todo.txt\" \"$HOME/lab/files/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 双文件合并完全正确！\"; exit 0; }; echo \"FAIL: 合并内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-9",
         "title": "head + tail 截取中间第 4~5 行",
         "difficulty": "进阶",
-        "prompt": "组合 `head -n 5` 与 `tail -n 2`，精准截取 `~/shell-interactive-lab/logs/app.log` 的第 4 行和第 5 行，保存到 `~/shell-interactive-lab/workspace/b3_9.txt`。",
+        "prompt": "组合 `head -n 5` 与 `tail -n 2`，精准截取 `~/lab/logs/app.log` 的第 4 行和第 5 行，保存到 `~/lab/workspace/b3_9.txt`。",
         "expected": "app.log 的第 4、5 两行",
-        "hint": "head -n 5 ~/shell-interactive-lab/logs/app.log | tail -n 2 > ~/shell-interactive-lab/workspace/b3_9.txt",
-        "solution": "head -n 5 ~/shell-interactive-lab/logs/app.log | tail -n 2 > ~/shell-interactive-lab/workspace/b3_9.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_9.txt\"; [[ -s \"$f\" ]] && diff -u <(head -n 5 \"$HOME/shell-interactive-lab/logs/app.log\" | tail -n 2) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 中间行截取完全正确！\"; exit 0; }; echo \"FAIL: b3_9.txt 内容与第 4~5 行不符\"; exit 1",
+        "hint": "head -n 5 ~/lab/logs/app.log | tail -n 2 > ~/lab/workspace/b3_9.txt",
+        "solution": "head -n 5 ~/lab/logs/app.log | tail -n 2 > ~/lab/workspace/b3_9.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_9.txt\"; [[ -s \"$f\" ]] && diff -u <(head -n 5 \"$HOME/lab/logs/app.log\" | tail -n 2) \"$f\" >/dev/null 2>&1 && { echo \"PASS: 中间行截取完全正确！\"; exit 0; }; echo \"FAIL: b3_9.txt 内容与第 4~5 行不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b3-view-files-10",
         "title": "用 tail -n +3 跳过前 2 行",
         "difficulty": "进阶",
-        "prompt": "使用 `tail -n +3` 跳过 `~/shell-interactive-lab/configs/app.conf` 的前 2 行（从第 3 行开始到末尾），保存到 `~/shell-interactive-lab/workspace/b3_10.txt`。",
+        "prompt": "使用 `tail -n +3` 跳过 `~/lab/configs/app.conf` 的前 2 行（从第 3 行开始到末尾），保存到 `~/lab/workspace/b3_10.txt`。",
         "expected": "从 DEBUG=true 开始直到文件末尾",
-        "hint": "tail -n +3 ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b3_10.txt",
-        "solution": "tail -n +3 ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b3_10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b3_10.txt\"; [[ -s \"$f\" ]] && diff -u <(tail -n +3 \"$HOME/shell-interactive-lab/configs/app.conf\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: tail -n +3 跳过表头/前两行正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "tail -n +3 ~/lab/configs/app.conf > ~/lab/workspace/b3_10.txt",
+        "solution": "tail -n +3 ~/lab/configs/app.conf > ~/lab/workspace/b3_10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b3_10.txt\"; [[ -s \"$f\" ]] && diff -u <(tail -n +3 \"$HOME/lab/configs/app.conf\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: tail -n +3 跳过表头/前两行正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       }
     ]
@@ -474,11 +474,11 @@
     "summary": "用通配符批量匹配文件，用花括号一行生成多套目录或文件名，告别重复敲字。",
     "estimated_minutes": 10,
     "env_badges": [
-      "工作目录: ~/shell-interactive-lab/workspace",
-      "日志目录: ~/shell-interactive-lab/logs"
+      "工作目录: ~/lab/workspace",
+      "日志目录: ~/lab/logs"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -489,7 +489,7 @@
     "try_commands": [
       {
         "label": "用 * 列出全部 .log 文件",
-        "cmd": "ls -1 ~/shell-interactive-lab/logs/*.log",
+        "cmd": "ls -1 ~/lab/logs/*.log",
         "explain": "Shell 会自动把 *.log 展开成匹配的真实文件路径。"
       },
       {
@@ -503,119 +503,119 @@
         "id": "b4-wildcards-1",
         "title": "用 * 匹配全部 .log 文件",
         "difficulty": "入门",
-        "prompt": "使用 `ls -1 ~/shell-interactive-lab/logs/*.log` 列出日志目录下所有 `.log` 文件路径，保存到 `~/shell-interactive-lab/workspace/b4_1.txt`。",
+        "prompt": "使用 `ls -1 ~/lab/logs/*.log` 列出日志目录下所有 `.log` 文件路径，保存到 `~/lab/workspace/b4_1.txt`。",
         "expected": "access.log 与 app.log 的完整路径",
-        "hint": "ls -1 ~/shell-interactive-lab/logs/*.log > ~/shell-interactive-lab/workspace/b4_1.txt",
-        "solution": "ls -1 ~/shell-interactive-lab/logs/*.log > ~/shell-interactive-lab/workspace/b4_1.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b4_1.txt\"; [[ -s \"$f\" ]] && diff -u <(ls -1 \"$HOME/shell-interactive-lab/logs\"/*.log) \"$f\" >/dev/null 2>&1 && { echo \"PASS: *.log 匹配正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "ls -1 ~/lab/logs/*.log > ~/lab/workspace/b4_1.txt",
+        "solution": "ls -1 ~/lab/logs/*.log > ~/lab/workspace/b4_1.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b4_1.txt\"; [[ -s \"$f\" ]] && diff -u <(ls -1 \"$HOME/lab/logs\"/*.log) \"$f\" >/dev/null 2>&1 && { echo \"PASS: *.log 匹配正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b4-wildcards-2",
         "title": "花括号列举生成环境名",
         "difficulty": "入门",
-        "prompt": "使用花括号展开 `env_{dev,test,prod}`，配合 `printf '%s\\n'` 生成 3 行环境名写入 `~/shell-interactive-lab/workspace/b4_2.txt`。",
+        "prompt": "使用花括号展开 `env_{dev,test,prod}`，配合 `printf '%s\\n'` 生成 3 行环境名写入 `~/lab/workspace/b4_2.txt`。",
         "expected": "env_dev\\nenv_test\\nenv_prod",
-        "hint": "printf '%s\\n' env_{dev,test,prod} > ~/shell-interactive-lab/workspace/b4_2.txt",
-        "solution": "printf '%s\\n' env_{dev,test,prod} > ~/shell-interactive-lab/workspace/b4_2.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b4_2.txt\"; exp=$'env_dev\\nenv_test\\nenv_prod'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 花括号列举展开正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "printf '%s\\n' env_{dev,test,prod} > ~/lab/workspace/b4_2.txt",
+        "solution": "printf '%s\\n' env_{dev,test,prod} > ~/lab/workspace/b4_2.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b4_2.txt\"; exp=$'env_dev\\nenv_test\\nenv_prod'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 花括号列举展开正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b4-wildcards-3",
         "title": "数字范围花括号 {1..5}",
         "difficulty": "入门",
-        "prompt": "使用 `{1..5}` 范围展开生成 `node-1` 到 `node-5`（共 5 行），保存到 `~/shell-interactive-lab/workspace/b4_3.txt`。",
+        "prompt": "使用 `{1..5}` 范围展开生成 `node-1` 到 `node-5`（共 5 行），保存到 `~/lab/workspace/b4_3.txt`。",
         "expected": "node-1 到 node-5 共 5 行",
-        "hint": "printf '%s\\n' node-{1..5} > ~/shell-interactive-lab/workspace/b4_3.txt",
-        "solution": "printf '%s\\n' node-{1..5} > ~/shell-interactive-lab/workspace/b4_3.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b4_3.txt\"; exp=$'node-1\\nnode-2\\nnode-3\\nnode-4\\nnode-5'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 范围展开完全正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "printf '%s\\n' node-{1..5} > ~/lab/workspace/b4_3.txt",
+        "solution": "printf '%s\\n' node-{1..5} > ~/lab/workspace/b4_3.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b4_3.txt\"; exp=$'node-1\\nnode-2\\nnode-3\\nnode-4\\nnode-5'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 范围展开完全正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b4-wildcards-4",
         "title": "一行创建项目骨架目录",
         "difficulty": "入门",
-        "prompt": "使用 `mkdir -p ~/shell-interactive-lab/workspace/b4_4_app/{src,tests,docs}` 一次性创建 3 个子目录。",
+        "prompt": "使用 `mkdir -p ~/lab/workspace/b4_4_app/{src,tests,docs}` 一次性创建 3 个子目录。",
         "expected": "b4_4_app 下存在 src、tests、docs 三个目录",
-        "hint": "mkdir -p ~/shell-interactive-lab/workspace/b4_4_app/{src,tests,docs}",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/b4_4_app/{src,tests,docs}",
-        "verify_cmd": "for d in src tests docs; do [[ -d \"$HOME/shell-interactive-lab/workspace/b4_4_app/$d\" ]] || { echo \"FAIL: 缺少目录 $d\"; exit 1; }; done; echo \"PASS: 项目骨架目录创建成功！\"",
+        "hint": "mkdir -p ~/lab/workspace/b4_4_app/{src,tests,docs}",
+        "solution": "mkdir -p ~/lab/workspace/b4_4_app/{src,tests,docs}",
+        "verify_cmd": "for d in src tests docs; do [[ -d \"$HOME/lab/workspace/b4_4_app/$d\" ]] || { echo \"FAIL: 缺少目录 $d\"; exit 1; }; done; echo \"PASS: 项目骨架目录创建成功！\"",
         "setup_commands": []
       },
       {
         "id": "b4-wildcards-5",
         "title": "用 ? 精确匹配单字符编号",
         "difficulty": "实战",
-        "prompt": "预创建目录 `~/shell-interactive-lab/workspace/b4_5_box` 中有 `file_1.txt`、`file_2.txt`、`file_10.txt`。使用 `?` 通配符只匹配单位数编号的文件（不要匹配 `file_10.txt`），用 `ls -1` 保存结果到 `~/shell-interactive-lab/workspace/b4_5.txt`。",
+        "prompt": "预创建目录 `~/lab/workspace/b4_5_box` 中有 `file_1.txt`、`file_2.txt`、`file_10.txt`。使用 `?` 通配符只匹配单位数编号的文件（不要匹配 `file_10.txt`），用 `ls -1` 保存结果到 `~/lab/workspace/b4_5.txt`。",
         "expected": "仅包含 file_1.txt 和 file_2.txt 的路径",
-        "hint": "ls -1 ~/shell-interactive-lab/workspace/b4_5_box/file_?.txt > ~/shell-interactive-lab/workspace/b4_5.txt",
-        "solution": "ls -1 ~/shell-interactive-lab/workspace/b4_5_box/file_?.txt > ~/shell-interactive-lab/workspace/b4_5.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b4_5.txt\"; box=\"$HOME/shell-interactive-lab/workspace/b4_5_box\"; [[ -s \"$f\" ]] && diff -u <(ls -1 \"$box\"/file_?.txt) \"$f\" >/dev/null 2>&1 && { echo \"PASS: ? 单字符通配符匹配精准！\"; exit 0; }; echo \"FAIL: 列表与预期不符（注意排除 file_10.txt）\"; exit 1",
+        "hint": "ls -1 ~/lab/workspace/b4_5_box/file_?.txt > ~/lab/workspace/b4_5.txt",
+        "solution": "ls -1 ~/lab/workspace/b4_5_box/file_?.txt > ~/lab/workspace/b4_5.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b4_5.txt\"; box=\"$HOME/lab/workspace/b4_5_box\"; [[ -s \"$f\" ]] && diff -u <(ls -1 \"$box\"/file_?.txt) \"$f\" >/dev/null 2>&1 && { echo \"PASS: ? 单字符通配符匹配精准！\"; exit 0; }; echo \"FAIL: 列表与预期不符（注意排除 file_10.txt）\"; exit 1",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/b4_5_box && touch ~/shell-interactive-lab/workspace/b4_5_box/file_{1,2,10}.txt"
+          "mkdir -p ~/lab/workspace/b4_5_box && touch ~/lab/workspace/b4_5_box/file_{1,2,10}.txt"
         ]
       },
       {
         "id": "b4-wildcards-6",
         "title": "用 [1-3] 匹配指定范围文件",
         "difficulty": "实战",
-        "prompt": "预创建目录 `~/shell-interactive-lab/workspace/b4_6_box` 中有 `srv1.conf`..`srv5.conf`。使用 `[1-3]` 只匹配 1 到 3 号配置文件，将 `ls -1` 输出保存到 `~/shell-interactive-lab/workspace/b4_6.txt`。",
+        "prompt": "预创建目录 `~/lab/workspace/b4_6_box` 中有 `srv1.conf`..`srv5.conf`。使用 `[1-3]` 只匹配 1 到 3 号配置文件，将 `ls -1` 输出保存到 `~/lab/workspace/b4_6.txt`。",
         "expected": "srv1.conf / srv2.conf / srv3.conf 共 3 行",
-        "hint": "ls -1 ~/shell-interactive-lab/workspace/b4_6_box/srv[1-3].conf > ~/shell-interactive-lab/workspace/b4_6.txt",
-        "solution": "ls -1 ~/shell-interactive-lab/workspace/b4_6_box/srv[1-3].conf > ~/shell-interactive-lab/workspace/b4_6.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b4_6.txt\"; box=\"$HOME/shell-interactive-lab/workspace/b4_6_box\"; [[ -s \"$f\" ]] && diff -u <(ls -1 \"$box\"/srv[1-3].conf) \"$f\" >/dev/null 2>&1 && { echo \"PASS: [1-3] 字符范围匹配正确！\"; exit 0; }; echo \"FAIL: b4_6.txt 与预期不符\"; exit 1",
+        "hint": "ls -1 ~/lab/workspace/b4_6_box/srv[1-3].conf > ~/lab/workspace/b4_6.txt",
+        "solution": "ls -1 ~/lab/workspace/b4_6_box/srv[1-3].conf > ~/lab/workspace/b4_6.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b4_6.txt\"; box=\"$HOME/lab/workspace/b4_6_box\"; [[ -s \"$f\" ]] && diff -u <(ls -1 \"$box\"/srv[1-3].conf) \"$f\" >/dev/null 2>&1 && { echo \"PASS: [1-3] 字符范围匹配正确！\"; exit 0; }; echo \"FAIL: b4_6.txt 与预期不符\"; exit 1",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/b4_6_box && touch ~/shell-interactive-lab/workspace/b4_6_box/srv{1..5}.conf"
+          "mkdir -p ~/lab/workspace/b4_6_box && touch ~/lab/workspace/b4_6_box/srv{1..5}.conf"
         ]
       },
       {
         "id": "b4-wildcards-7",
         "title": "花括号一行备份配置文件",
         "difficulty": "实战",
-        "prompt": "已为你准备好 `~/shell-interactive-lab/workspace/b4_7.conf`。使用 `cp file{,.bak}` 技巧将它快速备份为 `~/shell-interactive-lab/workspace/b4_7.conf.bak`。",
+        "prompt": "已为你准备好 `~/lab/workspace/b4_7.conf`。使用 `cp file{,.bak}` 技巧将它快速备份为 `~/lab/workspace/b4_7.conf.bak`。",
         "expected": "b4_7.conf.bak 存在且内容与 b4_7.conf 一致",
-        "hint": "cp ~/shell-interactive-lab/workspace/b4_7.conf{,.bak}",
-        "solution": "cp ~/shell-interactive-lab/workspace/b4_7.conf{,.bak}",
-        "verify_cmd": "a=\"$HOME/shell-interactive-lab/workspace/b4_7.conf\"; b=\"$HOME/shell-interactive-lab/workspace/b4_7.conf.bak\"; [[ -f \"$b\" ]] && diff -q \"$a\" \"$b\" >/dev/null 2>&1 && { echo \"PASS: 花括号快捷备份成功！\"; exit 0; }; echo \"FAIL: 未找到 b4_7.conf.bak 或内容不一致\"; exit 1",
+        "hint": "cp ~/lab/workspace/b4_7.conf{,.bak}",
+        "solution": "cp ~/lab/workspace/b4_7.conf{,.bak}",
+        "verify_cmd": "a=\"$HOME/lab/workspace/b4_7.conf\"; b=\"$HOME/lab/workspace/b4_7.conf.bak\"; [[ -f \"$b\" ]] && diff -q \"$a\" \"$b\" >/dev/null 2>&1 && { echo \"PASS: 花括号快捷备份成功！\"; exit 0; }; echo \"FAIL: 未找到 b4_7.conf.bak 或内容不一致\"; exit 1",
         "setup_commands": [
-          "cp ~/shell-interactive-lab/configs/app.conf ~/shell-interactive-lab/workspace/b4_7.conf",
-          "rm -f ~/shell-interactive-lab/workspace/b4_7.conf.bak"
+          "cp ~/lab/configs/app.conf ~/lab/workspace/b4_7.conf",
+          "rm -f ~/lab/workspace/b4_7.conf.bak"
         ]
       },
       {
         "id": "b4-wildcards-8",
         "title": "补零范围展开 {01..04}",
         "difficulty": "实战",
-        "prompt": "使用 `{01..04}` 生成 `log_01.txt` 到 `log_04.txt` 共 4 行，写入 `~/shell-interactive-lab/workspace/b4_8.txt`。",
+        "prompt": "使用 `{01..04}` 生成 `log_01.txt` 到 `log_04.txt` 共 4 行，写入 `~/lab/workspace/b4_8.txt`。",
         "expected": "log_01.txt .. log_04.txt",
-        "hint": "printf '%s\\n' log_{01..04}.txt > ~/shell-interactive-lab/workspace/b4_8.txt",
-        "solution": "printf '%s\\n' log_{01..04}.txt > ~/shell-interactive-lab/workspace/b4_8.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b4_8.txt\"; exp=$'log_01.txt\\nlog_02.txt\\nlog_03.txt\\nlog_04.txt'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 补零范围展开正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "printf '%s\\n' log_{01..04}.txt > ~/lab/workspace/b4_8.txt",
+        "solution": "printf '%s\\n' log_{01..04}.txt > ~/lab/workspace/b4_8.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b4_8.txt\"; exp=$'log_01.txt\\nlog_02.txt\\nlog_03.txt\\nlog_04.txt'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 补零范围展开正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b4-wildcards-9",
         "title": "双花括号笛卡尔积组合",
         "difficulty": "进阶",
-        "prompt": "使用 `{web,api}_{dev,prod}` 生成 4 种服务环境组合，写入 `~/shell-interactive-lab/workspace/b4_9.txt`。",
+        "prompt": "使用 `{web,api}_{dev,prod}` 生成 4 种服务环境组合，写入 `~/lab/workspace/b4_9.txt`。",
         "expected": "web_dev / web_prod / api_dev / api_prod",
-        "hint": "printf '%s\\n' {web,api}_{dev,prod} > ~/shell-interactive-lab/workspace/b4_9.txt",
-        "solution": "printf '%s\\n' {web,api}_{dev,prod} > ~/shell-interactive-lab/workspace/b4_9.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b4_9.txt\"; exp=$'web_dev\\nweb_prod\\napi_dev\\napi_prod'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 笛卡尔积花括号展开正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "printf '%s\\n' {web,api}_{dev,prod} > ~/lab/workspace/b4_9.txt",
+        "solution": "printf '%s\\n' {web,api}_{dev,prod} > ~/lab/workspace/b4_9.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b4_9.txt\"; exp=$'web_dev\\nweb_prod\\napi_dev\\napi_prod'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 笛卡尔积花括号展开正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b4-wildcards-10",
         "title": "统计字符范围匹配文件数",
         "difficulty": "进阶",
-        "prompt": "预创建目录 `~/shell-interactive-lab/workspace/b4_10_box` 中有 `item_a.txt`..`item_e.txt`。用 `[a-c]` 匹配 a 到 c 的文件并统计匹配到的数量，把整数写入 `~/shell-interactive-lab/workspace/b4_10.txt`。",
+        "prompt": "预创建目录 `~/lab/workspace/b4_10_box` 中有 `item_a.txt`..`item_e.txt`。用 `[a-c]` 匹配 a 到 c 的文件并统计匹配到的数量，把整数写入 `~/lab/workspace/b4_10.txt`。",
         "expected": "3",
-        "hint": "ls -1 ~/shell-interactive-lab/workspace/b4_10_box/item_[a-c].txt | wc -l > ~/shell-interactive-lab/workspace/b4_10.txt",
-        "solution": "ls -1 ~/shell-interactive-lab/workspace/b4_10_box/item_[a-c].txt | wc -l > ~/shell-interactive-lab/workspace/b4_10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b4_10.txt\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"3\" ]] && { echo \"PASS: [a-c] 匹配统计正确 (3)！\"; exit 0; }; echo \"FAIL: 期望 '3'\"; exit 1",
+        "hint": "ls -1 ~/lab/workspace/b4_10_box/item_[a-c].txt | wc -l > ~/lab/workspace/b4_10.txt",
+        "solution": "ls -1 ~/lab/workspace/b4_10_box/item_[a-c].txt | wc -l > ~/lab/workspace/b4_10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b4_10.txt\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"3\" ]] && { echo \"PASS: [a-c] 匹配统计正确 (3)！\"; exit 0; }; echo \"FAIL: 期望 '3'\"; exit 1",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/b4_10_box && touch ~/shell-interactive-lab/workspace/b4_10_box/item_{a..e}.txt"
+          "mkdir -p ~/lab/workspace/b4_10_box && touch ~/lab/workspace/b4_10_box/item_{a..e}.txt"
         ]
       }
     ]
@@ -629,11 +629,11 @@
     "summary": "遇到陌生命令不再抓瞎！学会在终端里自查命令来源、区分内建与外部命令、查阅帮助和定义快捷别名。",
     "estimated_minutes": 10,
     "env_badges": [
-      "工作目录: ~/shell-interactive-lab/workspace",
+      "工作目录: ~/lab/workspace",
       "提示: 终端里随时可按 Ctrl+R 搜索历史命令"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -658,110 +658,110 @@
         "id": "b5-help-history-1",
         "title": "用 which 查找 bash 路径",
         "difficulty": "入门",
-        "prompt": "使用 `which bash` 查找 `bash` 的可执行文件路径，保存到 `~/shell-interactive-lab/workspace/b5_1.txt`。",
+        "prompt": "使用 `which bash` 查找 `bash` 的可执行文件路径，保存到 `~/lab/workspace/b5_1.txt`。",
         "expected": "/usr/bin/bash 或 /bin/bash",
-        "hint": "which bash > ~/shell-interactive-lab/workspace/b5_1.txt",
-        "solution": "which bash > ~/shell-interactive-lab/workspace/b5_1.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_1.txt\"; [[ -s \"$f\" ]] && grep -q 'bash' \"$f\" && { echo \"PASS: bash 路径查询成功！\"; exit 0; }; echo \"FAIL: 文件未包含 bash 路径\"; exit 1",
+        "hint": "which bash > ~/lab/workspace/b5_1.txt",
+        "solution": "which bash > ~/lab/workspace/b5_1.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_1.txt\"; [[ -s \"$f\" ]] && grep -q 'bash' \"$f\" && { echo \"PASS: bash 路径查询成功！\"; exit 0; }; echo \"FAIL: 文件未包含 bash 路径\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-2",
         "title": "用 type 查看 cd 类型",
         "difficulty": "入门",
-        "prompt": "使用 `type cd` 查看 `cd` 的命令类型描述，保存到 `~/shell-interactive-lab/workspace/b5_2.txt`。",
+        "prompt": "使用 `type cd` 查看 `cd` 的命令类型描述，保存到 `~/lab/workspace/b5_2.txt`。",
         "expected": "cd is a shell builtin",
-        "hint": "type cd > ~/shell-interactive-lab/workspace/b5_2.txt",
-        "solution": "type cd > ~/shell-interactive-lab/workspace/b5_2.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_2.txt\"; [[ -s \"$f\" ]] && grep -qi 'builtin' \"$f\" && { echo \"PASS: type cd 查询正确！\"; exit 0; }; echo \"FAIL: 未包含 builtin 字样\"; exit 1",
+        "hint": "type cd > ~/lab/workspace/b5_2.txt",
+        "solution": "type cd > ~/lab/workspace/b5_2.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_2.txt\"; [[ -s \"$f\" ]] && grep -qi 'builtin' \"$f\" && { echo \"PASS: type cd 查询正确！\"; exit 0; }; echo \"FAIL: 未包含 builtin 字样\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-3",
         "title": "用 command -v 定位 grep",
         "difficulty": "入门",
-        "prompt": "使用 POSIX 推荐写法 `command -v grep` 查找 `grep` 的路径，保存到 `~/shell-interactive-lab/workspace/b5_3.txt`。",
+        "prompt": "使用 POSIX 推荐写法 `command -v grep` 查找 `grep` 的路径，保存到 `~/lab/workspace/b5_3.txt`。",
         "expected": "/usr/bin/grep 或 /bin/grep",
-        "hint": "command -v grep > ~/shell-interactive-lab/workspace/b5_3.txt",
-        "solution": "command -v grep > ~/shell-interactive-lab/workspace/b5_3.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_3.txt\"; [[ -s \"$f\" ]] && grep -q 'grep' \"$f\" && { echo \"PASS: command -v grep 定位成功！\"; exit 0; }; echo \"FAIL: 文件未包含 grep 路径\"; exit 1",
+        "hint": "command -v grep > ~/lab/workspace/b5_3.txt",
+        "solution": "command -v grep > ~/lab/workspace/b5_3.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_3.txt\"; [[ -s \"$f\" ]] && grep -q 'grep' \"$f\" && { echo \"PASS: command -v grep 定位成功！\"; exit 0; }; echo \"FAIL: 文件未包含 grep 路径\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-4",
         "title": "截取 ls --help 前 5 行",
         "difficulty": "入门",
-        "prompt": "运行 `ls --help | head -n 5` 获取 `ls` 帮助文档的前 5 行，保存到 `~/shell-interactive-lab/workspace/b5_4.txt`。",
+        "prompt": "运行 `ls --help | head -n 5` 获取 `ls` 帮助文档的前 5 行，保存到 `~/lab/workspace/b5_4.txt`。",
         "expected": "5 行 ls 帮助说明（含 Usage）",
-        "hint": "ls --help | head -n 5 > ~/shell-interactive-lab/workspace/b5_4.txt",
-        "solution": "ls --help | head -n 5 > ~/shell-interactive-lab/workspace/b5_4.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_4.txt\"; [[ -s \"$f\" && \"$(wc -l < \"$f\")\" -eq 5 ]] && grep -qi 'usage' \"$f\" && { echo \"PASS: 帮助文档截取正确！\"; exit 0; }; echo \"FAIL: 期望 5 行含 Usage 的帮助文本\"; exit 1",
+        "hint": "ls --help | head -n 5 > ~/lab/workspace/b5_4.txt",
+        "solution": "ls --help | head -n 5 > ~/lab/workspace/b5_4.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_4.txt\"; [[ -s \"$f\" && \"$(wc -l < \"$f\")\" -eq 5 ]] && grep -qi 'usage' \"$f\" && { echo \"PASS: 帮助文档截取正确！\"; exit 0; }; echo \"FAIL: 期望 5 行含 Usage 的帮助文本\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-5",
         "title": "用 type -t 查内建类型",
         "difficulty": "实战",
-        "prompt": "使用 `type -t echo` 获取 `echo` 的简短类型词，写入 `~/shell-interactive-lab/workspace/b5_5.txt`。",
+        "prompt": "使用 `type -t echo` 获取 `echo` 的简短类型词，写入 `~/lab/workspace/b5_5.txt`。",
         "expected": "builtin",
-        "hint": "type -t echo > ~/shell-interactive-lab/workspace/b5_5.txt",
-        "solution": "type -t echo > ~/shell-interactive-lab/workspace/b5_5.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_5.txt\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"builtin\" ]] && { echo \"PASS: type -t echo 正确 (builtin)！\"; exit 0; }; echo \"FAIL: 期望 'builtin'\"; exit 1",
+        "hint": "type -t echo > ~/lab/workspace/b5_5.txt",
+        "solution": "type -t echo > ~/lab/workspace/b5_5.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_5.txt\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"builtin\" ]] && { echo \"PASS: type -t echo 正确 (builtin)！\"; exit 0; }; echo \"FAIL: 期望 'builtin'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-6",
         "title": "用 type -t 查外部程序类型",
         "difficulty": "实战",
-        "prompt": "使用 `type -t cat` 获取外部程序 `cat` 的简短类型词，写入 `~/shell-interactive-lab/workspace/b5_6.txt`。",
+        "prompt": "使用 `type -t cat` 获取外部程序 `cat` 的简短类型词，写入 `~/lab/workspace/b5_6.txt`。",
         "expected": "file",
-        "hint": "type -t cat > ~/shell-interactive-lab/workspace/b5_6.txt",
-        "solution": "type -t cat > ~/shell-interactive-lab/workspace/b5_6.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_6.txt\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"file\" ]] && { echo \"PASS: type -t cat 正确 (file)！\"; exit 0; }; echo \"FAIL: 期望 'file'\"; exit 1",
+        "hint": "type -t cat > ~/lab/workspace/b5_6.txt",
+        "solution": "type -t cat > ~/lab/workspace/b5_6.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_6.txt\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"file\" ]] && { echo \"PASS: type -t cat 正确 (file)！\"; exit 0; }; echo \"FAIL: 期望 'file'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-7",
         "title": "定义并导出自定义 alias",
         "difficulty": "实战",
-        "prompt": "定义别名 `alias mygreet='echo hi-alias'`，然后用 `alias mygreet` 把这条别名定义输出保存到 `~/shell-interactive-lab/workspace/b5_7.txt`。",
+        "prompt": "定义别名 `alias mygreet='echo hi-alias'`，然后用 `alias mygreet` 把这条别名定义输出保存到 `~/lab/workspace/b5_7.txt`。",
         "expected": "alias mygreet='echo hi-alias'",
-        "hint": "alias mygreet='echo hi-alias' && alias mygreet > ~/shell-interactive-lab/workspace/b5_7.txt",
-        "solution": "alias mygreet='echo hi-alias' && alias mygreet > ~/shell-interactive-lab/workspace/b5_7.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_7.txt\"; [[ -s \"$f\" ]] && grep -q 'mygreet' \"$f\" && grep -q 'hi-alias' \"$f\" && { echo \"PASS: 自定义 alias 定义与保存成功！\"; exit 0; }; echo \"FAIL: 未找到 mygreet 别名定义\"; exit 1",
+        "hint": "alias mygreet='echo hi-alias' && alias mygreet > ~/lab/workspace/b5_7.txt",
+        "solution": "alias mygreet='echo hi-alias' && alias mygreet > ~/lab/workspace/b5_7.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_7.txt\"; [[ -s \"$f\" ]] && grep -q 'mygreet' \"$f\" && grep -q 'hi-alias' \"$f\" && { echo \"PASS: 自定义 alias 定义与保存成功！\"; exit 0; }; echo \"FAIL: 未找到 mygreet 别名定义\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-8",
         "title": "查看 Bash 版本首行",
         "difficulty": "实战",
-        "prompt": "运行 `bash --version | head -n 1` 获取当前 GNU Bash 版本信息首行，保存到 `~/shell-interactive-lab/workspace/b5_8.txt`。",
+        "prompt": "运行 `bash --version | head -n 1` 获取当前 GNU Bash 版本信息首行，保存到 `~/lab/workspace/b5_8.txt`。",
         "expected": "GNU bash, version 5.x...",
-        "hint": "bash --version | head -n 1 > ~/shell-interactive-lab/workspace/b5_8.txt",
-        "solution": "bash --version | head -n 1 > ~/shell-interactive-lab/workspace/b5_8.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_8.txt\"; [[ -s \"$f\" && \"$(wc -l < \"$f\")\" -eq 1 ]] && grep -qi 'bash' \"$f\" && { echo \"PASS: Bash 版本信息获取正确！\"; exit 0; }; echo \"FAIL: 期望 1 行包含 bash 的版本信息\"; exit 1",
+        "hint": "bash --version | head -n 1 > ~/lab/workspace/b5_8.txt",
+        "solution": "bash --version | head -n 1 > ~/lab/workspace/b5_8.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_8.txt\"; [[ -s \"$f\" && \"$(wc -l < \"$f\")\" -eq 1 ]] && grep -qi 'bash' \"$f\" && { echo \"PASS: Bash 版本信息获取正确！\"; exit 0; }; echo \"FAIL: 期望 1 行包含 bash 的版本信息\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-9",
         "title": "用 help 查内建命令说明",
         "difficulty": "进阶",
-        "prompt": "使用 Bash 内建帮助 `help cd | head -n 3` 获取 `cd` 的用法说明前 3 行，保存到 `~/shell-interactive-lab/workspace/b5_9.txt`。",
+        "prompt": "使用 Bash 内建帮助 `help cd | head -n 3` 获取 `cd` 的用法说明前 3 行，保存到 `~/lab/workspace/b5_9.txt`。",
         "expected": "3 行 cd 内建帮助（含 cd:）",
-        "hint": "help cd | head -n 3 > ~/shell-interactive-lab/workspace/b5_9.txt",
-        "solution": "help cd | head -n 3 > ~/shell-interactive-lab/workspace/b5_9.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_9.txt\"; [[ -s \"$f\" && \"$(wc -l < \"$f\")\" -eq 3 ]] && grep -q 'cd:' \"$f\" && { echo \"PASS: help 内建帮助查询成功！\"; exit 0; }; echo \"FAIL: 期望 3 行包含 cd: 的帮助信息\"; exit 1",
+        "hint": "help cd | head -n 3 > ~/lab/workspace/b5_9.txt",
+        "solution": "help cd | head -n 3 > ~/lab/workspace/b5_9.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_9.txt\"; [[ -s \"$f\" && \"$(wc -l < \"$f\")\" -eq 3 ]] && grep -q 'cd:' \"$f\" && { echo \"PASS: help 内建帮助查询成功！\"; exit 0; }; echo \"FAIL: 期望 3 行包含 cd: 的帮助信息\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b5-help-history-10",
         "title": "从 --help 中精准搜参数",
         "difficulty": "进阶",
-        "prompt": "用 `grep --help | grep -m 1 -- '--ignore-case'` 从帮助文本中快速定位 `--ignore-case` 参数所在行，保存到 `~/shell-interactive-lab/workspace/b5_10.txt`。",
+        "prompt": "用 `grep --help | grep -m 1 -- '--ignore-case'` 从帮助文本中快速定位 `--ignore-case` 参数所在行，保存到 `~/lab/workspace/b5_10.txt`。",
         "expected": "包含 -i 与 --ignore-case 的说明行",
-        "hint": "注意用 -- 防止 --ignore-case 被 grep 当成自己的选项：grep --help | grep -m 1 -- '--ignore-case' > ~/shell-interactive-lab/workspace/b5_10.txt",
-        "solution": "grep --help | grep -m 1 -- '--ignore-case' > ~/shell-interactive-lab/workspace/b5_10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b5_10.txt\"; [[ -s \"$f\" ]] && grep -q -- '--ignore-case' \"$f\" && { echo \"PASS: 帮助文档精准检索参数成功！\"; exit 0; }; echo \"FAIL: 文件未包含 --ignore-case 说明行\"; exit 1",
+        "hint": "注意用 -- 防止 --ignore-case 被 grep 当成自己的选项：grep --help | grep -m 1 -- '--ignore-case' > ~/lab/workspace/b5_10.txt",
+        "solution": "grep --help | grep -m 1 -- '--ignore-case' > ~/lab/workspace/b5_10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b5_10.txt\"; [[ -s \"$f\" ]] && grep -q -- '--ignore-case' \"$f\" && { echo \"PASS: 帮助文档精准检索参数成功！\"; exit 0; }; echo \"FAIL: 文件未包含 --ignore-case 说明行\"; exit 1",
         "setup_commands": []
       }
     ]
@@ -775,11 +775,11 @@
     "summary": "掌握新手最先用上的三把文本处理钥匙：找关键词（grep）、排顺序（sort）和去重复（uniq）。",
     "estimated_minutes": 10,
     "env_badges": [
-      "日志: ~/shell-interactive-lab/logs/app.log",
-      "工作目录: ~/shell-interactive-lab/workspace"
+      "日志: ~/lab/logs/app.log",
+      "工作目录: ~/lab/workspace"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -790,7 +790,7 @@
     "try_commands": [
       {
         "label": "查找 WARN 警告日志",
-        "cmd": "grep 'WARN' ~/shell-interactive-lab/logs/app.log",
+        "cmd": "grep 'WARN' ~/lab/logs/app.log",
         "explain": "快速从日志里筛出所有警告行。"
       },
       {
@@ -804,120 +804,120 @@
         "id": "b6-basic-search-1",
         "title": "用 grep 筛选 WARN 日志",
         "difficulty": "入门",
-        "prompt": "从 `~/shell-interactive-lab/logs/app.log` 中筛选包含 `WARN` 的行，保存到 `~/shell-interactive-lab/workspace/b6_1.txt`。",
+        "prompt": "从 `~/lab/logs/app.log` 中筛选包含 `WARN` 的行，保存到 `~/lab/workspace/b6_1.txt`。",
         "expected": "2 条 WARN 日志",
-        "hint": "grep 'WARN' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b6_1.txt",
-        "solution": "grep 'WARN' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b6_1.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_1.txt\"; [[ -s \"$f\" ]] && diff -u <(grep 'WARN' \"$HOME/shell-interactive-lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: WARN 日志筛选正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "grep 'WARN' ~/lab/logs/app.log > ~/lab/workspace/b6_1.txt",
+        "solution": "grep 'WARN' ~/lab/logs/app.log > ~/lab/workspace/b6_1.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_1.txt\"; [[ -s \"$f\" ]] && diff -u <(grep 'WARN' \"$HOME/lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: WARN 日志筛选正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b6-basic-search-2",
         "title": "忽略大小写搜关键词 -i",
         "difficulty": "入门",
-        "prompt": "在 `~/shell-interactive-lab/logs/app.log` 中使用 `-i` 忽略大小写搜索 `ALICE`，保存到 `~/shell-interactive-lab/workspace/b6_2.txt`。",
+        "prompt": "在 `~/lab/logs/app.log` 中使用 `-i` 忽略大小写搜索 `ALICE`，保存到 `~/lab/workspace/b6_2.txt`。",
         "expected": "包含 user alice logged in 的日志行",
-        "hint": "grep -i 'ALICE' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b6_2.txt",
-        "solution": "grep -i 'ALICE' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b6_2.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_2.txt\"; [[ -s \"$f\" ]] && diff -u <(grep -i 'ALICE' \"$HOME/shell-interactive-lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 忽略大小写检索正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "grep -i 'ALICE' ~/lab/logs/app.log > ~/lab/workspace/b6_2.txt",
+        "solution": "grep -i 'ALICE' ~/lab/logs/app.log > ~/lab/workspace/b6_2.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_2.txt\"; [[ -s \"$f\" ]] && diff -u <(grep -i 'ALICE' \"$HOME/lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 忽略大小写检索正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b6-basic-search-3",
         "title": "用 grep -c 统计 200 行数",
         "difficulty": "入门",
-        "prompt": "使用 `grep -c ' 200 '` 统计 `~/shell-interactive-lab/logs/access.log` 中状态码为 200 的行数，写入 `~/shell-interactive-lab/workspace/b6_3.txt`。",
+        "prompt": "使用 `grep -c ' 200 '` 统计 `~/lab/logs/access.log` 中状态码为 200 的行数，写入 `~/lab/workspace/b6_3.txt`。",
         "expected": "9",
-        "hint": "grep -c ' 200 ' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/b6_3.txt",
-        "solution": "grep -c ' 200 ' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/b6_3.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_3.txt\"; exp=\"$(grep -c ' 200 ' \"$HOME/shell-interactive-lab/logs/access.log\")\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 200 行数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'\"; exit 1",
+        "hint": "grep -c ' 200 ' ~/lab/logs/access.log > ~/lab/workspace/b6_3.txt",
+        "solution": "grep -c ' 200 ' ~/lab/logs/access.log > ~/lab/workspace/b6_3.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_3.txt\"; exp=\"$(grep -c ' 200 ' \"$HOME/lab/logs/access.log\")\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 200 行数统计正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b6-basic-search-4",
         "title": "用 sort 按字母升序排序",
         "difficulty": "入门",
-        "prompt": "已为你准备好无序名单 `~/shell-interactive-lab/workspace/b6_4_src.txt`。使用 `sort` 按字母升序排序并保存到 `~/shell-interactive-lab/workspace/b6_4.txt`。",
+        "prompt": "已为你准备好无序名单 `~/lab/workspace/b6_4_src.txt`。使用 `sort` 按字母升序排序并保存到 `~/lab/workspace/b6_4.txt`。",
         "expected": "alice / bob / charlie / dave",
-        "hint": "sort ~/shell-interactive-lab/workspace/b6_4_src.txt > ~/shell-interactive-lab/workspace/b6_4.txt",
-        "solution": "sort ~/shell-interactive-lab/workspace/b6_4_src.txt > ~/shell-interactive-lab/workspace/b6_4.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_4.txt\"; exp=$'alice\\nbob\\ncharlie\\ndave'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 字母升序排序正确！\"; exit 0; }; echo \"FAIL: 排序结果不符\"; exit 1",
+        "hint": "sort ~/lab/workspace/b6_4_src.txt > ~/lab/workspace/b6_4.txt",
+        "solution": "sort ~/lab/workspace/b6_4_src.txt > ~/lab/workspace/b6_4.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_4.txt\"; exp=$'alice\\nbob\\ncharlie\\ndave'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 字母升序排序正确！\"; exit 0; }; echo \"FAIL: 排序结果不符\"; exit 1",
         "setup_commands": [
-          "printf 'charlie\\nalice\\ndave\\nbob\\n' > ~/shell-interactive-lab/workspace/b6_4_src.txt"
+          "printf 'charlie\\nalice\\ndave\\nbob\\n' > ~/lab/workspace/b6_4_src.txt"
         ]
       },
       {
         "id": "b6-basic-search-5",
         "title": "用 sort -n 按数值升序",
         "difficulty": "实战",
-        "prompt": "已为你准备好数字文件 `~/shell-interactive-lab/workspace/b6_5_src.txt`（含 10、2、30、5）。使用 `sort -n` 按**数值从小到大**排序并保存到 `~/shell-interactive-lab/workspace/b6_5.txt`。",
+        "prompt": "已为你准备好数字文件 `~/lab/workspace/b6_5_src.txt`（含 10、2、30、5）。使用 `sort -n` 按**数值从小到大**排序并保存到 `~/lab/workspace/b6_5.txt`。",
         "expected": "2 / 5 / 10 / 30",
-        "hint": "sort -n ~/shell-interactive-lab/workspace/b6_5_src.txt > ~/shell-interactive-lab/workspace/b6_5.txt",
-        "solution": "sort -n ~/shell-interactive-lab/workspace/b6_5_src.txt > ~/shell-interactive-lab/workspace/b6_5.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_5.txt\"; exp=$'2\\n5\\n10\\n30'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 数值升序排序正确！\"; exit 0; }; echo \"FAIL: 期望 2, 5, 10, 30（别忘了 -n）\"; exit 1",
+        "hint": "sort -n ~/lab/workspace/b6_5_src.txt > ~/lab/workspace/b6_5.txt",
+        "solution": "sort -n ~/lab/workspace/b6_5_src.txt > ~/lab/workspace/b6_5.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_5.txt\"; exp=$'2\\n5\\n10\\n30'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 数值升序排序正确！\"; exit 0; }; echo \"FAIL: 期望 2, 5, 10, 30（别忘了 -n）\"; exit 1",
         "setup_commands": [
-          "printf '10\\n2\\n30\\n5\\n' > ~/shell-interactive-lab/workspace/b6_5_src.txt"
+          "printf '10\\n2\\n30\\n5\\n' > ~/lab/workspace/b6_5_src.txt"
         ]
       },
       {
         "id": "b6-basic-search-6",
         "title": "用 sort -rn 按数值降序",
         "difficulty": "实战",
-        "prompt": "将 `~/shell-interactive-lab/workspace/b6_6_src.txt` 中的数字按**从大到小**排序，保存到 `~/shell-interactive-lab/workspace/b6_6.txt`。",
+        "prompt": "将 `~/lab/workspace/b6_6_src.txt` 中的数字按**从大到小**排序，保存到 `~/lab/workspace/b6_6.txt`。",
         "expected": "30 / 10 / 5 / 2",
-        "hint": "sort -rn ~/shell-interactive-lab/workspace/b6_6_src.txt > ~/shell-interactive-lab/workspace/b6_6.txt",
-        "solution": "sort -rn ~/shell-interactive-lab/workspace/b6_6_src.txt > ~/shell-interactive-lab/workspace/b6_6.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_6.txt\"; exp=$'30\\n10\\n5\\n2'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 数值降序排序正确！\"; exit 0; }; echo \"FAIL: 期望 30, 10, 5, 2\"; exit 1",
+        "hint": "sort -rn ~/lab/workspace/b6_6_src.txt > ~/lab/workspace/b6_6.txt",
+        "solution": "sort -rn ~/lab/workspace/b6_6_src.txt > ~/lab/workspace/b6_6.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_6.txt\"; exp=$'30\\n10\\n5\\n2'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 数值降序排序正确！\"; exit 0; }; echo \"FAIL: 期望 30, 10, 5, 2\"; exit 1",
         "setup_commands": [
-          "printf '10\\n2\\n30\\n5\\n' > ~/shell-interactive-lab/workspace/b6_6_src.txt"
+          "printf '10\\n2\\n30\\n5\\n' > ~/lab/workspace/b6_6_src.txt"
         ]
       },
       {
         "id": "b6-basic-search-7",
         "title": "sort | uniq 组合去重",
         "difficulty": "实战",
-        "prompt": "已为你准备好包含重复项的文件 `~/shell-interactive-lab/workspace/b6_7_src.txt`。使用 `sort ... | uniq` 去重后保存到 `~/shell-interactive-lab/workspace/b6_7.txt`。",
+        "prompt": "已为你准备好包含重复项的文件 `~/lab/workspace/b6_7_src.txt`。使用 `sort ... | uniq` 去重后保存到 `~/lab/workspace/b6_7.txt`。",
         "expected": "apple / banana / orange（无重复）",
-        "hint": "sort ~/shell-interactive-lab/workspace/b6_7_src.txt | uniq > ~/shell-interactive-lab/workspace/b6_7.txt",
-        "solution": "sort ~/shell-interactive-lab/workspace/b6_7_src.txt | uniq > ~/shell-interactive-lab/workspace/b6_7.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_7.txt\"; exp=$'apple\\nbanana\\norange'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 排序去重完全正确！\"; exit 0; }; echo \"FAIL: 去重结果不符\"; exit 1",
+        "hint": "sort ~/lab/workspace/b6_7_src.txt | uniq > ~/lab/workspace/b6_7.txt",
+        "solution": "sort ~/lab/workspace/b6_7_src.txt | uniq > ~/lab/workspace/b6_7.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_7.txt\"; exp=$'apple\\nbanana\\norange'; [[ -f \"$f\" && \"$(cat \"$f\")\" == \"$exp\" ]] && { echo \"PASS: 排序去重完全正确！\"; exit 0; }; echo \"FAIL: 去重结果不符\"; exit 1",
         "setup_commands": [
-          "printf 'apple\\nbanana\\napple\\norange\\nbanana\\napple\\n' > ~/shell-interactive-lab/workspace/b6_7_src.txt"
+          "printf 'apple\\nbanana\\napple\\norange\\nbanana\\napple\\n' > ~/lab/workspace/b6_7_src.txt"
         ]
       },
       {
         "id": "b6-basic-search-8",
         "title": "统计重复次数并降序排行",
         "difficulty": "实战",
-        "prompt": "对 `~/shell-interactive-lab/workspace/b6_8_src.txt` 执行 `sort | uniq -c | sort -rn`，把频次排行结果保存到 `~/shell-interactive-lab/workspace/b6_8.txt`。",
+        "prompt": "对 `~/lab/workspace/b6_8_src.txt` 执行 `sort | uniq -c | sort -rn`，把频次排行结果保存到 `~/lab/workspace/b6_8.txt`。",
         "expected": "3 apple / 2 banana / 1 orange",
-        "hint": "sort ~/shell-interactive-lab/workspace/b6_8_src.txt | uniq -c | sort -rn > ~/shell-interactive-lab/workspace/b6_8.txt",
-        "solution": "sort ~/shell-interactive-lab/workspace/b6_8_src.txt | uniq -c | sort -rn > ~/shell-interactive-lab/workspace/b6_8.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_8.txt\"; exp=$'3 apple\\n2 banana\\n1 orange'; act=\"$(awk '{print $1, $2}' \"$f\" 2>/dev/null)\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 频次排行统计正确！\"; exit 0; }; echo \"FAIL: 排行结果不符\"; exit 1",
+        "hint": "sort ~/lab/workspace/b6_8_src.txt | uniq -c | sort -rn > ~/lab/workspace/b6_8.txt",
+        "solution": "sort ~/lab/workspace/b6_8_src.txt | uniq -c | sort -rn > ~/lab/workspace/b6_8.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_8.txt\"; exp=$'3 apple\\n2 banana\\n1 orange'; act=\"$(awk '{print $1, $2}' \"$f\" 2>/dev/null)\"; [[ \"$act\" == \"$exp\" ]] && { echo \"PASS: 频次排行统计正确！\"; exit 0; }; echo \"FAIL: 排行结果不符\"; exit 1",
         "setup_commands": [
-          "printf 'apple\\nbanana\\napple\\norange\\nbanana\\napple\\n' > ~/shell-interactive-lab/workspace/b6_8_src.txt"
+          "printf 'apple\\nbanana\\napple\\norange\\nbanana\\napple\\n' > ~/lab/workspace/b6_8_src.txt"
         ]
       },
       {
         "id": "b6-basic-search-9",
         "title": "带行号定位 ERROR 日志",
         "difficulty": "进阶",
-        "prompt": "使用 `grep -n 'ERROR'` 在 `~/shell-interactive-lab/logs/app.log` 中查找所有报错并显示行号，保存到 `~/shell-interactive-lab/workspace/b6_9.txt`。",
+        "prompt": "使用 `grep -n 'ERROR'` 在 `~/lab/logs/app.log` 中查找所有报错并显示行号，保存到 `~/lab/workspace/b6_9.txt`。",
         "expected": "带行号前缀的 4 条 ERROR 日志",
-        "hint": "grep -n 'ERROR' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b6_9.txt",
-        "solution": "grep -n 'ERROR' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/b6_9.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_9.txt\"; [[ -s \"$f\" ]] && diff -u <(grep -n 'ERROR' \"$HOME/shell-interactive-lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 带行号 ERROR 检索正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "grep -n 'ERROR' ~/lab/logs/app.log > ~/lab/workspace/b6_9.txt",
+        "solution": "grep -n 'ERROR' ~/lab/logs/app.log > ~/lab/workspace/b6_9.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_9.txt\"; [[ -s \"$f\" ]] && diff -u <(grep -n 'ERROR' \"$HOME/lab/logs/app.log\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 带行号 ERROR 检索正确！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b6-basic-search-10",
         "title": "反向过滤排除注释行",
         "difficulty": "进阶",
-        "prompt": "使用 `grep -v '^#'` 排除 `~/shell-interactive-lab/configs/app.conf` 中以 `#` 开头的注释行，保存到 `~/shell-interactive-lab/workspace/b6_10.txt`。",
+        "prompt": "使用 `grep -v '^#'` 排除 `~/lab/configs/app.conf` 中以 `#` 开头的注释行，保存到 `~/lab/workspace/b6_10.txt`。",
         "expected": "不含 # 注释行的配置内容",
-        "hint": "grep -v '^#' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b6_10.txt",
-        "solution": "grep -v '^#' ~/shell-interactive-lab/configs/app.conf > ~/shell-interactive-lab/workspace/b6_10.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b6_10.txt\"; [[ -s \"$f\" ]] && diff -u <(grep -v '^#' \"$HOME/shell-interactive-lab/configs/app.conf\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 注释行已成功过滤！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
+        "hint": "grep -v '^#' ~/lab/configs/app.conf > ~/lab/workspace/b6_10.txt",
+        "solution": "grep -v '^#' ~/lab/configs/app.conf > ~/lab/workspace/b6_10.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b6_10.txt\"; [[ -s \"$f\" ]] && diff -u <(grep -v '^#' \"$HOME/lab/configs/app.conf\") \"$f\" >/dev/null 2>&1 && { echo \"PASS: 注释行已成功过滤！\"; exit 0; }; echo \"FAIL: 内容与预期不符\"; exit 1",
         "setup_commands": []
       }
     ]
@@ -931,11 +931,11 @@
     "summary": "轻松看懂 rwx 与 755/644/600 权限数字，并掌握 Linux 最通用的 tar.gz 打包、查看与解压。",
     "estimated_minutes": 10,
     "env_badges": [
-      "工作目录: ~/shell-interactive-lab/workspace",
+      "工作目录: ~/lab/workspace",
       "提示: r=4 w=2 x=1 -> 755=rwxr-xr-x, 644=rw-r--r--, 600=rw-------"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -950,12 +950,12 @@
     "try_commands": [
       {
         "label": "查看八进制权限数字",
-        "cmd": "stat -c '%a %A %n' ~/shell-interactive-lab/configs/app.conf",
+        "cmd": "stat -c '%a %A %n' ~/lab/configs/app.conf",
         "explain": "%a 打印数字权限（如 644），%A 打印符号权限（如 -rw-r--r--）。"
       },
       {
         "label": "演练 tar 打包并查看清单",
-        "cmd": "tar -czf /tmp/demo_b7.tar.gz -C ~/shell-interactive-lab configs && tar -tzf /tmp/demo_b7.tar.gz && rm -f /tmp/demo_b7.tar.gz",
+        "cmd": "tar -czf /tmp/demo_b7.tar.gz -C ~/lab configs && tar -tzf /tmp/demo_b7.tar.gz && rm -f /tmp/demo_b7.tar.gz",
         "explain": "-c 创建，-t 查看列表，-z 使用 gzip，-f 指定压缩包文件名。"
       }
     ],
@@ -964,127 +964,127 @@
         "id": "b7-perm-archive-1",
         "title": "给脚本添加可执行权限 +x",
         "difficulty": "入门",
-        "prompt": "已为你准备好脚本 `~/shell-interactive-lab/workspace/b7_1.sh`（当前无执行权限）。请用 `chmod +x` 为它添加可执行权限。",
+        "prompt": "已为你准备好脚本 `~/lab/workspace/b7_1.sh`（当前无执行权限）。请用 `chmod +x` 为它添加可执行权限。",
         "expected": "b7_1.sh 具备可执行权限",
-        "hint": "chmod +x ~/shell-interactive-lab/workspace/b7_1.sh",
-        "solution": "chmod +x ~/shell-interactive-lab/workspace/b7_1.sh",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_1.sh\"; [[ -x \"$f\" ]] && { echo \"PASS: 已成功添加可执行权限！\"; exit 0; }; echo \"FAIL: b7_1.sh 仍不可执行\"; exit 1",
+        "hint": "chmod +x ~/lab/workspace/b7_1.sh",
+        "solution": "chmod +x ~/lab/workspace/b7_1.sh",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_1.sh\"; [[ -x \"$f\" ]] && { echo \"PASS: 已成功添加可执行权限！\"; exit 0; }; echo \"FAIL: b7_1.sh 仍不可执行\"; exit 1",
         "setup_commands": [
-          "printf '#!/usr/bin/env bash\\necho ok\\n' > ~/shell-interactive-lab/workspace/b7_1.sh && chmod 644 ~/shell-interactive-lab/workspace/b7_1.sh"
+          "printf '#!/usr/bin/env bash\\necho ok\\n' > ~/lab/workspace/b7_1.sh && chmod 644 ~/lab/workspace/b7_1.sh"
         ]
       },
       {
         "id": "b7-perm-archive-2",
         "title": "保护密钥文件设为 600",
         "difficulty": "入门",
-        "prompt": "已为你准备好密钥文件 `~/shell-interactive-lab/workspace/b7_2.key`。请使用 `chmod 600` 将其权限设为仅所有者可读写。",
+        "prompt": "已为你准备好密钥文件 `~/lab/workspace/b7_2.key`。请使用 `chmod 600` 将其权限设为仅所有者可读写。",
         "expected": "八进制权限为 600",
-        "hint": "chmod 600 ~/shell-interactive-lab/workspace/b7_2.key",
-        "solution": "chmod 600 ~/shell-interactive-lab/workspace/b7_2.key",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_2.key\"; p=\"$(stat -c '%a' \"$f\" 2>/dev/null)\"; [[ \"$p\" == \"600\" ]] && { echo \"PASS: 密钥文件权限已设为 600！\"; exit 0; }; echo \"FAIL: 期望权限 600，实际为 '$p'\"; exit 1",
+        "hint": "chmod 600 ~/lab/workspace/b7_2.key",
+        "solution": "chmod 600 ~/lab/workspace/b7_2.key",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_2.key\"; p=\"$(stat -c '%a' \"$f\" 2>/dev/null)\"; [[ \"$p\" == \"600\" ]] && { echo \"PASS: 密钥文件权限已设为 600！\"; exit 0; }; echo \"FAIL: 期望权限 600，实际为 '$p'\"; exit 1",
         "setup_commands": [
-          "printf 'SECRET=123\\n' > ~/shell-interactive-lab/workspace/b7_2.key && chmod 644 ~/shell-interactive-lab/workspace/b7_2.key"
+          "printf 'SECRET=123\\n' > ~/lab/workspace/b7_2.key && chmod 644 ~/lab/workspace/b7_2.key"
         ]
       },
       {
         "id": "b7-perm-archive-3",
         "title": "设置普通文件权限为 644",
         "difficulty": "入门",
-        "prompt": "将预创建的 `~/shell-interactive-lab/workspace/b7_3.txt` 权限修改为 `644`。",
+        "prompt": "将预创建的 `~/lab/workspace/b7_3.txt` 权限修改为 `644`。",
         "expected": "八进制权限为 644",
-        "hint": "chmod 644 ~/shell-interactive-lab/workspace/b7_3.txt",
-        "solution": "chmod 644 ~/shell-interactive-lab/workspace/b7_3.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_3.txt\"; p=\"$(stat -c '%a' \"$f\" 2>/dev/null)\"; [[ \"$p\" == \"644\" ]] && { echo \"PASS: 文件权限已设为 644！\"; exit 0; }; echo \"FAIL: 期望权限 644，实际为 '$p'\"; exit 1",
+        "hint": "chmod 644 ~/lab/workspace/b7_3.txt",
+        "solution": "chmod 644 ~/lab/workspace/b7_3.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_3.txt\"; p=\"$(stat -c '%a' \"$f\" 2>/dev/null)\"; [[ \"$p\" == \"644\" ]] && { echo \"PASS: 文件权限已设为 644！\"; exit 0; }; echo \"FAIL: 期望权限 644，实际为 '$p'\"; exit 1",
         "setup_commands": [
-          "printf 'hello\\n' > ~/shell-interactive-lab/workspace/b7_3.txt && chmod 600 ~/shell-interactive-lab/workspace/b7_3.txt"
+          "printf 'hello\\n' > ~/lab/workspace/b7_3.txt && chmod 600 ~/lab/workspace/b7_3.txt"
         ]
       },
       {
         "id": "b7-perm-archive-4",
         "title": "设置脚本权限为 755",
         "difficulty": "入门",
-        "prompt": "将预创建脚本 `~/shell-interactive-lab/workspace/b7_4.sh` 的权限设为标准可执行权限 `755`。",
+        "prompt": "将预创建脚本 `~/lab/workspace/b7_4.sh` 的权限设为标准可执行权限 `755`。",
         "expected": "八进制权限为 755",
-        "hint": "chmod 755 ~/shell-interactive-lab/workspace/b7_4.sh",
-        "solution": "chmod 755 ~/shell-interactive-lab/workspace/b7_4.sh",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_4.sh\"; p=\"$(stat -c '%a' \"$f\" 2>/dev/null)\"; [[ \"$p\" == \"755\" ]] && { echo \"PASS: 脚本权限已设为 755！\"; exit 0; }; echo \"FAIL: 期望权限 755，实际为 '$p'\"; exit 1",
+        "hint": "chmod 755 ~/lab/workspace/b7_4.sh",
+        "solution": "chmod 755 ~/lab/workspace/b7_4.sh",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_4.sh\"; p=\"$(stat -c '%a' \"$f\" 2>/dev/null)\"; [[ \"$p\" == \"755\" ]] && { echo \"PASS: 脚本权限已设为 755！\"; exit 0; }; echo \"FAIL: 期望权限 755，实际为 '$p'\"; exit 1",
         "setup_commands": [
-          "printf '#!/usr/bin/env bash\\necho hi\\n' > ~/shell-interactive-lab/workspace/b7_4.sh && chmod 600 ~/shell-interactive-lab/workspace/b7_4.sh"
+          "printf '#!/usr/bin/env bash\\necho hi\\n' > ~/lab/workspace/b7_4.sh && chmod 600 ~/lab/workspace/b7_4.sh"
         ]
       },
       {
         "id": "b7-perm-archive-5",
         "title": "用 stat 查看数字权限",
         "difficulty": "实战",
-        "prompt": "使用 `stat -c '%a'` 查看 `~/shell-interactive-lab/workspace/b7_5_sample.txt` 的八进制权限数字，并写入 `~/shell-interactive-lab/workspace/b7_5.txt`。",
+        "prompt": "使用 `stat -c '%a'` 查看 `~/lab/workspace/b7_5_sample.txt` 的八进制权限数字，并写入 `~/lab/workspace/b7_5.txt`。",
         "expected": "640",
-        "hint": "stat -c '%a' ~/shell-interactive-lab/workspace/b7_5_sample.txt > ~/shell-interactive-lab/workspace/b7_5.txt",
-        "solution": "stat -c '%a' ~/shell-interactive-lab/workspace/b7_5_sample.txt > ~/shell-interactive-lab/workspace/b7_5.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_5.txt\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"640\" ]] && { echo \"PASS: 权限查询正确 (640)！\"; exit 0; }; echo \"FAIL: 期望 '640'\"; exit 1",
+        "hint": "stat -c '%a' ~/lab/workspace/b7_5_sample.txt > ~/lab/workspace/b7_5.txt",
+        "solution": "stat -c '%a' ~/lab/workspace/b7_5_sample.txt > ~/lab/workspace/b7_5.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_5.txt\"; [[ -f \"$f\" && \"$(tr -d '[:space:]' < \"$f\")\" == \"640\" ]] && { echo \"PASS: 权限查询正确 (640)！\"; exit 0; }; echo \"FAIL: 期望 '640'\"; exit 1",
         "setup_commands": [
-          "printf 'sample\\n' > ~/shell-interactive-lab/workspace/b7_5_sample.txt && chmod 640 ~/shell-interactive-lab/workspace/b7_5_sample.txt"
+          "printf 'sample\\n' > ~/lab/workspace/b7_5_sample.txt && chmod 640 ~/lab/workspace/b7_5_sample.txt"
         ]
       },
       {
         "id": "b7-perm-archive-6",
         "title": "用 tar -czf 打包 configs 目录",
         "difficulty": "实战",
-        "prompt": "使用 `tar -czf` 将 `~/shell-interactive-lab/configs` 目录打包压缩为 `~/shell-interactive-lab/workspace/b7_6.tar.gz`（建议使用 `-C ~/shell-interactive-lab configs`）。",
+        "prompt": "使用 `tar -czf` 将 `~/lab/configs` 目录打包压缩为 `~/lab/workspace/b7_6.tar.gz`（建议使用 `-C ~/lab configs`）。",
         "expected": "有效 tar.gz 压缩包，包含 configs/app.conf",
-        "hint": "tar -czf ~/shell-interactive-lab/workspace/b7_6.tar.gz -C ~/shell-interactive-lab configs",
-        "solution": "tar -czf ~/shell-interactive-lab/workspace/b7_6.tar.gz -C ~/shell-interactive-lab configs",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_6.tar.gz\"; [[ -s \"$f\" ]] && tar -tzf \"$f\" | grep -q 'configs/app.conf' && { echo \"PASS: tar.gz 打包成功！\"; exit 0; }; echo \"FAIL: 压缩包不存在或缺少 configs/app.conf\"; exit 1",
+        "hint": "tar -czf ~/lab/workspace/b7_6.tar.gz -C ~/lab configs",
+        "solution": "tar -czf ~/lab/workspace/b7_6.tar.gz -C ~/lab configs",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_6.tar.gz\"; [[ -s \"$f\" ]] && tar -tzf \"$f\" | grep -q 'configs/app.conf' && { echo \"PASS: tar.gz 打包成功！\"; exit 0; }; echo \"FAIL: 压缩包不存在或缺少 configs/app.conf\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b7-perm-archive-7",
         "title": "不解压查看 tar.gz 清单",
         "difficulty": "实战",
-        "prompt": "已为你准备好压缩包 `~/shell-interactive-lab/workspace/b7_7_src.tar.gz`。使用 `tar -tzf` 列出包内文件清单并保存到 `~/shell-interactive-lab/workspace/b7_7.txt`。",
+        "prompt": "已为你准备好压缩包 `~/lab/workspace/b7_7_src.tar.gz`。使用 `tar -tzf` 列出包内文件清单并保存到 `~/lab/workspace/b7_7.txt`。",
         "expected": "包含 configs/ 与 configs/app.conf",
-        "hint": "tar -tzf ~/shell-interactive-lab/workspace/b7_7_src.tar.gz > ~/shell-interactive-lab/workspace/b7_7.txt",
-        "solution": "tar -tzf ~/shell-interactive-lab/workspace/b7_7_src.tar.gz > ~/shell-interactive-lab/workspace/b7_7.txt",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_7.txt\"; [[ -s \"$f\" ]] && grep -q 'configs/app.conf' \"$f\" && { echo \"PASS: 压缩包清单查看成功！\"; exit 0; }; echo \"FAIL: b7_7.txt 未包含 configs/app.conf\"; exit 1",
+        "hint": "tar -tzf ~/lab/workspace/b7_7_src.tar.gz > ~/lab/workspace/b7_7.txt",
+        "solution": "tar -tzf ~/lab/workspace/b7_7_src.tar.gz > ~/lab/workspace/b7_7.txt",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_7.txt\"; [[ -s \"$f\" ]] && grep -q 'configs/app.conf' \"$f\" && { echo \"PASS: 压缩包清单查看成功！\"; exit 0; }; echo \"FAIL: b7_7.txt 未包含 configs/app.conf\"; exit 1",
         "setup_commands": [
-          "tar -czf ~/shell-interactive-lab/workspace/b7_7_src.tar.gz -C ~/shell-interactive-lab configs"
+          "tar -czf ~/lab/workspace/b7_7_src.tar.gz -C ~/lab configs"
         ]
       },
       {
         "id": "b7-perm-archive-8",
         "title": "用 tar -xzf 解压到指定目录",
         "difficulty": "实战",
-        "prompt": "创建目录 `~/shell-interactive-lab/workspace/b7_8_out`，并将预创建的 `~/shell-interactive-lab/workspace/b7_8_src.tar.gz` 解压到该目录中。",
+        "prompt": "创建目录 `~/lab/workspace/b7_8_out`，并将预创建的 `~/lab/workspace/b7_8_src.tar.gz` 解压到该目录中。",
         "expected": "存在 b7_8_out/configs/app.conf",
-        "hint": "mkdir -p ~/shell-interactive-lab/workspace/b7_8_out && tar -xzf ~/shell-interactive-lab/workspace/b7_8_src.tar.gz -C ~/shell-interactive-lab/workspace/b7_8_out",
-        "solution": "mkdir -p ~/shell-interactive-lab/workspace/b7_8_out && tar -xzf ~/shell-interactive-lab/workspace/b7_8_src.tar.gz -C ~/shell-interactive-lab/workspace/b7_8_out",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_8_out/configs/app.conf\"; [[ -f \"$f\" ]] && { echo \"PASS: 压缩包解压成功！\"; exit 0; }; echo \"FAIL: 未找到解压后的 $f\"; exit 1",
+        "hint": "mkdir -p ~/lab/workspace/b7_8_out && tar -xzf ~/lab/workspace/b7_8_src.tar.gz -C ~/lab/workspace/b7_8_out",
+        "solution": "mkdir -p ~/lab/workspace/b7_8_out && tar -xzf ~/lab/workspace/b7_8_src.tar.gz -C ~/lab/workspace/b7_8_out",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_8_out/configs/app.conf\"; [[ -f \"$f\" ]] && { echo \"PASS: 压缩包解压成功！\"; exit 0; }; echo \"FAIL: 未找到解压后的 $f\"; exit 1",
         "setup_commands": [
-          "tar -czf ~/shell-interactive-lab/workspace/b7_8_src.tar.gz -C ~/shell-interactive-lab configs",
-          "rm -rf ~/shell-interactive-lab/workspace/b7_8_out"
+          "tar -czf ~/lab/workspace/b7_8_src.tar.gz -C ~/lab configs",
+          "rm -rf ~/lab/workspace/b7_8_out"
         ]
       },
       {
         "id": "b7-perm-archive-9",
         "title": "递归修改目录权限 chmod -R",
         "difficulty": "进阶",
-        "prompt": "使用 `chmod -R 755` 将预创建目录 `~/shell-interactive-lab/workspace/b7_9_dir` 及其内部所有脚本的权限统一设为 `755`。",
+        "prompt": "使用 `chmod -R 755` 将预创建目录 `~/lab/workspace/b7_9_dir` 及其内部所有脚本的权限统一设为 `755`。",
         "expected": "b7_9_dir 与 b7_9_dir/run.sh 权限均为 755",
-        "hint": "chmod -R 755 ~/shell-interactive-lab/workspace/b7_9_dir",
-        "solution": "chmod -R 755 ~/shell-interactive-lab/workspace/b7_9_dir",
-        "verify_cmd": "d=\"$HOME/shell-interactive-lab/workspace/b7_9_dir\"; p1=\"$(stat -c '%a' \"$d\" 2>/dev/null)\"; p2=\"$(stat -c '%a' \"$d/run.sh\" 2>/dev/null)\"; [[ \"$p1\" == \"755\" && \"$p2\" == \"755\" ]] && { echo \"PASS: 递归权限修改成功！\"; exit 0; }; echo \"FAIL: 期望目录和文件均为 755，实际为 $p1 / $p2\"; exit 1",
+        "hint": "chmod -R 755 ~/lab/workspace/b7_9_dir",
+        "solution": "chmod -R 755 ~/lab/workspace/b7_9_dir",
+        "verify_cmd": "d=\"$HOME/lab/workspace/b7_9_dir\"; p1=\"$(stat -c '%a' \"$d\" 2>/dev/null)\"; p2=\"$(stat -c '%a' \"$d/run.sh\" 2>/dev/null)\"; [[ \"$p1\" == \"755\" && \"$p2\" == \"755\" ]] && { echo \"PASS: 递归权限修改成功！\"; exit 0; }; echo \"FAIL: 期望目录和文件均为 755，实际为 $p1 / $p2\"; exit 1",
         "setup_commands": [
-          "mkdir -p ~/shell-interactive-lab/workspace/b7_9_dir && printf '#!/usr/bin/env bash\\necho ok\\n' > ~/shell-interactive-lab/workspace/b7_9_dir/run.sh && chmod 700 ~/shell-interactive-lab/workspace/b7_9_dir && chmod 600 ~/shell-interactive-lab/workspace/b7_9_dir/run.sh"
+          "mkdir -p ~/lab/workspace/b7_9_dir && printf '#!/usr/bin/env bash\\necho ok\\n' > ~/lab/workspace/b7_9_dir/run.sh && chmod 700 ~/lab/workspace/b7_9_dir && chmod 600 ~/lab/workspace/b7_9_dir/run.sh"
         ]
       },
       {
         "id": "b7-perm-archive-10",
         "title": "一次打包多个指定文件",
         "difficulty": "进阶",
-        "prompt": "将 `logs/app.log` 和 `configs/app.conf` 两个文件一起打包压缩到 `~/shell-interactive-lab/workspace/b7_10.tar.gz`（使用 `-C ~/shell-interactive-lab`）。",
+        "prompt": "将 `logs/app.log` 和 `configs/app.conf` 两个文件一起打包压缩到 `~/lab/workspace/b7_10.tar.gz`（使用 `-C ~/lab`）。",
         "expected": "压缩包同时包含 logs/app.log 与 configs/app.conf",
-        "hint": "tar -czf ~/shell-interactive-lab/workspace/b7_10.tar.gz -C ~/shell-interactive-lab logs/app.log configs/app.conf",
-        "solution": "tar -czf ~/shell-interactive-lab/workspace/b7_10.tar.gz -C ~/shell-interactive-lab logs/app.log configs/app.conf",
-        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/b7_10.tar.gz\"; [[ -s \"$f\" ]] && tar -tzf \"$f\" | grep -q 'logs/app.log' && tar -tzf \"$f\" | grep -q 'configs/app.conf' && { echo \"PASS: 多文件打包归档成功！\"; exit 0; }; echo \"FAIL: 压缩包缺少预期文件\"; exit 1",
+        "hint": "tar -czf ~/lab/workspace/b7_10.tar.gz -C ~/lab logs/app.log configs/app.conf",
+        "solution": "tar -czf ~/lab/workspace/b7_10.tar.gz -C ~/lab logs/app.log configs/app.conf",
+        "verify_cmd": "f=\"$HOME/lab/workspace/b7_10.tar.gz\"; [[ -s \"$f\" ]] && tar -tzf \"$f\" | grep -q 'logs/app.log' && tar -tzf \"$f\" | grep -q 'configs/app.conf' && { echo \"PASS: 多文件打包归档成功！\"; exit 0; }; echo \"FAIL: 压缩包缺少预期文件\"; exit 1",
         "setup_commands": []
       }
     ]
@@ -1098,11 +1098,11 @@
     "summary": "迈出自动化第一步！写出你的第一批可执行 Bash 脚本，掌握 Shebang、变量、参数、简单判断与循环。",
     "estimated_minutes": 12,
     "env_badges": [
-      "工作目录: ~/shell-interactive-lab/workspace",
+      "工作目录: ~/lab/workspace",
       "提示: 写完脚本别忘了 chmod +x"
     ],
     "setup_commands": [
-      "cd ~/shell-interactive-lab/workspace"
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -1122,110 +1122,110 @@
         "id": "b8-first-script-1",
         "title": "写出第一个 Hello Shell 脚本",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_1.sh`（首行为 `#!/usr/bin/env bash`），运行时输出 `Hello Shell`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_1.sh`（首行为 `#!/usr/bin/env bash`），运行时输出 `Hello Shell`。",
         "expected": "执行 ./b8_1.sh 输出 Hello Shell",
-        "hint": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_1.sh\\n#!/usr/bin/env bash\\nprintf 'Hello Shell\\n'\\nEOF\\nchmod +x ~/shell-interactive-lab/workspace/b8_1.sh",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_1.sh\n#!/usr/bin/env bash\nprintf 'Hello Shell\\n'\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_1.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_1.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不存在或不可执行: $s\"; exit 1; }; head -n 1 \"$s\" | grep -q '^#!.*bash' || { echo \"FAIL: 缺少 bash Shebang\"; exit 1; }; out=\"$(\"$s\")\"; [[ \"$out\" == \"Hello Shell\" ]] && { echo \"PASS: 第一个脚本运行成功！\"; exit 0; }; echo \"FAIL: 期望 'Hello Shell'，实际为 '$out'\"; exit 1",
+        "hint": "cat <<'EOF' > ~/lab/workspace/b8_1.sh\\n#!/usr/bin/env bash\\nprintf 'Hello Shell\\n'\\nEOF\\nchmod +x ~/lab/workspace/b8_1.sh",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_1.sh\n#!/usr/bin/env bash\nprintf 'Hello Shell\\n'\nEOF\nchmod +x ~/lab/workspace/b8_1.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_1.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不存在或不可执行: $s\"; exit 1; }; head -n 1 \"$s\" | grep -q '^#!.*bash' || { echo \"FAIL: 缺少 bash Shebang\"; exit 1; }; out=\"$(\"$s\")\"; [[ \"$out\" == \"Hello Shell\" ]] && { echo \"PASS: 第一个脚本运行成功！\"; exit 0; }; echo \"FAIL: 期望 'Hello Shell'，实际为 '$out'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-2",
         "title": "在脚本中使用变量",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_2.sh`，在脚本内定义变量 `city=\"Beijing\"` 并输出 `Welcome to Beijing`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_2.sh`，在脚本内定义变量 `city=\"Beijing\"` 并输出 `Welcome to Beijing`。",
         "expected": "执行 ./b8_2.sh 输出 Welcome to Beijing",
         "hint": "city=\"Beijing\" 后用 printf 'Welcome to %s\\n' \"$city\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_2.sh\n#!/usr/bin/env bash\ncity=\"Beijing\"\nprintf 'Welcome to %s\\n' \"$city\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_2.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_2.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\")\"; [[ \"$out\" == \"Welcome to Beijing\" ]] && { echo \"PASS: 变量输出正确！\"; exit 0; }; echo \"FAIL: 期望 'Welcome to Beijing'，实际为 '$out'\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_2.sh\n#!/usr/bin/env bash\ncity=\"Beijing\"\nprintf 'Welcome to %s\\n' \"$city\"\nEOF\nchmod +x ~/lab/workspace/b8_2.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_2.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\")\"; [[ \"$out\" == \"Welcome to Beijing\" ]] && { echo \"PASS: 变量输出正确！\"; exit 0; }; echo \"FAIL: 期望 'Welcome to Beijing'，实际为 '$out'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-3",
         "title": "读取第 1 个命令行参数 $1",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_3.sh`，接收第 1 个参数 `$1` 并输出 `Hi, <$1>!`（例如传 `Alice` 输出 `Hi, Alice!`）。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_3.sh`，接收第 1 个参数 `$1` 并输出 `Hi, <$1>!`（例如传 `Alice` 输出 `Hi, Alice!`）。",
         "expected": "./b8_3.sh Alice -> Hi, Alice!",
         "hint": "printf 'Hi, %s!\\n' \"$1\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_3.sh\n#!/usr/bin/env bash\nprintf 'Hi, %s!\\n' \"$1\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_3.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_3.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" Alice)\"; [[ \"$out\" == \"Hi, Alice!\" ]] && { echo \"PASS: 参数 $1 读取正确！\"; exit 0; }; echo \"FAIL: 期望 'Hi, Alice!'，实际为 '$out'\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_3.sh\n#!/usr/bin/env bash\nprintf 'Hi, %s!\\n' \"$1\"\nEOF\nchmod +x ~/lab/workspace/b8_3.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_3.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" Alice)\"; [[ \"$out\" == \"Hi, Alice!\" ]] && { echo \"PASS: 参数 $1 读取正确！\"; exit 0; }; echo \"FAIL: 期望 'Hi, Alice!'，实际为 '$out'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-4",
         "title": "两数相加小脚本",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_4.sh`，接收两个整数参数 `$1` 和 `$2`，输出它们的和（例如 `./b8_4.sh 7 8` 输出 `15`）。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_4.sh`，接收两个整数参数 `$1` 和 `$2`，输出它们的和（例如 `./b8_4.sh 7 8` 输出 `15`）。",
         "expected": "./b8_4.sh 7 8 -> 15",
         "hint": "printf '%d\\n' \"$(( $1 + $2 ))\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_4.sh\n#!/usr/bin/env bash\nprintf '%d\\n' \"$(( $1 + $2 ))\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_4.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_4.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" 7 8)\"; [[ \"$out\" == \"15\" ]] && { echo \"PASS: 加法脚本计算正确！\"; exit 0; }; echo \"FAIL: 期望 '15'，实际为 '$out'\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_4.sh\n#!/usr/bin/env bash\nprintf '%d\\n' \"$(( $1 + $2 ))\"\nEOF\nchmod +x ~/lab/workspace/b8_4.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_4.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" 7 8)\"; [[ \"$out\" == \"15\" ]] && { echo \"PASS: 加法脚本计算正确！\"; exit 0; }; echo \"FAIL: 期望 '15'，实际为 '$out'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-5",
         "title": "统计传入参数个数 $#",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_5.sh`，输出 `args=<参数个数>`（例如传 3 个参数时输出 `args=3`）。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_5.sh`，输出 `args=<参数个数>`（例如传 3 个参数时输出 `args=3`）。",
         "expected": "./b8_5.sh a b c -> args=3",
         "hint": "printf 'args=%d\\n' \"$#\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_5.sh\n#!/usr/bin/env bash\nprintf 'args=%d\\n' \"$#\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_5.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_5.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" a b c)\"; [[ \"$out\" == \"args=3\" ]] && { echo \"PASS: 参数计数正确！\"; exit 0; }; echo \"FAIL: 期望 'args=3'，实际为 '$out'\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_5.sh\n#!/usr/bin/env bash\nprintf 'args=%d\\n' \"$#\"\nEOF\nchmod +x ~/lab/workspace/b8_5.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_5.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" a b c)\"; [[ \"$out\" == \"args=3\" ]] && { echo \"PASS: 参数计数正确！\"; exit 0; }; echo \"FAIL: 期望 'args=3'，实际为 '$out'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-6",
         "title": "判断文件是否存在的脚本",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_6.sh`，判断 `$1` 指向的普通文件是否存在：存在输出 `FOUND`，否则输出 `NOT_FOUND`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_6.sh`，判断 `$1` 指向的普通文件是否存在：存在输出 `FOUND`，否则输出 `NOT_FOUND`。",
         "expected": "传 /etc/hosts 输出 FOUND，传不存在路径输出 NOT_FOUND",
         "hint": "if [[ -f \"$1\" ]]; then printf 'FOUND\\n'; else printf 'NOT_FOUND\\n'; fi",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_6.sh\n#!/usr/bin/env bash\nif [[ -f \"$1\" ]]; then\n  printf 'FOUND\\n'\nelse\n  printf 'NOT_FOUND\\n'\nfi\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_6.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_6.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; o1=\"$(\"$s\" /etc/hosts)\"; o2=\"$(\"$s\" /no_such_file_999)\"; [[ \"$o1\" == \"FOUND\" && \"$o2\" == \"NOT_FOUND\" ]] && { echo \"PASS: 文件存在性判断两个分支均通过！\"; exit 0; }; echo \"FAIL: o1='$o1' o2='$o2'\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_6.sh\n#!/usr/bin/env bash\nif [[ -f \"$1\" ]]; then\n  printf 'FOUND\\n'\nelse\n  printf 'NOT_FOUND\\n'\nfi\nEOF\nchmod +x ~/lab/workspace/b8_6.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_6.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; o1=\"$(\"$s\" /etc/hosts)\"; o2=\"$(\"$s\" /no_such_file_999)\"; [[ \"$o1\" == \"FOUND\" && \"$o2\" == \"NOT_FOUND\" ]] && { echo \"PASS: 文件存在性判断两个分支均通过！\"; exit 0; }; echo \"FAIL: o1='$o1' o2='$o2'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-7",
         "title": "统计任意文件行数脚本",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_7.sh`，统计 `$1` 所指文件的总行数并输出 `lines=<行数>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_7.sh`，统计 `$1` 所指文件的总行数并输出 `lines=<行数>`。",
         "expected": "传入 app.log 时输出 lines=10",
         "hint": "n=\"$(wc -l < \"$1\")\"; printf 'lines=%s\\n' \"$n\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_7.sh\n#!/usr/bin/env bash\nn=\"$(wc -l < \"$1\")\"\nprintf 'lines=%s\\n' \"$n\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_7.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_7.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" \"$HOME/shell-interactive-lab/logs/app.log\")\"; [[ \"$out\" == \"lines=10\" ]] && { echo \"PASS: 文件行数统计脚本通过！\"; exit 0; }; echo \"FAIL: 期望 'lines=10'，实际为 '$out'\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_7.sh\n#!/usr/bin/env bash\nn=\"$(wc -l < \"$1\")\"\nprintf 'lines=%s\\n' \"$n\"\nEOF\nchmod +x ~/lab/workspace/b8_7.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_7.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" \"$HOME/lab/logs/app.log\")\"; [[ \"$out\" == \"lines=10\" ]] && { echo \"PASS: 文件行数统计脚本通过！\"; exit 0; }; echo \"FAIL: 期望 'lines=10'，实际为 '$out'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-8",
         "title": "带年份戳的状态输出脚本",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_8.sh`，调用 `date +%Y` 获取当前 4 位年份，并输出 `<YYYY>-ok`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_8.sh`，调用 `date +%Y` 获取当前 4 位年份，并输出 `<YYYY>-ok`。",
         "expected": "例如 2026-ok",
         "hint": "printf '%s-ok\\n' \"$(date +%Y)\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_8.sh\n#!/usr/bin/env bash\nprintf '%s-ok\\n' \"$(date +%Y)\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_8.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_8.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; exp=\"$(date +%Y)-ok\"; out=\"$(\"$s\")\"; [[ \"$out\" == \"$exp\" ]] && { echo \"PASS: 年份戳输出正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$out'\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_8.sh\n#!/usr/bin/env bash\nprintf '%s-ok\\n' \"$(date +%Y)\"\nEOF\nchmod +x ~/lab/workspace/b8_8.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_8.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; exp=\"$(date +%Y)-ok\"; out=\"$(\"$s\")\"; [[ \"$out\" == \"$exp\" ]] && { echo \"PASS: 年份戳输出正确 ($exp)！\"; exit 0; }; echo \"FAIL: 期望 '$exp'，实际为 '$out'\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-9",
         "title": "用 for 循环打印 1 到 3",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_9.sh`，使用 `for i in 1 2 3` 循环逐行打印 `item-1`、`item-2`、`item-3`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_9.sh`，使用 `for i in 1 2 3` 循环逐行打印 `item-1`、`item-2`、`item-3`。",
         "expected": "item-1\\nitem-2\\nitem-3",
         "hint": "for i in 1 2 3; do printf 'item-%d\\n' \"$i\"; done",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_9.sh\n#!/usr/bin/env bash\nfor i in 1 2 3; do\n  printf 'item-%d\\n' \"$i\"\ndone\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_9.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_9.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; exp=$'item-1\\nitem-2\\nitem-3'; out=\"$(\"$s\")\"; [[ \"$out\" == \"$exp\" ]] && { echo \"PASS: for 循环脚本通过！\"; exit 0; }; echo \"FAIL: 输出与预期不符\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_9.sh\n#!/usr/bin/env bash\nfor i in 1 2 3; do\n  printf 'item-%d\\n' \"$i\"\ndone\nEOF\nchmod +x ~/lab/workspace/b8_9.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_9.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; exp=$'item-1\\nitem-2\\nitem-3'; out=\"$(\"$s\")\"; [[ \"$out\" == \"$exp\" ]] && { echo \"PASS: for 循环脚本通过！\"; exit 0; }; echo \"FAIL: 输出与预期不符\"; exit 1",
         "setup_commands": []
       },
       {
         "id": "b8-first-script-10",
         "title": "综合日志巡检小脚本",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/b8_10.sh`，读取 `$1` 日志文件的总行数和 `ERROR` 行数，输出 `total=<总行数> error=<错误行数>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/b8_10.sh`，读取 `$1` 日志文件的总行数和 `ERROR` 行数，输出 `total=<总行数> error=<错误行数>`。",
         "expected": "传入 app.log 时输出 total=10 error=4",
         "hint": "total=\"$(wc -l < \"$1\")\"; err=\"$(grep -c 'ERROR' \"$1\" || true)\"; printf 'total=%s error=%s\\n' \"$total\" \"$err\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/b8_10.sh\n#!/usr/bin/env bash\ntotal=\"$(wc -l < \"$1\")\"\nerr=\"$(grep -c 'ERROR' \"$1\" || true)\"\nprintf 'total=%s error=%s\\n' \"$total\" \"$err\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/b8_10.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/b8_10.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" \"$HOME/shell-interactive-lab/logs/app.log\")\"; [[ \"$out\" == \"total=10 error=4\" ]] && { echo \"PASS: 恭喜完成入门篇全部 80 道练习！\"; exit 0; }; echo \"FAIL: 期望 'total=10 error=4'，实际为 '$out'\"; exit 1",
+        "solution": "cat <<'EOF' > ~/lab/workspace/b8_10.sh\n#!/usr/bin/env bash\ntotal=\"$(wc -l < \"$1\")\"\nerr=\"$(grep -c 'ERROR' \"$1\" || true)\"\nprintf 'total=%s error=%s\\n' \"$total\" \"$err\"\nEOF\nchmod +x ~/lab/workspace/b8_10.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/b8_10.sh\"; [[ -x \"$s\" ]] || { echo \"FAIL: 脚本不可执行\"; exit 1; }; out=\"$(\"$s\" \"$HOME/lab/logs/app.log\")\"; [[ \"$out\" == \"total=10 error=4\" ]] && { echo \"PASS: 恭喜完成入门篇全部 80 道练习！\"; exit 0; }; echo \"FAIL: 期望 'total=10 error=4'，实际为 '$out'\"; exit 1",
         "setup_commands": []
       }
     ]

@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
 """
-Interactive Shell Learning Playground Server (Python 3 stdlib only).
+Shell Playground Server (Python 3 stdlib only).
 
-Runs inside WSL2 Ubuntu-24.04 and serves:
-  - Static frontend from ./web/
-  - REST API: GET /api/lessons, POST /api/init-lab, POST /api/verify
+Runs inside Linux / WSL2 / Docker and serves:
+  - Offline static frontend from ./web/
+  - REST API:
+      GET  /api/lessons
+      GET  /api/auth/me
+      POST /api/auth/register
+      POST /api/auth/login
+      POST /api/auth/logout
+      GET  /api/progress
+      POST /api/init-lab
+      POST /api/verify
   - RFC 6455 WebSocket: GET /ws/terminal backed by a real interactive Bash PTY
+
+Auth modes:
+  - Single-user mode (default when INVITE_CODE is empty/unset): frictionless local use.
+  - Multi-user mode (when INVITE_CODE is set): invite-code registration, PBKDF2-SHA256
+    passwords, SQLite session & progress persistence, and per-user isolated ~/lab.
 """
 
 import argparse
@@ -13,24 +26,54 @@ import asyncio
 import base64
 import fcntl
 import hashlib
+import hmac
 import json
 import mimetypes
 import os
 import pty
+import re
+import secrets
 import shlex
 import signal
+import sqlite3
 import struct
 import subprocess
 import termios
+import time
+from http.cookies import SimpleCookie
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import unquote, urlsplit
 
 APP_ROOT = Path(__file__).resolve().parent
 WEB_DIR = APP_ROOT / "web"
-DATA_DIR = APP_ROOT / "data"
+LESSONS_DIR = APP_ROOT / "data"
 INIT_SCRIPT = APP_ROOT / "scripts" / "init_lab_data.sh"
-LAB_DIR = Path(os.environ.get("LAB_DIR", str(Path.home() / "shell-interactive-lab")))
+
+DEFAULT_HOME = Path.home()
+DEFAULT_LAB_DIR = Path(os.environ.get("LAB_DIR", str(DEFAULT_HOME / "lab")))
+
+INVITE_CODE = os.environ.get("INVITE_CODE", "").strip()
+AUTH_REQUIRED = bool(INVITE_CODE)
+
+
+def _resolve_storage_dir() -> Path:
+    env_dir = os.environ.get("SHELL_PLAYGROUND_DATA", "").strip()
+    if env_dir:
+        return Path(env_dir)
+    docker_data = Path("/data")
+    if docker_data.is_dir() and os.access(str(docker_data), os.W_OK):
+        return docker_data
+    return DEFAULT_HOME / ".shell-playground"
+
+
+STORAGE_DIR = _resolve_storage_dir()
+DB_PATH = STORAGE_DIR / "playground.db"
+USERS_DIR = STORAGE_DIR / "users"
+
+COOKIE_NAME = "sp_session"
+COOKIE_MAX_AGE = 2592000  # 30 days
+USERNAME_RE = re.compile(r"^[a-zA-Z0-9_-]{2,24}$")
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
@@ -49,6 +92,143 @@ mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
 
 
+# ==============================================================================
+# SQLite Auth & Progress Persistence (Multi-User Option A)
+# ==============================================================================
+def get_db() -> sqlite3.Connection:
+    conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db() -> None:
+    STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+    USERS_DIR.mkdir(parents=True, exist_ok=True)
+    with get_db() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS progress (
+                user_id INTEGER NOT NULL,
+                exercise_id TEXT NOT NULL,
+                passed_at INTEGER NOT NULL,
+                PRIMARY KEY (user_id, exercise_id)
+            )
+            """
+        )
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120_000)
+    return f"{salt.hex()}:{dk.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    if ":" not in stored:
+        return False
+    salt_hex, hash_hex = stored.split(":", 1)
+    try:
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(hash_hex)
+    except ValueError:
+        return False
+    actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120_000)
+    return hmac.compare_digest(actual, expected)
+
+
+def extract_session_token(headers: Dict[str, str]) -> Optional[str]:
+    raw_cookie = headers.get("cookie", "")
+    if not raw_cookie:
+        return None
+    cookie = SimpleCookie()
+    try:
+        cookie.load(raw_cookie)
+    except Exception:
+        return None
+    morsel = cookie.get(COOKIE_NAME)
+    if morsel and morsel.value:
+        return morsel.value
+    return None
+
+
+def get_user_from_headers(headers: Dict[str, str]) -> Optional[Dict[str, Any]]:
+    if not AUTH_REQUIRED:
+        return None
+    token = extract_session_token(headers)
+    if not token:
+        return None
+    with get_db() as conn:
+        row = conn.execute(
+            """
+            SELECT u.id, u.username
+            FROM sessions s
+            JOIN users u ON u.id = s.user_id
+            WHERE s.token = ?
+            """,
+            (token,),
+        ).fetchone()
+    if not row:
+        return None
+    return {"id": int(row["id"]), "username": str(row["username"])}
+
+
+def get_user_progress(user_id: int) -> List[str]:
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT exercise_id FROM progress WHERE user_id = ? ORDER BY passed_at ASC",
+            (user_id,),
+        ).fetchall()
+    return [str(r["exercise_id"]) for r in rows]
+
+
+def record_user_progress(user_id: int, exercise_id: str) -> None:
+    if not exercise_id:
+        return
+    with get_db() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO progress (user_id, exercise_id, passed_at) VALUES (?, ?, ?)",
+            (user_id, exercise_id, int(time.time())),
+        )
+
+
+def resolve_user_paths(user: Optional[Dict[str, Any]]) -> Tuple[Path, Path]:
+    if AUTH_REQUIRED and user:
+        user_home = USERS_DIR / user["username"]
+        user_home.mkdir(parents=True, exist_ok=True)
+        return user_home, user_home / "lab"
+    return DEFAULT_HOME, DEFAULT_LAB_DIR
+
+
+def make_session_cookie(token: str) -> str:
+    return f"{COOKIE_NAME}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={COOKIE_MAX_AGE}"
+
+
+def clear_session_cookie() -> str:
+    return f"{COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+
+
+# ==============================================================================
+# Lesson Loader
+# ==============================================================================
 def load_lessons() -> List[Dict[str, Any]]:
     lessons: List[Dict[str, Any]] = []
     loaded_names = set()
@@ -69,9 +249,9 @@ def load_lessons() -> List[Dict[str, Any]]:
 
     for filename, default_level in LESSON_FILE_DEFAULTS:
         loaded_names.add(filename)
-        _load_file(DATA_DIR / filename, default_level)
+        _load_file(LESSONS_DIR / filename, default_level)
 
-    for extra_lesson_path in sorted(DATA_DIR.glob("lessons_*.json")):
+    for extra_lesson_path in sorted(LESSONS_DIR.glob("lessons_*.json")):
         if extra_lesson_path.name in loaded_names:
             continue
         _load_file(extra_lesson_path, "intermediate")
@@ -82,7 +262,7 @@ def load_lessons() -> List[Dict[str, Any]]:
         if isinstance(lid, str):
             by_id[lid] = lesson
 
-    for extra_path in sorted(DATA_DIR.glob("extra_exercises_*.json")):
+    for extra_path in sorted(LESSONS_DIR.glob("extra_exercises_*.json")):
         if not extra_path.is_file():
             continue
         try:
@@ -153,13 +333,20 @@ def get_exercise_for_lesson(
     return None, exercise_id
 
 
-async def run_init_lab(reset_workspace: bool = False) -> Tuple[bool, str]:
+async def run_init_lab(
+    user_home: Path, user_lab: Path, reset_workspace: bool = False
+) -> Tuple[bool, str]:
+    user_home.mkdir(parents=True, exist_ok=True)
     cmd = ["bash", str(INIT_SCRIPT)]
     if reset_workspace:
         cmd.append("--reset-workspace")
-    cmd.append(str(LAB_DIR))
+    cmd.append(str(user_lab))
+    env = os.environ.copy()
+    env["HOME"] = str(user_home)
+    env["LAB_DIR"] = str(user_lab)
     proc = await asyncio.create_subprocess_exec(
         *cmd,
+        env=env,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
     )
@@ -191,7 +378,12 @@ async def read_http_request(
     for line in lines[1:]:
         if ":" in line:
             k, v = line.split(":", 1)
-            headers[k.strip().lower()] = v.strip()
+            key = k.strip().lower()
+            val = v.strip()
+            if key == "cookie" and key in headers:
+                headers[key] = f"{headers[key]}; {val}"
+            else:
+                headers[key] = val
 
     body = b""
     content_length = int(headers.get("content-length", "0") or "0")
@@ -221,19 +413,27 @@ def build_http_response(
     }
     if extra_headers:
         headers.update(extra_headers)
-    head = f"HTTP/1.1 {status_code} {reason}\r\n" + "".join(
-        f"{k}: {v}\r\n" for k, v in headers.items()
-    ) + "\r\n"
+    head = (
+        f"HTTP/1.1 {status_code} {reason}\r\n"
+        + "".join(f"{k}: {v}\r\n" for k, v in headers.items())
+        + "\r\n"
+    )
     return head.encode("iso-8859-1") + body
 
 
-def json_response(status_code: int, reason: str, payload: Any) -> bytes:
+def json_response(
+    status_code: int,
+    reason: str,
+    payload: Any,
+    extra_headers: Optional[Dict[str, str]] = None,
+) -> bytes:
     raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     return build_http_response(
         status_code,
         reason,
         raw,
         content_type="application/json; charset=utf-8",
+        extra_headers=extra_headers,
     )
 
 
@@ -297,7 +497,6 @@ async def ws_read_message(
         if masked and payload:
             payload = bytes(b ^ mask_key[i & 3] for i, b in enumerate(payload))
 
-        # Control frames (close, ping, pong) are never fragmented
         if opcode in (0x8, 0x9, 0xA):
             return opcode, payload
 
@@ -324,17 +523,25 @@ def set_pty_winsize(fd: int, rows: int, cols: int) -> None:
         pass
 
 
-def spawn_bash_pty(cwd: Path, cols: int = 100, rows: int = 30) -> Tuple[int, subprocess.Popen]:
+def spawn_bash_pty(
+    user_home: Path,
+    user_lab: Path,
+    prompt_user: str = "",
+    cols: int = 100,
+    rows: int = 30,
+) -> Tuple[int, subprocess.Popen]:
     master_fd, slave_fd = pty.openpty()
     set_pty_winsize(slave_fd, rows, cols)
 
     env = os.environ.copy()
+    env["HOME"] = str(user_home)
+    env["LAB_DIR"] = str(user_lab)
     env["TERM"] = "xterm-256color"
     env["COLORTERM"] = "truecolor"
     env["LANG"] = "C.UTF-8"
     env["LC_ALL"] = "C.UTF-8"
-    env["LAB_DIR"] = str(cwd)
-    env["PS1"] = r"\[\e[1;32m\]\u@wsl\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ "
+    display_user = prompt_user if prompt_user else r"\u"
+    env["PS1"] = rf"\[\e[1;32m\]{display_user}@lab\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ "
 
     def _setup_ctty() -> None:
         os.setsid()
@@ -348,7 +555,7 @@ def spawn_bash_pty(cwd: Path, cols: int = 100, rows: int = 30) -> Tuple[int, sub
         stdin=slave_fd,
         stdout=slave_fd,
         stderr=slave_fd,
-        cwd=str(cwd),
+        cwd=str(user_lab),
         env=env,
         preexec_fn=_setup_ctty,
         close_fds=True,
@@ -362,7 +569,13 @@ async def handle_ws_terminal(
     reader: asyncio.StreamReader,
     writer: asyncio.StreamWriter,
     headers: Dict[str, str],
+    user: Optional[Dict[str, Any]],
 ) -> None:
+    if AUTH_REQUIRED and not user:
+        writer.write(json_response(401, "Unauthorized", {"error": "请先登录"}))
+        await writer.drain()
+        return
+
     ws_key = headers.get("sec-websocket-key")
     if not ws_key:
         writer.write(build_http_response(400, "Bad Request", b"Missing Sec-WebSocket-Key"))
@@ -383,10 +596,12 @@ async def handle_ws_terminal(
     writer.write(handshake.encode("ascii"))
     await writer.drain()
 
-    if not LAB_DIR.is_dir():
-        await run_init_lab(reset_workspace=False)
+    user_home, user_lab = resolve_user_paths(user)
+    if not user_lab.is_dir():
+        await run_init_lab(user_home, user_lab, reset_workspace=False)
 
-    master_fd, proc = spawn_bash_pty(LAB_DIR)
+    prompt_user = user["username"] if user else ""
+    master_fd, proc = spawn_bash_pty(user_home, user_lab, prompt_user=prompt_user)
     loop = asyncio.get_running_loop()
     out_queue: asyncio.Queue[Optional[bytes]] = asyncio.Queue()
 
@@ -420,7 +635,7 @@ async def handle_ws_terminal(
     try:
         await ws_send_json(
             writer,
-            {"type": "ready", "message": f"WSL2 Bash 终端已就绪 ({LAB_DIR})"},
+            {"type": "ready", "message": f"Bash 终端已就绪 ({user_lab})"},
         )
 
         while True:
@@ -429,18 +644,18 @@ async def handle_ws_terminal(
                 break
             opcode, payload = msg
 
-            if opcode == 0x8:  # Close
+            if opcode == 0x8:
                 try:
                     writer.write(ws_encode_frame(b"", opcode=0x8))
                     await writer.drain()
                 except Exception:
                     pass
                 break
-            elif opcode == 0x9:  # Ping -> Pong
+            elif opcode == 0x9:
                 writer.write(ws_encode_frame(payload, opcode=0xA))
                 await writer.drain()
                 continue
-            elif opcode == 0xA:  # Pong
+            elif opcode == 0xA:
                 continue
             elif opcode != 0x1:
                 continue
@@ -469,7 +684,8 @@ async def handle_ws_terminal(
             elif ev_type == "prepare_lesson":
                 lesson_id = str(event.get("lesson_id", ""))
                 lesson = get_lesson_by_id(lesson_id)
-                await run_init_lab(reset_workspace=False)
+                # Option 1: restore official sample files while preserving user's workspace/
+                await run_init_lab(user_home, user_lab, reset_workspace=False)
                 if lesson:
                     setup_cmds = lesson.get("setup_commands") or []
                     title = lesson.get("title", lesson_id)
@@ -479,7 +695,6 @@ async def handle_ws_terminal(
                         "printf '\\033[1;32m✨ 本课环境已自动就绪：%s\\033[0m\\n' "
                         + shlex.quote(str(title))
                     )
-                    # Cancel any half-typed input line first with Ctrl+C, then run setup
                     try:
                         os.write(master_fd, b"\x03")
                         await asyncio.sleep(0.05)
@@ -494,9 +709,13 @@ async def handle_ws_terminal(
                     ex, resolved_ex_id = get_exercise_for_lesson(lesson, exercise_id)
                     ex_cmds = (ex.get("setup_commands") or []) if ex else []
                     if ex_cmds:
-                        if not LAB_DIR.is_dir():
-                            await run_init_lab(reset_workspace=False)
-                        ex_title = (ex.get("title") or resolved_ex_id or exercise_id) if ex else exercise_id
+                        if not user_lab.is_dir():
+                            await run_init_lab(user_home, user_lab, reset_workspace=False)
+                        ex_title = (
+                            (ex.get("title") or resolved_ex_id or exercise_id)
+                            if ex
+                            else exercise_id
+                        )
                         lines = [str(c) for c in ex_cmds]
                         lines.append(
                             "printf '\\033[1;36m🔧 本题环境已就绪：%s\\033[0m\\n' "
@@ -552,19 +771,205 @@ async def handle_client(
         method, target, headers, body = req
         parsed = urlsplit(target)
         path = unquote(parsed.path)
+        user = get_user_from_headers(headers)
 
         # WebSocket upgrade
         if path == "/ws/terminal" and headers.get("upgrade", "").lower() == "websocket":
-            await handle_ws_terminal(reader, writer, headers)
+            await handle_ws_terminal(reader, writer, headers, user)
             return
 
-        # API routes
+        # Auth API routes (always accessible)
+        if method == "GET" and path == "/api/auth/me":
+            progress = get_user_progress(user["id"]) if user else []
+            writer.write(
+                json_response(
+                    200,
+                    "OK",
+                    {
+                        "auth_required": AUTH_REQUIRED,
+                        "authenticated": bool(user),
+                        "user": user,
+                        "progress": progress,
+                    },
+                )
+            )
+            await writer.drain()
+            return
+
+        if method == "POST" and path == "/api/auth/register":
+            if not AUTH_REQUIRED:
+                writer.write(
+                    json_response(400, "Bad Request", {"error": "当前为单人模式，无需注册"})
+                )
+                await writer.drain()
+                return
+            try:
+                payload = json.loads(body.decode("utf-8")) if body else {}
+            except json.JSONDecodeError:
+                writer.write(json_response(400, "Bad Request", {"error": "请求格式无效"}))
+                await writer.drain()
+                return
+
+            username = str(payload.get("username", "")).strip()
+            password = str(payload.get("password", ""))
+            invite = str(payload.get("invite_code", "")).strip()
+
+            if not hmac.compare_digest(invite, INVITE_CODE):
+                writer.write(
+                    json_response(
+                        403, "Forbidden", {"error": "邀请码错误，请联系管理员获取正确邀请码"}
+                    )
+                )
+                await writer.drain()
+                return
+
+            if not USERNAME_RE.fullmatch(username):
+                writer.write(
+                    json_response(
+                        400,
+                        "Bad Request",
+                        {"error": "用户名需为 2-24 位字母、数字、下划线或短横线"},
+                    )
+                )
+                await writer.drain()
+                return
+
+            if len(password) < 6:
+                writer.write(
+                    json_response(400, "Bad Request", {"error": "密码长度至少 6 位"})
+                )
+                await writer.drain()
+                return
+
+            pw_hash = hash_password(password)
+            now = int(time.time())
+            try:
+                with get_db() as conn:
+                    cur = conn.execute(
+                        "INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)",
+                        (username, pw_hash, now),
+                    )
+                    uid = int(cur.lastrowid)
+                    token = secrets.token_urlsafe(32)
+                    conn.execute(
+                        "INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)",
+                        (token, uid, now),
+                    )
+            except sqlite3.IntegrityError:
+                writer.write(
+                    json_response(409, "Conflict", {"error": "该用户名已被注册，请换一个或直接登录"})
+                )
+                await writer.drain()
+                return
+
+            new_user = {"id": uid, "username": username}
+            u_home, u_lab = resolve_user_paths(new_user)
+            await run_init_lab(u_home, u_lab, reset_workspace=False)
+
+            writer.write(
+                json_response(
+                    200,
+                    "OK",
+                    {"ok": True, "user": new_user, "progress": []},
+                    extra_headers={"Set-Cookie": make_session_cookie(token)},
+                )
+            )
+            await writer.drain()
+            return
+
+        if method == "POST" and path == "/api/auth/login":
+            if not AUTH_REQUIRED:
+                writer.write(
+                    json_response(400, "Bad Request", {"error": "当前为单人模式，无需登录"})
+                )
+                await writer.drain()
+                return
+            try:
+                payload = json.loads(body.decode("utf-8")) if body else {}
+            except json.JSONDecodeError:
+                writer.write(json_response(400, "Bad Request", {"error": "请求格式无效"}))
+                await writer.drain()
+                return
+
+            username = str(payload.get("username", "")).strip()
+            password = str(payload.get("password", ""))
+
+            with get_db() as conn:
+                row = conn.execute(
+                    "SELECT id, username, password_hash FROM users WHERE username = ?",
+                    (username,),
+                ).fetchone()
+
+            if not row or not verify_password(password, str(row["password_hash"])):
+                writer.write(
+                    json_response(401, "Unauthorized", {"error": "用户名或密码错误"})
+                )
+                await writer.drain()
+                return
+
+            uid = int(row["id"])
+            token = secrets.token_urlsafe(32)
+            with get_db() as conn:
+                conn.execute(
+                    "INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)",
+                    (token, uid, int(time.time())),
+                )
+
+            logged_user = {"id": uid, "username": str(row["username"])}
+            u_home, u_lab = resolve_user_paths(logged_user)
+            if not u_lab.is_dir():
+                await run_init_lab(u_home, u_lab, reset_workspace=False)
+
+            progress = get_user_progress(uid)
+            writer.write(
+                json_response(
+                    200,
+                    "OK",
+                    {"ok": True, "user": logged_user, "progress": progress},
+                    extra_headers={"Set-Cookie": make_session_cookie(token)},
+                )
+            )
+            await writer.drain()
+            return
+
+        if method == "POST" and path == "/api/auth/logout":
+            token = extract_session_token(headers)
+            if AUTH_REQUIRED and token:
+                with get_db() as conn:
+                    conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+            writer.write(
+                json_response(
+                    200,
+                    "OK",
+                    {"ok": True},
+                    extra_headers={"Set-Cookie": clear_session_cookie()},
+                )
+            )
+            await writer.drain()
+            return
+
+        if method == "GET" and path == "/api/progress":
+            if AUTH_REQUIRED and not user:
+                writer.write(json_response(401, "Unauthorized", {"error": "请先登录"}))
+                await writer.drain()
+                return
+            passed = get_user_progress(user["id"]) if user else []
+            writer.write(json_response(200, "OK", {"passed": passed}))
+            await writer.drain()
+            return
+
+        # Public lessons API
         if method == "GET" and path == "/api/lessons":
             writer.write(json_response(200, "OK", {"lessons": load_lessons()}))
             await writer.drain()
             return
 
+        # Protected lab/verify routes
         if method == "POST" and path == "/api/init-lab":
+            if AUTH_REQUIRED and not user:
+                writer.write(json_response(401, "Unauthorized", {"error": "请先登录"}))
+                await writer.drain()
+                return
             reset_ws = False
             if body:
                 try:
@@ -572,18 +977,23 @@ async def handle_client(
                     reset_ws = bool(payload.get("reset_workspace", False))
                 except Exception:
                     pass
-            ok, msg = await run_init_lab(reset_workspace=reset_ws)
+            u_home, u_lab = resolve_user_paths(user)
+            ok, msg = await run_init_lab(u_home, u_lab, reset_workspace=reset_ws)
             writer.write(
                 json_response(
                     200 if ok else 500,
                     "OK" if ok else "Internal Server Error",
-                    {"ok": ok, "lab_dir": str(LAB_DIR), "message": msg},
+                    {"ok": ok, "lab_dir": str(u_lab), "message": msg},
                 )
             )
             await writer.drain()
             return
 
         if method == "POST" and path == "/api/verify":
+            if AUTH_REQUIRED and not user:
+                writer.write(json_response(401, "Unauthorized", {"error": "请先登录"}))
+                await writer.drain()
+                return
             try:
                 payload = json.loads(body.decode("utf-8")) if body else {}
             except json.JSONDecodeError:
@@ -616,6 +1026,8 @@ async def handle_client(
             verify_cmd = str(exercise.get("verify_cmd", "")).strip()
             hint = str(exercise.get("hint", ""))
             if not verify_cmd:
+                if user and resolved_ex_id:
+                    record_user_progress(user["id"], resolved_ex_id)
                 writer.write(
                     json_response(
                         200,
@@ -632,11 +1044,13 @@ async def handle_client(
                 await writer.drain()
                 return
 
-            if not LAB_DIR.is_dir():
-                await run_init_lab(reset_workspace=False)
+            u_home, u_lab = resolve_user_paths(user)
+            if not u_lab.is_dir():
+                await run_init_lab(u_home, u_lab, reset_workspace=False)
 
             env = os.environ.copy()
-            env["LAB_DIR"] = str(LAB_DIR)
+            env["HOME"] = str(u_home)
+            env["LAB_DIR"] = str(u_lab)
             env["LANG"] = "C.UTF-8"
             env["LC_ALL"] = "C.UTF-8"
 
@@ -644,7 +1058,7 @@ async def handle_client(
                 "bash",
                 "-lc",
                 verify_cmd,
-                cwd=str(LAB_DIR),
+                cwd=str(u_lab),
                 env=env,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,
@@ -658,6 +1072,9 @@ async def handle_client(
                 await proc.communicate()
                 passed = False
                 output = "Verification timed out after 15 seconds."
+
+            if passed and user and resolved_ex_id:
+                record_user_progress(user["id"], resolved_ex_id)
 
             writer.write(
                 json_response(
@@ -690,7 +1107,10 @@ async def handle_client(
                 ctype, _ = mimetypes.guess_type(str(file_path))
                 if not ctype:
                     ctype = "application/octet-stream"
-                if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+                if ctype.startswith("text/") or ctype in (
+                    "application/javascript",
+                    "application/json",
+                ):
                     ctype = f"{ctype}; charset=utf-8"
                 data = file_path.read_bytes()
                 if method == "HEAD":
@@ -714,17 +1134,22 @@ async def handle_client(
 
 
 async def run_server(host: str, port: int) -> None:
-    await run_init_lab(reset_workspace=False)
+    if AUTH_REQUIRED:
+        init_db()
+    else:
+        await run_init_lab(DEFAULT_HOME, DEFAULT_LAB_DIR, reset_workspace=False)
+
     server = await asyncio.start_server(handle_client, host=host, port=port)
     addrs = ", ".join(str(sock.getsockname()) for sock in (server.sockets or []))
-    print(f"==> Shell Interactive Playground listening on http://localhost:{port} (bound {addrs})", flush=True)
-    print(f"    Lab directory: {LAB_DIR}", flush=True)
+    mode = f"MULTI-USER (SQLite: {DB_PATH})" if AUTH_REQUIRED else f"SINGLE-USER (Lab: {DEFAULT_LAB_DIR})"
+    print(f"==> Shell Playground listening on http://localhost:{port} (bound {addrs})", flush=True)
+    print(f"    Mode: {mode}", flush=True)
     async with server:
         await server.serve_forever()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Interactive Shell Learning Playground Server")
+    parser = argparse.ArgumentParser(description="Shell Playground Server")
     parser.add_argument("--host", default="0.0.0.0", help="Bind host (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
     args = parser.parse_args()

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Interactive Shell Learning Playground — Lab Data Initializer (Idempotent)
+# Shell Playground — Lab Data Initializer (Idempotent)
 # ==============================================================================
 # Usage:
 #   ./scripts/init_lab_data.sh [LAB_DIR]
@@ -29,7 +29,7 @@ while (($# > 0)); do
   esac
 done
 
-LAB_DIR="${CUSTOM_DIR:-${LAB_DIR:-$HOME/shell-interactive-lab}}"
+LAB_DIR="${CUSTOM_DIR:-${LAB_DIR:-$HOME/lab}}"
 
 case "$LAB_DIR" in
   ""|"/"|"/home"|"/root"|"$HOME")

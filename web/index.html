@@ -36,10 +36,14 @@
     </div>
 
     <div class="topbar-right">
-      <button id="btn-reset-lab" class="btn btn-ghost" title="重新初始化实验文件并注入本课环境">
+      <div id="user-chip" class="user-chip hidden" title="当前登录用户（进度已云端同步）">
+        <span id="user-chip-name">👤</span>
+        <button id="btn-logout" class="btn btn-xs btn-ghost" title="退出登录">退出</button>
+      </div>
+      <button id="btn-reset-lab" class="btn btn-ghost" title="还原官方样本文件并重新注入本课环境（保留 workspace 中的文件）">
         ↻ 重置当前实验环境
       </button>
-      <div id="conn-badge" class="conn-badge conn-connecting" title="WSL2 终端连接状态">
+      <div id="conn-badge" class="conn-badge conn-connecting" title="Linux 终端连接状态">
         <span class="conn-dot"></span>
         <span id="conn-text">连接中...</span>
       </div>
@@ -84,7 +88,7 @@
         </div>
         <div class="terminal-actions">
           <button id="btn-term-clear" class="btn btn-xs" title="清屏 (clear)">清屏</button>
-          <button id="btn-term-reprepare" class="btn btn-xs" title="重新执行本课前置环境脚本">重新注入本课环境</button>
+          <button id="btn-term-reprepare" class="btn btn-xs" title="还原官方样本文件并重新注入本课环境（保留 workspace 中你的文件）">重新注入本课环境</button>
           <button id="btn-term-reconnect" class="btn btn-xs" title="重新建立 WebSocket 终端会话">重连终端</button>
         </div>
       </div>
@@ -106,6 +110,43 @@
       </div>
     </section>
   </main>
+
+  <!-- Auth Modal Overlay (shown only when INVITE_CODE multi-user auth is enabled & unauthenticated) -->
+  <div id="auth-overlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-logo">&gt;_</span>
+        <div>
+          <h2 id="auth-modal-title" class="auth-title">Shell Playground</h2>
+          <p class="auth-subtitle">登录或使用邀请码注册，开启你的专属 Linux 沙箱与进度同步</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="auth-tab-login" class="auth-tab active" type="button" role="tab" aria-selected="true">登录</button>
+        <button id="auth-tab-register" class="auth-tab" type="button" role="tab" aria-selected="false">注册</button>
+      </div>
+
+      <form id="auth-form" class="auth-form" autocomplete="on">
+        <div class="auth-field">
+          <label for="auth-username">用户名</label>
+          <input id="auth-username" name="username" type="text" required minlength="2" maxlength="24" pattern="[A-Za-z0-9_-]{2,24}" placeholder="2-24 位字母、数字、下划线或连字符" autocomplete="username" />
+        </div>
+        <div class="auth-field">
+          <label for="auth-password">密码</label>
+          <input id="auth-password" name="password" type="password" required minlength="6" placeholder="至少 6 位密码" autocomplete="current-password" />
+        </div>
+        <div id="auth-invite-wrap" class="auth-field hidden">
+          <label for="auth-invite-code">邀请码</label>
+          <input id="auth-invite-code" name="invite_code" type="text" placeholder="请输入团队管理员提供的邀请码" autocomplete="off" />
+        </div>
+
+        <div id="auth-error" class="auth-error hidden" role="alert"></div>
+
+        <button id="auth-submit-btn" type="submit" class="btn btn-primary auth-submit">登录并进入终端</button>
+      </form>
+    </div>
+  </div>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>

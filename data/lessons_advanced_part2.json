@@ -8,13 +8,13 @@
     "summary": "深入理解 set -Eeuo pipefail 的常见失效盲区，掌握 EXIT/ERR trap 资源清理与错误追踪，以及基于 mktemp+mv 的原子写入范式。",
     "estimated_minutes": 15,
     "env_badges": [
-      "目录: ~/shell-interactive-lab/workspace",
+      "目录: ~/lab/workspace",
       "Bash 5+ 严格模式",
       "原子写入与 Trap 清理"
     ],
     "setup_commands": [
-      "mkdir -p ~/shell-interactive-lab/workspace",
-      "cd ~/shell-interactive-lab/workspace"
+      "mkdir -p ~/lab/workspace",
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -39,7 +39,7 @@
       },
       {
         "label": "演示同目录 mktemp 原子替换",
-        "cmd": "t=$(mktemp ~/shell-interactive-lab/workspace/.demo.XXXXXX) && echo 'OK' > \"$t\" && mv -f \"$t\" ~/shell-interactive-lab/workspace/.demo_target && cat ~/shell-interactive-lab/workspace/.demo_target && rm -f ~/shell-interactive-lab/workspace/.demo_target",
+        "cmd": "t=$(mktemp ~/lab/workspace/.demo.XXXXXX) && echo 'OK' > \"$t\" && mv -f \"$t\" ~/lab/workspace/.demo_target && cat ~/lab/workspace/.demo_target && rm -f ~/lab/workspace/.demo_target",
         "explain": "在目标同目录下创建临时文件再 mv，保证 rename 系统调用原子生效"
       }
     ],
@@ -48,110 +48,110 @@
         "id": "a5-prod-scripting-1",
         "title": "规避 (( count++ )) 的 set -e 陷阱",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_1.sh`：开头启用 `set -euo pipefail`，将 `count=0` 循环递增 5 次（避免使用在 0 时触发 `set -e` 的 `(( count++ ))`），最终输出 `count=5` 并以退出码 0 结束。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_1.sh`：开头启用 `set -euo pipefail`，将 `count=0` 循环递增 5 次（避免使用在 0 时触发 `set -e` 的 `(( count++ ))`），最终输出 `count=5` 并以退出码 0 结束。",
         "expected": "./a5_1.sh -> count=5 (exit 0)",
         "hint": "使用 count=$(( count + 1 )) 或 (( ++count )) 代替 (( count++ ))。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\ncount=0\nfor _ in 1 2 3 4 5; do\n    count=$(( count + 1 ))\ndone\nprintf 'count=%d\\n' \"$count\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_1.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_1.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_1.sh 不存在或不可执行'; exit 1; }\ngrep -qE 'set -[a-zA-Z]*e[a-zA-Z]*u' \"$s\" || { echo 'FAIL: 未启用 set -euo pipefail'; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" == 'count=5' ]] || { echo \"FAIL: 期望 count=5，实际 '$out'\"; exit 1; }\necho 'PASS: 安全递增规避 set -e 陷阱！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\ncount=0\nfor _ in 1 2 3 4 5; do\n    count=$(( count + 1 ))\ndone\nprintf 'count=%d\\n' \"$count\"\nEOF\nchmod +x ~/lab/workspace/a5_1.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_1.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_1.sh 不存在或不可执行'; exit 1; }\ngrep -qE 'set -[a-zA-Z]*e[a-zA-Z]*u' \"$s\" || { echo 'FAIL: 未启用 set -euo pipefail'; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" == 'count=5' ]] || { echo \"FAIL: 期望 count=5，实际 '$out'\"; exit 1; }\necho 'PASS: 安全递增规避 set -e 陷阱！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-2",
         "title": "安全处理 grep 无匹配退出码",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_2.sh`（启用 `set -euo pipefail`）：接收 `<pattern>` 和 `<file>`，统计匹配行数并输出 `matches=<N>`。要求即使文件无匹配行（`grep -c` 返回 1）脚本也正常输出 `matches=0` 且退出码为 0。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_2.sh`（启用 `set -euo pipefail`）：接收 `<pattern>` 和 `<file>`，统计匹配行数并输出 `matches=<N>`。要求即使文件无匹配行（`grep -c` 返回 1）脚本也正常输出 `matches=0` 且退出码为 0。",
         "expected": "有匹配 -> matches=2 (0)；无匹配 -> matches=0 (0)",
         "hint": "可用 n=$(grep -c -- \"$pat\" \"$file\" || true)，注意不要写成 grep -c ... || echo 0 导致双行输出。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\npat=\"$1\"\nfile=\"$2\"\nn=$(grep -c -- \"$pat\" \"$file\" || true)\nprintf 'matches=%d\\n' \"$n\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_2.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_2.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_2.sh 不存在或不可执行'; exit 1; }\ntmp=$(mktemp)\ntrap 'rm -f \"$tmp\"' EXIT\nprintf 'ERROR one\\nINFO ok\\nERROR two\\n' > \"$tmp\"\nout1=$(\"$s\" ERROR \"$tmp\")\n[[ \"$out1\" == 'matches=2' ]] || { echo \"FAIL: 期望 matches=2，实际 '$out1'\"; exit 1; }\nout2=$(\"$s\" FATAL \"$tmp\")\n[[ \"$out2\" == 'matches=0' ]] || { echo \"FAIL: 无匹配时期望 matches=0，实际 '$out2'\"; exit 1; }\necho 'PASS: grep 无匹配退出码处理正确！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\npat=\"$1\"\nfile=\"$2\"\nn=$(grep -c -- \"$pat\" \"$file\" || true)\nprintf 'matches=%d\\n' \"$n\"\nEOF\nchmod +x ~/lab/workspace/a5_2.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_2.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_2.sh 不存在或不可执行'; exit 1; }\ntmp=$(mktemp)\ntrap 'rm -f \"$tmp\"' EXIT\nprintf 'ERROR one\\nINFO ok\\nERROR two\\n' > \"$tmp\"\nout1=$(\"$s\" ERROR \"$tmp\")\n[[ \"$out1\" == 'matches=2' ]] || { echo \"FAIL: 期望 matches=2，实际 '$out1'\"; exit 1; }\nout2=$(\"$s\" FATAL \"$tmp\")\n[[ \"$out2\" == 'matches=0' ]] || { echo \"FAIL: 无匹配时期望 matches=0，实际 '$out2'\"; exit 1; }\necho 'PASS: grep 无匹配退出码处理正确！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-3",
         "title": "消除 local var=$(cmd) 吞退出码盲区",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_3.sh`（启用 `set -euo pipefail`），在函数 `fetch_data()` 内必须将 `local out` 声明与 `out=$(...)` 赋值拆分两行：\n- 参数 `$1` 为 `ok` 时，命令替换输出 `DATA_OK`，函数打印 `DATA_OK` 并正常退出 0；\n- 参数 `$1` 为 `fail` 时，命令替换执行 `(exit 1)`，`set -e` 必须立刻中止脚本（非零退出），绝不能打印 `AFTER_FAIL`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_3.sh`（启用 `set -euo pipefail`），在函数 `fetch_data()` 内必须将 `local out` 声明与 `out=$(...)` 赋值拆分两行：\n- 参数 `$1` 为 `ok` 时，命令替换输出 `DATA_OK`，函数打印 `DATA_OK` 并正常退出 0；\n- 参数 `$1` 为 `fail` 时，命令替换执行 `(exit 1)`，`set -e` 必须立刻中止脚本（非零退出），绝不能打印 `AFTER_FAIL`。",
         "expected": "./a5_3.sh ok -> DATA_OK (0); ./a5_3.sh fail -> 非零退出且无 AFTER_FAIL",
         "hint": "在函数内写 local out，下一行再写 out=$(...)；若写在同一行 local out=$(...) 则不会触发 set -e。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\nfetch_data() {\n    local mode=\"$1\"\n    local out\n    if [[ \"$mode\" == \"ok\" ]]; then\n        out=$(printf 'DATA_OK')\n    else\n        out=$(exit 1)\n    fi\n    printf '%s\\n' \"$out\"\n}\nfetch_data \"${1:-ok}\"\necho \"AFTER_FAIL\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_3.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_3.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_3.sh 不存在或不可执行'; exit 1; }\nout_ok=$(\"$s\" ok)\ngrep -qx 'DATA_OK' <<< \"$out_ok\" || { echo \"FAIL: ok 模式未输出 DATA_OK，实际: $out_ok\"; exit 1; }\nrc=0; out_fail=$(\"$s\" fail 2>&1) || rc=$?\n[[ $rc -ne 0 ]] || { echo 'FAIL: fail 模式被 local 吞掉退出码，期望非 0'; exit 1; }\ngrep -q 'AFTER_FAIL' <<< \"$out_fail\" && { echo 'FAIL: fail 模式不应执行到 AFTER_FAIL'; exit 1; }\necho 'PASS: local 声明与赋值分离成功保留退出码！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\nfetch_data() {\n    local mode=\"$1\"\n    local out\n    if [[ \"$mode\" == \"ok\" ]]; then\n        out=$(printf 'DATA_OK')\n    else\n        out=$(exit 1)\n    fi\n    printf '%s\\n' \"$out\"\n}\nfetch_data \"${1:-ok}\"\necho \"AFTER_FAIL\"\nEOF\nchmod +x ~/lab/workspace/a5_3.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_3.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_3.sh 不存在或不可执行'; exit 1; }\nout_ok=$(\"$s\" ok)\ngrep -qx 'DATA_OK' <<< \"$out_ok\" || { echo \"FAIL: ok 模式未输出 DATA_OK，实际: $out_ok\"; exit 1; }\nrc=0; out_fail=$(\"$s\" fail 2>&1) || rc=$?\n[[ $rc -ne 0 ]] || { echo 'FAIL: fail 模式被 local 吞掉退出码，期望非 0'; exit 1; }\ngrep -q 'AFTER_FAIL' <<< \"$out_fail\" && { echo 'FAIL: fail 模式不应执行到 AFTER_FAIL'; exit 1; }\necho 'PASS: local 声明与赋值分离成功保留退出码！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-4",
         "title": "显式捕获函数退出码（规避 if 抑制 -e）",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_4.sh`（启用 `set -euo pipefail`）：定义函数 `validate()`，当参数为 `pass` 时返回 `0`，为 `fail` 时返回 `42`。主流程用 `rc=0; validate \"$1\" || rc=$?` 显式捕获退出码，若 `rc -eq 0` 输出 `STATUS=OK`，否则输出 `STATUS=ERR:<rc>`（脚本自身以 0 退出）。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_4.sh`（启用 `set -euo pipefail`）：定义函数 `validate()`，当参数为 `pass` 时返回 `0`，为 `fail` 时返回 `42`。主流程用 `rc=0; validate \"$1\" || rc=$?` 显式捕获退出码，若 `rc -eq 0` 输出 `STATUS=OK`，否则输出 `STATUS=ERR:<rc>`（脚本自身以 0 退出）。",
         "expected": "./a5_4.sh pass -> STATUS=OK; ./a5_4.sh fail -> STATUS=ERR:42",
         "hint": "先 rc=0，再 validate \"$1\" || rc=$?，最后根据 rc 分支输出。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\nvalidate() {\n    [[ \"${1:-}\" == \"pass\" ]] && return 0\n    return 42\n}\nrc=0\nvalidate \"${1:-}\" || rc=$?\nif (( rc == 0 )); then\n    echo \"STATUS=OK\"\nelse\n    printf 'STATUS=ERR:%d\\n' \"$rc\"\nfi\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_4.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_4.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_4.sh 不存在或不可执行'; exit 1; }\n[[ \"$(\"$s\" pass)\" == 'STATUS=OK' ]] || { echo 'FAIL: pass 模式期望 STATUS=OK'; exit 1; }\n[[ \"$(\"$s\" fail)\" == 'STATUS=ERR:42' ]] || { echo 'FAIL: fail 模式期望 STATUS=ERR:42'; exit 1; }\necho 'PASS: 显式退出码捕获模式测试通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\nvalidate() {\n    [[ \"${1:-}\" == \"pass\" ]] && return 0\n    return 42\n}\nrc=0\nvalidate \"${1:-}\" || rc=$?\nif (( rc == 0 )); then\n    echo \"STATUS=OK\"\nelse\n    printf 'STATUS=ERR:%d\\n' \"$rc\"\nfi\nEOF\nchmod +x ~/lab/workspace/a5_4.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_4.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_4.sh 不存在或不可执行'; exit 1; }\n[[ \"$(\"$s\" pass)\" == 'STATUS=OK' ]] || { echo 'FAIL: pass 模式期望 STATUS=OK'; exit 1; }\n[[ \"$(\"$s\" fail)\" == 'STATUS=ERR:42' ]] || { echo 'FAIL: fail 模式期望 STATUS=ERR:42'; exit 1; }\necho 'PASS: 显式退出码捕获模式测试通过！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-5",
         "title": "trap EXIT 自动清理临时目录",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_5.sh`（启用 `set -euo pipefail`）：用 `mktemp -d` 创建临时目录并注册 `trap 'rm -rf \"$tmp_dir\"' EXIT`，在目录内写入一个临时文件，向 stdout 输出 `TMPDIR=<路径>`，随后以 `${1:-0}` 作为退出码退出。无论退出码是 0 还是 1，退出后该临时目录必须已被彻底删除。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_5.sh`（启用 `set -euo pipefail`）：用 `mktemp -d` 创建临时目录并注册 `trap 'rm -rf \"$tmp_dir\"' EXIT`，在目录内写入一个临时文件，向 stdout 输出 `TMPDIR=<路径>`，随后以 `${1:-0}` 作为退出码退出。无论退出码是 0 还是 1，退出后该临时目录必须已被彻底删除。",
         "expected": "输出 TMPDIR=/tmp/...，退出后目录已不存在（无论 exit 0 还是 exit 1）",
         "hint": "tmp_dir=$(mktemp -d); trap 'rm -rf \"$tmp_dir\"' EXIT; printf 'TMPDIR=%s\\n' \"$tmp_dir\"; exit \"${1:-0}\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\ntmp_dir=$(mktemp -d)\ntrap 'rm -rf \"$tmp_dir\"' EXIT\necho \"work\" > \"$tmp_dir/data.txt\"\nprintf 'TMPDIR=%s\\n' \"$tmp_dir\"\nexit \"${1:-0}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_5.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_5.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_5.sh 不存在或不可执行'; exit 1; }\nout0=$(\"$s\" 0)\nd0=${out0#TMPDIR=}\n[[ -n \"$d0\" && \"$out0\" == TMPDIR=* && ! -e \"$d0\" ]] || { echo \"FAIL: exit 0 后临时目录未清理: '$out0'\"; exit 1; }\nrc=0; out1=$(\"$s\" 1) || rc=$?\nd1=${out1#TMPDIR=}\n[[ $rc -eq 1 && -n \"$d1\" && ! -e \"$d1\" ]] || { echo \"FAIL: exit 1 后临时目录未清理或退出码错误 (rc=$rc, out='$out1')\"; exit 1; }\necho 'PASS: EXIT trap 在正常与异常退出下均清理成功！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\ntmp_dir=$(mktemp -d)\ntrap 'rm -rf \"$tmp_dir\"' EXIT\necho \"work\" > \"$tmp_dir/data.txt\"\nprintf 'TMPDIR=%s\\n' \"$tmp_dir\"\nexit \"${1:-0}\"\nEOF\nchmod +x ~/lab/workspace/a5_5.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_5.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_5.sh 不存在或不可执行'; exit 1; }\nout0=$(\"$s\" 0)\nd0=${out0#TMPDIR=}\n[[ -n \"$d0\" && \"$out0\" == TMPDIR=* && ! -e \"$d0\" ]] || { echo \"FAIL: exit 0 后临时目录未清理: '$out0'\"; exit 1; }\nrc=0; out1=$(\"$s\" 1) || rc=$?\nd1=${out1#TMPDIR=}\n[[ $rc -eq 1 && -n \"$d1\" && ! -e \"$d1\" ]] || { echo \"FAIL: exit 1 后临时目录未清理或退出码错误 (rc=$rc, out='$out1')\"; exit 1; }\necho 'PASS: EXIT trap 在正常与异常退出下均清理成功！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-6",
         "title": "set -E (errtrace) 与函数内 ERR trap",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_6.sh`：启用 `set -Eeuo pipefail`（务必包含 `-E` 以便函数继承 `ERR` trap），注册 `trap` 在出错时向 stderr 输出 `ERR_LINE=${LINENO} FUNC=${FUNCNAME[0]:-main}`，然后在函数 `boom()` 内执行 `false` 触发错误。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_6.sh`：启用 `set -Eeuo pipefail`（务必包含 `-E` 以便函数继承 `ERR` trap），注册 `trap` 在出错时向 stderr 输出 `ERR_LINE=${LINENO} FUNC=${FUNCNAME[0]:-main}`，然后在函数 `boom()` 内执行 `false` 触发错误。",
         "expected": "非零退出，且 stderr 包含 ERR_LINE=<行号> FUNC=boom",
         "hint": "trap 'printf \"ERR_LINE=%d FUNC=%s\\n\" \"$LINENO\" \"${FUNCNAME[0]:-main}\" >&2' ERR",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_6.sh\n#!/usr/bin/env bash\nset -Eeuo pipefail\ntrap 'printf \"ERR_LINE=%d FUNC=%s\\n\" \"$LINENO\" \"${FUNCNAME[0]:-main}\" >&2' ERR\nboom() {\n    false\n}\nboom\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_6.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_6.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_6.sh 不存在或不可执行'; exit 1; }\nrc=0; err=$(\"$s\" 2>&1 >/dev/null) || rc=$?\n[[ $rc -ne 0 ]] || { echo 'FAIL: 期望非零退出'; exit 1; }\ngrep -qE 'ERR_LINE=[0-9]+ FUNC=boom' <<< \"$err\" || { echo \"FAIL: stderr 未捕获函数内 ERR trap，实际: '$err'\"; exit 1; }\necho 'PASS: set -E 成功让函数继承 ERR trap！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_6.sh\n#!/usr/bin/env bash\nset -Eeuo pipefail\ntrap 'printf \"ERR_LINE=%d FUNC=%s\\n\" \"$LINENO\" \"${FUNCNAME[0]:-main}\" >&2' ERR\nboom() {\n    false\n}\nboom\nEOF\nchmod +x ~/lab/workspace/a5_6.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_6.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_6.sh 不存在或不可执行'; exit 1; }\nrc=0; err=$(\"$s\" 2>&1 >/dev/null) || rc=$?\n[[ $rc -ne 0 ]] || { echo 'FAIL: 期望非零退出'; exit 1; }\ngrep -qE 'ERR_LINE=[0-9]+ FUNC=boom' <<< \"$err\" || { echo \"FAIL: stderr 未捕获函数内 ERR trap，实际: '$err'\"; exit 1; }\necho 'PASS: set -E 成功让函数继承 ERR trap！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-7",
         "title": "同目录 mktemp + mv 原子写入配置",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_7.sh`（启用 `set -euo pipefail`）：接收 `<target_file>` 和 `<content>`。在 `$(dirname \"$target\")` 同目录下用 `mktemp` 创建临时文件并注册 `EXIT` 清理 trap，将 `<content>` 写入临时文件，设为 `0644` 权限，再通过 `mv -f` 原子替换 `<target_file>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_7.sh`（启用 `set -euo pipefail`）：接收 `<target_file>` 和 `<content>`。在 `$(dirname \"$target\")` 同目录下用 `mktemp` 创建临时文件并注册 `EXIT` 清理 trap，将 `<content>` 写入临时文件，设为 `0644` 权限，再通过 `mv -f` 原子替换 `<target_file>`。",
         "expected": "原子写入成功、权限 644、同目录无残留临时文件",
         "hint": "dir=$(dirname \"$target\"); tmp=$(mktemp \"${dir}/.a5_7.XXXXXX\"); trap 'rm -f \"$tmp\"' EXIT; ...",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\ntarget=\"$1\"\ncontent=\"$2\"\ndir=$(dirname \"$target\")\ntmp=$(mktemp \"${dir}/.a5_7_tmp.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\nprintf '%s\\n' \"$content\" > \"$tmp\"\nchmod 0644 \"$tmp\"\nmv -f \"$tmp\" \"$target\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_7.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_7.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_7.sh 不存在或不可执行'; exit 1; }\ngrep -q 'mktemp' \"$s\" && grep -q 'mv' \"$s\" || { echo 'FAIL: 脚本必须使用 mktemp 与 mv'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\n\"$s\" \"$d/app.conf\" \"PORT=8080\"\n[[ \"$(cat \"$d/app.conf\")\" == 'PORT=8080' ]] || { echo 'FAIL: 写入内容不匹配'; exit 1; }\n[[ \"$(stat -c '%a' \"$d/app.conf\")\" == '644' ]] || { echo 'FAIL: 权限不是 644'; exit 1; }\ncnt=$(ls -A \"$d\" | wc -l)\n[[ \"$cnt\" -eq 1 ]] || { echo \"FAIL: 目录残留临时文件 (count=$cnt)\"; exit 1; }\necho 'PASS: 同目录 mktemp + mv 原子写入验证通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\ntarget=\"$1\"\ncontent=\"$2\"\ndir=$(dirname \"$target\")\ntmp=$(mktemp \"${dir}/.a5_7_tmp.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\nprintf '%s\\n' \"$content\" > \"$tmp\"\nchmod 0644 \"$tmp\"\nmv -f \"$tmp\" \"$target\"\nEOF\nchmod +x ~/lab/workspace/a5_7.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_7.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_7.sh 不存在或不可执行'; exit 1; }\ngrep -q 'mktemp' \"$s\" && grep -q 'mv' \"$s\" || { echo 'FAIL: 脚本必须使用 mktemp 与 mv'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\n\"$s\" \"$d/app.conf\" \"PORT=8080\"\n[[ \"$(cat \"$d/app.conf\")\" == 'PORT=8080' ]] || { echo 'FAIL: 写入内容不匹配'; exit 1; }\n[[ \"$(stat -c '%a' \"$d/app.conf\")\" == '644' ]] || { echo 'FAIL: 权限不是 644'; exit 1; }\ncnt=$(ls -A \"$d\" | wc -l)\n[[ \"$cnt\" -eq 1 ]] || { echo \"FAIL: 目录残留临时文件 (count=$cnt)\"; exit 1; }\necho 'PASS: 同目录 mktemp + mv 原子写入验证通过！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-8",
         "title": "校验失败自动回滚保护原文件",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_8.sh`（启用 `set -euo pipefail`）：接收 `<target_file>` 和 `<new_content>`。先写入同目录临时文件，并校验临时文件内容包含 `VERSION=`；若校验失败则非零退出且通过 `EXIT` trap 清理临时文件，**不得改动原 `<target_file>`**；校验通过后再原子 `mv -f` 替换。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_8.sh`（启用 `set -euo pipefail`）：接收 `<target_file>` 和 `<new_content>`。先写入同目录临时文件，并校验临时文件内容包含 `VERSION=`；若校验失败则非零退出且通过 `EXIT` trap 清理临时文件，**不得改动原 `<target_file>`**；校验通过后再原子 `mv -f` 替换。",
         "expected": "非法内容 -> 非零退出且原文件完好；合法内容 -> 原子替换成功",
         "hint": "写完 $tmp 后执行 grep -q 'VERSION=' \"$tmp\" || exit 1，校验通过后再 mv -f \"$tmp\" \"$target\"。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\ntarget=\"$1\"\ncontent=\"$2\"\ndir=$(dirname \"$target\")\ntmp=$(mktemp \"${dir}/.a5_8_tmp.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\nprintf '%s\\n' \"$content\" > \"$tmp\"\ngrep -q 'VERSION=' \"$tmp\" || { echo 'INVALID_CONFIG' >&2; exit 1; }\nmv -f \"$tmp\" \"$target\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_8.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_8.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_8.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\necho 'VERSION=1' > \"$d/cfg.txt\"\nrc=0; \"$s\" \"$d/cfg.txt\" 'BROKEN_DATA' >/dev/null 2>&1 || rc=$?\n[[ $rc -ne 0 ]] || { echo 'FAIL: 非法配置应返回非 0'; exit 1; }\n[[ \"$(cat \"$d/cfg.txt\")\" == 'VERSION=1' ]] || { echo 'FAIL: 校验失败后原文件被破坏'; exit 1; }\n[[ \"$(ls -A \"$d\" | wc -l)\" -eq 1 ]] || { echo 'FAIL: 失败后残留临时文件'; exit 1; }\n\"$s\" \"$d/cfg.txt\" 'VERSION=2'\n[[ \"$(cat \"$d/cfg.txt\")\" == 'VERSION=2' ]] || { echo 'FAIL: 合法配置未成功替换'; exit 1; }\necho 'PASS: 校验失败回滚与合法原子更新均通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\ntarget=\"$1\"\ncontent=\"$2\"\ndir=$(dirname \"$target\")\ntmp=$(mktemp \"${dir}/.a5_8_tmp.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\nprintf '%s\\n' \"$content\" > \"$tmp\"\ngrep -q 'VERSION=' \"$tmp\" || { echo 'INVALID_CONFIG' >&2; exit 1; }\nmv -f \"$tmp\" \"$target\"\nEOF\nchmod +x ~/lab/workspace/a5_8.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_8.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_8.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\necho 'VERSION=1' > \"$d/cfg.txt\"\nrc=0; \"$s\" \"$d/cfg.txt\" 'BROKEN_DATA' >/dev/null 2>&1 || rc=$?\n[[ $rc -ne 0 ]] || { echo 'FAIL: 非法配置应返回非 0'; exit 1; }\n[[ \"$(cat \"$d/cfg.txt\")\" == 'VERSION=1' ]] || { echo 'FAIL: 校验失败后原文件被破坏'; exit 1; }\n[[ \"$(ls -A \"$d\" | wc -l)\" -eq 1 ]] || { echo 'FAIL: 失败后残留临时文件'; exit 1; }\n\"$s\" \"$d/cfg.txt\" 'VERSION=2'\n[[ \"$(cat \"$d/cfg.txt\")\" == 'VERSION=2' ]] || { echo 'FAIL: 合法配置未成功替换'; exit 1; }\necho 'PASS: 校验失败回滚与合法原子更新均通过！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-9",
         "title": "管道 PIPESTATUS 精确诊断",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_9.sh`（启用 `set -euo pipefail`）：执行一条三段管道 `printf 'hello\\n' | (cat >/dev/null; exit 7) | cat`，在不让 `set -e` 提前终止的前提下捕获全部三段退出码数组 `${PIPESTATUS[@]}`，输出 `PIPE=0:7:0` 并以 0 退出。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_9.sh`（启用 `set -euo pipefail`）：执行一条三段管道 `printf 'hello\\n' | (cat >/dev/null; exit 7) | cat`，在不让 `set -e` 提前终止的前提下捕获全部三段退出码数组 `${PIPESTATUS[@]}`，输出 `PIPE=0:7:0` 并以 0 退出。",
         "expected": "./a5_9.sh -> PIPE=0:7:0 (exit 0)",
         "hint": "用 set +e 临时关闭或用 || true 配合在管道后立刻捕获？注意：加 || true 会把 PIPESTATUS 覆盖！正确做法是在该管道前后用 set +e / set -e 包裹，或用 rc=0; cmd1 | cmd2 | cmd3; ps=(\"${PIPESTATUS[@]}\")。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nset +e\nprintf 'hello\\n' | (cat >/dev/null; exit 7) | cat\nps=(\"${PIPESTATUS[@]}\")\nset -e\nprintf 'PIPE=%s:%s:%s\\n' \"${ps[0]}\" \"${ps[1]}\" \"${ps[2]}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_9.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_9.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_9.sh 不存在或不可执行'; exit 1; }\ngrep -q 'PIPESTATUS' \"$s\" || { echo 'FAIL: 脚本未使用 PIPESTATUS'; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" == 'PIPE=0:7:0' ]] || { echo \"FAIL: 期望 PIPE=0:7:0，实际 '$out'\"; exit 1; }\necho 'PASS: PIPESTATUS 三段管道状态捕获准确！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nset +e\nprintf 'hello\\n' | (cat >/dev/null; exit 7) | cat\nps=(\"${PIPESTATUS[@]}\")\nset -e\nprintf 'PIPE=%s:%s:%s\\n' \"${ps[0]}\" \"${ps[1]}\" \"${ps[2]}\"\nEOF\nchmod +x ~/lab/workspace/a5_9.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_9.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_9.sh 不存在或不可执行'; exit 1; }\ngrep -q 'PIPESTATUS' \"$s\" || { echo 'FAIL: 脚本未使用 PIPESTATUS'; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" == 'PIPE=0:7:0' ]] || { echo \"FAIL: 期望 PIPE=0:7:0，实际 '$out'\"; exit 1; }\necho 'PASS: PIPESTATUS 三段管道状态捕获准确！'",
         "setup_commands": []
       },
       {
         "id": "a5-prod-scripting-10",
         "title": "综合实战：生产级幂等发布脚本模板",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a5_10.sh`（启用 `set -Eeuo pipefail`）：接收 `<target_dir>` 和 `<release_ver>`。\n1. 若 `<target_dir>/current.txt` 已存在且内容等于 `<release_ver>`，直接输出 `UNCHANGED:<release_ver>` 并退出 0；\n2. 否则在 `<target_dir>` 下通过同目录 `mktemp` + `EXIT` trap 清理 + `mv -f` 原子写入 `<release_ver>` 到 `<target_dir>/current.txt`，并输出 `UPDATED:<release_ver>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a5_10.sh`（启用 `set -Eeuo pipefail`）：接收 `<target_dir>` 和 `<release_ver>`。\n1. 若 `<target_dir>/current.txt` 已存在且内容等于 `<release_ver>`，直接输出 `UNCHANGED:<release_ver>` 并退出 0；\n2. 否则在 `<target_dir>` 下通过同目录 `mktemp` + `EXIT` trap 清理 + `mv -f` 原子写入 `<release_ver>` 到 `<target_dir>/current.txt`，并输出 `UPDATED:<release_ver>`。",
         "expected": "首次 v1.0 -> UPDATED:v1.0；重复 v1.0 -> UNCHANGED:v1.0；升级 v2.0 -> UPDATED:v2.0",
         "hint": "先 mkdir -p \"$target_dir\"，读取 current.txt（若存在）与 $ver 对比，不一致时用同目录 mktemp + mv 原子更新。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a5_10.sh\n#!/usr/bin/env bash\nset -Eeuo pipefail\ntarget_dir=\"$1\"\nver=\"$2\"\nmkdir -p \"$target_dir\"\ncur_file=\"${target_dir}/current.txt\"\nif [[ -f \"$cur_file\" ]] && [[ \"$(cat \"$cur_file\")\" == \"$ver\" ]]; then\n    printf 'UNCHANGED:%s\\n' \"$ver\"\n    exit 0\nfi\ntmp=$(mktemp \"${target_dir}/.rel.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\nprintf '%s\\n' \"$ver\" > \"$tmp\"\nmv -f \"$tmp\" \"$cur_file\"\nprintf 'UPDATED:%s\\n' \"$ver\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a5_10.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a5_10.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_10.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\n[[ \"$(\"$s\" \"$d\" v1.0)\" == 'UPDATED:v1.0' ]] || { echo 'FAIL: 首次发布期望 UPDATED:v1.0'; exit 1; }\n[[ \"$(\"$s\" \"$d\" v1.0)\" == 'UNCHANGED:v1.0' ]] || { echo 'FAIL: 重复发布期望 UNCHANGED:v1.0'; exit 1; }\n[[ \"$(\"$s\" \"$d\" v2.0)\" == 'UPDATED:v2.0' ]] || { echo 'FAIL: 升级发布期望 UPDATED:v2.0'; exit 1; }\n[[ \"$(cat \"$d/current.txt\")\" == 'v2.0' ]] || { echo 'FAIL: current.txt 应为 v2.0'; exit 1; }\n[[ \"$(ls -A \"$d\" | wc -l)\" -eq 1 ]] || { echo 'FAIL: 发布目录残留临时文件'; exit 1; }\necho 'PASS: 幂等发布与原子更新模板验证通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a5_10.sh\n#!/usr/bin/env bash\nset -Eeuo pipefail\ntarget_dir=\"$1\"\nver=\"$2\"\nmkdir -p \"$target_dir\"\ncur_file=\"${target_dir}/current.txt\"\nif [[ -f \"$cur_file\" ]] && [[ \"$(cat \"$cur_file\")\" == \"$ver\" ]]; then\n    printf 'UNCHANGED:%s\\n' \"$ver\"\n    exit 0\nfi\ntmp=$(mktemp \"${target_dir}/.rel.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\nprintf '%s\\n' \"$ver\" > \"$tmp\"\nmv -f \"$tmp\" \"$cur_file\"\nprintf 'UPDATED:%s\\n' \"$ver\"\nEOF\nchmod +x ~/lab/workspace/a5_10.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a5_10.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a5_10.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\n[[ \"$(\"$s\" \"$d\" v1.0)\" == 'UPDATED:v1.0' ]] || { echo 'FAIL: 首次发布期望 UPDATED:v1.0'; exit 1; }\n[[ \"$(\"$s\" \"$d\" v1.0)\" == 'UNCHANGED:v1.0' ]] || { echo 'FAIL: 重复发布期望 UNCHANGED:v1.0'; exit 1; }\n[[ \"$(\"$s\" \"$d\" v2.0)\" == 'UPDATED:v2.0' ]] || { echo 'FAIL: 升级发布期望 UPDATED:v2.0'; exit 1; }\n[[ \"$(cat \"$d/current.txt\")\" == 'v2.0' ]] || { echo 'FAIL: current.txt 应为 v2.0'; exit 1; }\n[[ \"$(ls -A \"$d\" | wc -l)\" -eq 1 ]] || { echo 'FAIL: 发布目录残留临时文件'; exit 1; }\necho 'PASS: 幂等发布与原子更新模板验证通过！'",
         "setup_commands": []
       }
     ]
@@ -165,13 +165,13 @@
     "summary": "掌握基于 flock 的非阻塞防重入、超时等待、共享/排他锁及真实多进程并发累加与并发度限流实战。",
     "estimated_minutes": 15,
     "env_badges": [
-      "目录: ~/shell-interactive-lab/workspace",
+      "目录: ~/lab/workspace",
       "util-linux flock",
       "多进程并发验证"
     ],
     "setup_commands": [
-      "mkdir -p ~/shell-interactive-lab/workspace",
-      "cd ~/shell-interactive-lab/workspace"
+      "mkdir -p ~/lab/workspace",
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -186,12 +186,12 @@
     "try_commands": [
       {
         "label": "命令行模式快速体验 flock",
-        "cmd": "flock ~/shell-interactive-lab/workspace/.demo.lock -c 'echo \"已持有排他锁\"' && rm -f ~/shell-interactive-lab/workspace/.demo.lock",
+        "cmd": "flock ~/lab/workspace/.demo.lock -c 'echo \"已持有排他锁\"' && rm -f ~/lab/workspace/.demo.lock",
         "explain": "flock -c 会在命令执行期间自动加锁并在退出后释放"
       },
       {
         "label": "体验非阻塞抢锁失败",
-        "cmd": "f=~/shell-interactive-lab/workspace/.demo2.lock; (exec 9>\"$f\"; flock 9; sleep 0.5) & sleep 0.1; flock -n \"$f\" -c 'echo GOT' || echo '锁被占用，快速退出'; wait; rm -f \"$f\"",
+        "cmd": "f=~/lab/workspace/.demo2.lock; (exec 9>\"$f\"; flock 9; sleep 0.5) & sleep 0.1; flock -n \"$f\" -c 'echo GOT' || echo '锁被占用，快速退出'; wait; rm -f \"$f\"",
         "explain": "后台子进程持锁 0.5 秒期间，前台 flock -n 立即失败返回"
       }
     ],
@@ -200,110 +200,110 @@
         "id": "a6-flock-concurrency-1",
         "title": "命令行形式 flock 保护临界区",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_1.sh`：使用 `flock` 对 `~/shell-interactive-lab/workspace/a6_1.lock` 加锁执行临界区命令，输出 `LOCKED_OK`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_1.sh`：使用 `flock` 对 `~/lab/workspace/a6_1.lock` 加锁执行临界区命令，输出 `LOCKED_OK`。",
         "expected": "./a6_1.sh -> LOCKED_OK 且生成 a6_1.lock",
-        "hint": "flock \"$HOME/shell-interactive-lab/workspace/a6_1.lock\" -c 'echo LOCKED_OK'",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\nflock \"$HOME/shell-interactive-lab/workspace/a6_1.lock\" -c 'echo LOCKED_OK'\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_1.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_1.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_1.sh 不存在或不可执行'; exit 1; }\ngrep -q 'flock' \"$s\" || { echo 'FAIL: 脚本未使用 flock'; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" == 'LOCKED_OK' ]] || { echo \"FAIL: 期望 LOCKED_OK，实际 '$out'\"; exit 1; }\n[[ -f \"$HOME/shell-interactive-lab/workspace/a6_1.lock\" ]] || { echo 'FAIL: 未创建 a6_1.lock'; exit 1; }\necho 'PASS: flock 临界区保护验证通过！'",
+        "hint": "flock \"$HOME/lab/workspace/a6_1.lock\" -c 'echo LOCKED_OK'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\nflock \"$HOME/lab/workspace/a6_1.lock\" -c 'echo LOCKED_OK'\nEOF\nchmod +x ~/lab/workspace/a6_1.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_1.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_1.sh 不存在或不可执行'; exit 1; }\ngrep -q 'flock' \"$s\" || { echo 'FAIL: 脚本未使用 flock'; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" == 'LOCKED_OK' ]] || { echo \"FAIL: 期望 LOCKED_OK，实际 '$out'\"; exit 1; }\n[[ -f \"$HOME/lab/workspace/a6_1.lock\" ]] || { echo 'FAIL: 未创建 a6_1.lock'; exit 1; }\necho 'PASS: flock 临界区保护验证通过！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-2",
         "title": "FD 9 非阻塞锁防重入 (flock -n)",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_2.sh`：接收 `<lockfile>` 和可选 `<sleep_sec>`（默认 `0`）。用 `exec 9>\"$1\"` 和 `flock -n 9` 尝试获取非阻塞排他锁：抢锁失败则输出 `BUSY` 并 exit 1；成功则输出 `ACQUIRED` 并 `sleep \"$sleep_sec\"`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_2.sh`：接收 `<lockfile>` 和可选 `<sleep_sec>`（默认 `0`）。用 `exec 9>\"$1\"` 和 `flock -n 9` 尝试获取非阻塞排他锁：抢锁失败则输出 `BUSY` 并 exit 1；成功则输出 `ACQUIRED` 并 `sleep \"$sleep_sec\"`。",
         "expected": "首个进程持锁期间，并发第二个进程立即输出 BUSY (exit 1)",
         "hint": "exec 9>\"$lock\"; flock -n 9 || { echo BUSY; exit 1; }; echo ACQUIRED; sleep \"${2:-0}\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\nlock=\"$1\"\nhold=\"${2:-0}\"\nexec 9>\"$lock\"\nflock -n 9 || { echo \"BUSY\"; exit 1; }\necho \"ACQUIRED\"\nsleep \"$hold\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_2.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_2.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_2.sh 不存在或不可执行'; exit 1; }\nlf=\"$HOME/shell-interactive-lab/workspace/a6_2.lock\"\nout1_file=$(mktemp)\ntrap 'rm -f \"$out1_file\" \"$lf\"' EXIT\n\"$s\" \"$lf\" 0.5 > \"$out1_file\" &\np1=$!\nsleep 0.12\nrc2=0; out2=$(\"$s\" \"$lf\" 0) || rc2=$?\nwait \"$p1\"\n[[ \"$(cat \"$out1_file\")\" == 'ACQUIRED' ]] || { echo 'FAIL: 首个进程应输出 ACQUIRED'; exit 1; }\n[[ $rc2 -eq 1 && \"$out2\" == 'BUSY' ]] || { echo \"FAIL: 第二个进程应输出 BUSY (exit 1)，实际 '$out2' (rc=$rc2)\"; exit 1; }\necho 'PASS: 非阻塞防重入验证通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\nlock=\"$1\"\nhold=\"${2:-0}\"\nexec 9>\"$lock\"\nflock -n 9 || { echo \"BUSY\"; exit 1; }\necho \"ACQUIRED\"\nsleep \"$hold\"\nEOF\nchmod +x ~/lab/workspace/a6_2.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_2.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_2.sh 不存在或不可执行'; exit 1; }\nlf=\"$HOME/lab/workspace/a6_2.lock\"\nout1_file=$(mktemp)\ntrap 'rm -f \"$out1_file\" \"$lf\"' EXIT\n\"$s\" \"$lf\" 0.5 > \"$out1_file\" &\np1=$!\nsleep 0.12\nrc2=0; out2=$(\"$s\" \"$lf\" 0) || rc2=$?\nwait \"$p1\"\n[[ \"$(cat \"$out1_file\")\" == 'ACQUIRED' ]] || { echo 'FAIL: 首个进程应输出 ACQUIRED'; exit 1; }\n[[ $rc2 -eq 1 && \"$out2\" == 'BUSY' ]] || { echo \"FAIL: 第二个进程应输出 BUSY (exit 1)，实际 '$out2' (rc=$rc2)\"; exit 1; }\necho 'PASS: 非阻塞防重入验证通过！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-3",
         "title": "超时等待锁 flock -w 优雅降级",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_3.sh`：接收 `<lockfile>` 和 `<timeout_sec>`。通过 `exec 9>\"$1\"` 与 `flock -w \"$2\" 9` 等待加锁：成功输出 `GOT_LOCK`（exit 0）；超时输出 `TIMEOUT`（exit 2）。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_3.sh`：接收 `<lockfile>` 和 `<timeout_sec>`。通过 `exec 9>\"$1\"` 与 `flock -w \"$2\" 9` 等待加锁：成功输出 `GOT_LOCK`（exit 0）；超时输出 `TIMEOUT`（exit 2）。",
         "expected": "持锁期间短超时 -> TIMEOUT (exit 2)；锁释放后 -> GOT_LOCK (exit 0)",
         "hint": "if flock -w \"$timeout\" 9; then echo GOT_LOCK; else echo TIMEOUT; exit 2; fi",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\nlock=\"$1\"\ntimeout=\"$2\"\nexec 9>\"$lock\"\nif flock -w \"$timeout\" 9; then\n    echo \"GOT_LOCK\"\nelse\n    echo \"TIMEOUT\"\n    exit 2\nfi\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_3.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_3.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_3.sh 不存在或不可执行'; exit 1; }\nlf=\"$HOME/shell-interactive-lab/workspace/a6_3.lock\"\ntrap 'rm -f \"$lf\"' EXIT\n(exec 9>\"$lf\"; flock 9; sleep 0.5) &\nholder=$!\nsleep 0.1\nrc=0; out=$(\"$s\" \"$lf\" 0.1) || rc=$?\n[[ $rc -eq 2 && \"$out\" == 'TIMEOUT' ]] || { wait \"$holder\"; echo \"FAIL: 超时期望 TIMEOUT (exit 2)，实际 '$out' ($rc)\"; exit 1; }\nwait \"$holder\"\nout2=$(\"$s\" \"$lf\" 1)\n[[ \"$out2\" == 'GOT_LOCK' ]] || { echo \"FAIL: 释放后期望 GOT_LOCK，实际 '$out2'\"; exit 1; }\necho 'PASS: flock -w 超时降级与等待抢锁均通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\nlock=\"$1\"\ntimeout=\"$2\"\nexec 9>\"$lock\"\nif flock -w \"$timeout\" 9; then\n    echo \"GOT_LOCK\"\nelse\n    echo \"TIMEOUT\"\n    exit 2\nfi\nEOF\nchmod +x ~/lab/workspace/a6_3.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_3.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_3.sh 不存在或不可执行'; exit 1; }\nlf=\"$HOME/lab/workspace/a6_3.lock\"\ntrap 'rm -f \"$lf\"' EXIT\n(exec 9>\"$lf\"; flock 9; sleep 0.5) &\nholder=$!\nsleep 0.1\nrc=0; out=$(\"$s\" \"$lf\" 0.1) || rc=$?\n[[ $rc -eq 2 && \"$out\" == 'TIMEOUT' ]] || { wait \"$holder\"; echo \"FAIL: 超时期望 TIMEOUT (exit 2)，实际 '$out' ($rc)\"; exit 1; }\nwait \"$holder\"\nout2=$(\"$s\" \"$lf\" 1)\n[[ \"$out2\" == 'GOT_LOCK' ]] || { echo \"FAIL: 释放后期望 GOT_LOCK，实际 '$out2'\"; exit 1; }\necho 'PASS: flock -w 超时降级与等待抢锁均通过！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-4",
         "title": "真实多进程并发累加（零竞态丢失）",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_4.sh`：接收 `<counter_file>` 和 `<lock_file>`。在 `flock 9` 排他锁保护下，读取 `<counter_file>` 中的整数（文件不存在或为空时视为 `0`），加 1 后写回 `<counter_file>`。校验器将同时启动 10 个并发进程验证结果严格等于 `10`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_4.sh`：接收 `<counter_file>` 和 `<lock_file>`。在 `flock 9` 排他锁保护下，读取 `<counter_file>` 中的整数（文件不存在或为空时视为 `0`），加 1 后写回 `<counter_file>`。校验器将同时启动 10 个并发进程验证结果严格等于 `10`。",
         "expected": "10 个进程并发执行后 counter_file 严格为 10",
         "hint": "exec 9>\"$lock\"; flock 9; val=$(cat \"$cnt\" 2>/dev/null || echo 0); echo $(( val + 1 )) > \"$cnt\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\ncnt=\"$1\"\nlock=\"$2\"\nexec 9>\"$lock\"\nflock 9\nval=0\nif [[ -s \"$cnt\" ]]; then\n    val=$(cat \"$cnt\")\nfi\nprintf '%d\\n' \"$(( val + 1 ))\" > \"$cnt\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_4.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_4.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_4.sh 不存在或不可执行'; exit 1; }\ncf=\"$HOME/shell-interactive-lab/workspace/a6_4_cnt.txt\"\nlf=\"$HOME/shell-interactive-lab/workspace/a6_4.lock\"\ntrap 'rm -f \"$cf\" \"$lf\"' EXIT\necho 0 > \"$cf\"\nfor _ in $(seq 1 10); do \"$s\" \"$cf\" \"$lf\" & done\nwait\ngot=$(tr -d '[:space:]' < \"$cf\")\n[[ \"$got\" == '10' ]] || { echo \"FAIL: 10 进程并发累加期望 10，实际 '$got'\"; exit 1; }\necho 'PASS: 10 进程并发累加严格等于 10（无竞态丢失）！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\ncnt=\"$1\"\nlock=\"$2\"\nexec 9>\"$lock\"\nflock 9\nval=0\nif [[ -s \"$cnt\" ]]; then\n    val=$(cat \"$cnt\")\nfi\nprintf '%d\\n' \"$(( val + 1 ))\" > \"$cnt\"\nEOF\nchmod +x ~/lab/workspace/a6_4.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_4.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_4.sh 不存在或不可执行'; exit 1; }\ncf=\"$HOME/lab/workspace/a6_4_cnt.txt\"\nlf=\"$HOME/lab/workspace/a6_4.lock\"\ntrap 'rm -f \"$cf\" \"$lf\"' EXIT\necho 0 > \"$cf\"\nfor _ in $(seq 1 10); do \"$s\" \"$cf\" \"$lf\" & done\nwait\ngot=$(tr -d '[:space:]' < \"$cf\")\n[[ \"$got\" == '10' ]] || { echo \"FAIL: 10 进程并发累加期望 10，实际 '$got'\"; exit 1; }\necho 'PASS: 10 进程并发累加严格等于 10（无竞态丢失）！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-5",
         "title": "多进程并发追加日志防交错",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_5.sh`：接收 `<log_file>`、`<lock_file>` 和 `<worker_id>`。在 `flock 9` 保护下，向 `<log_file>` 追加 `BEGIN:<worker_id>`，短暂 `sleep 0.02`，再追加 `END:<worker_id>`，确保并发写入时成对日志绝不交错。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_5.sh`：接收 `<log_file>`、`<lock_file>` 和 `<worker_id>`。在 `flock 9` 保护下，向 `<log_file>` 追加 `BEGIN:<worker_id>`，短暂 `sleep 0.02`，再追加 `END:<worker_id>`，确保并发写入时成对日志绝不交错。",
         "expected": "5 进程并发写入 10 行，每对 BEGIN:<id> 与 END:<id> 严格相邻",
         "hint": "在 flock 9 之后连续执行两次 printf ... >> \"$log\"，中间 sleep 0.02。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\nlog=\"$1\"\nlock=\"$2\"\nwid=\"$3\"\nexec 9>\"$lock\"\nflock 9\nprintf 'BEGIN:%s\\n' \"$wid\" >> \"$log\"\nsleep 0.02\nprintf 'END:%s\\n' \"$wid\" >> \"$log\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_5.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_5.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_5.sh 不存在或不可执行'; exit 1; }\nlog=\"$HOME/shell-interactive-lab/workspace/a6_5.log\"\nlf=\"$HOME/shell-interactive-lab/workspace/a6_5.lock\"\ntrap 'rm -f \"$log\" \"$lf\"' EXIT\n: > \"$log\"\nfor i in 1 2 3 4 5; do \"$s\" \"$log\" \"$lf\" \"w$i\" & done\nwait\nlines=$(wc -l < \"$log\")\n[[ \"$lines\" -eq 10 ]] || { echo \"FAIL: 期望 10 行，实际 $lines\"; exit 1; }\nawk 'NR%2==1{sub(/^BEGIN:/,\"\"); id=$0; next} {if($0 != \"END:\" id) exit 1}' \"$log\" || { echo 'FAIL: 检测到并发日志交错！'; exit 1; }\necho 'PASS: 5 进程并发日志零交错！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\nlog=\"$1\"\nlock=\"$2\"\nwid=\"$3\"\nexec 9>\"$lock\"\nflock 9\nprintf 'BEGIN:%s\\n' \"$wid\" >> \"$log\"\nsleep 0.02\nprintf 'END:%s\\n' \"$wid\" >> \"$log\"\nEOF\nchmod +x ~/lab/workspace/a6_5.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_5.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_5.sh 不存在或不可执行'; exit 1; }\nlog=\"$HOME/lab/workspace/a6_5.log\"\nlf=\"$HOME/lab/workspace/a6_5.lock\"\ntrap 'rm -f \"$log\" \"$lf\"' EXIT\n: > \"$log\"\nfor i in 1 2 3 4 5; do \"$s\" \"$log\" \"$lf\" \"w$i\" & done\nwait\nlines=$(wc -l < \"$log\")\n[[ \"$lines\" -eq 10 ]] || { echo \"FAIL: 期望 10 行，实际 $lines\"; exit 1; }\nawk 'NR%2==1{sub(/^BEGIN:/,\"\"); id=$0; next} {if($0 != \"END:\" id) exit 1}' \"$log\" || { echo 'FAIL: 检测到并发日志交错！'; exit 1; }\necho 'PASS: 5 进程并发日志零交错！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-6",
         "title": "防止后台子进程继承泄露锁 FD",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_6.sh`：接收 `<lock_file>`。获取 `flock -n 9` 后，启动后台子进程 `sleep 0.6`（必须通过 `9>&-` 关闭锁描述符防止泄露），打印 `SPAWNED` 并立刻退出。主脚本退出后，即使后台 `sleep` 仍在运行，其他进程也必须能立刻抢到该锁。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_6.sh`：接收 `<lock_file>`。获取 `flock -n 9` 后，启动后台子进程 `sleep 0.6`（必须通过 `9>&-` 关闭锁描述符防止泄露），打印 `SPAWNED` 并立刻退出。主脚本退出后，即使后台 `sleep` 仍在运行，其他进程也必须能立刻抢到该锁。",
         "expected": "脚本退出后，后台 sleep 存活期间 flock -n 立即成功",
         "hint": "sleep 0.6 9>&- >/dev/null 2>&1 &",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_6.sh\n#!/usr/bin/env bash\nset -euo pipefail\nlock=\"$1\"\nexec 9>\"$lock\"\nflock -n 9 || exit 1\nsleep 0.6 9>&- >/dev/null 2>&1 &\necho \"SPAWNED\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_6.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_6.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_6.sh 不存在或不可执行'; exit 1; }\nlf=\"$HOME/shell-interactive-lab/workspace/a6_6.lock\"\ntrap 'rm -f \"$lf\"' EXIT\nout=$(\"$s\" \"$lf\")\n[[ \"$out\" == 'SPAWNED' ]] || { echo \"FAIL: 期望 SPAWNED，实际 '$out'\"; exit 1; }\nflock -n \"$lf\" -c true || { echo 'FAIL: 后台子进程泄露并占住了锁 FD！'; exit 1; }\necho 'PASS: 后台子进程未泄露锁 FD，主脚本退出即解锁！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_6.sh\n#!/usr/bin/env bash\nset -euo pipefail\nlock=\"$1\"\nexec 9>\"$lock\"\nflock -n 9 || exit 1\nsleep 0.6 9>&- >/dev/null 2>&1 &\necho \"SPAWNED\"\nEOF\nchmod +x ~/lab/workspace/a6_6.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_6.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_6.sh 不存在或不可执行'; exit 1; }\nlf=\"$HOME/lab/workspace/a6_6.lock\"\ntrap 'rm -f \"$lf\"' EXIT\nout=$(\"$s\" \"$lf\")\n[[ \"$out\" == 'SPAWNED' ]] || { echo \"FAIL: 期望 SPAWNED，实际 '$out'\"; exit 1; }\nflock -n \"$lf\" -c true || { echo 'FAIL: 后台子进程泄露并占住了锁 FD！'; exit 1; }\necho 'PASS: 后台子进程未泄露锁 FD，主脚本退出即解锁！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-7",
         "title": "共享读锁 (-s) 与排他写锁 (-x) 分离",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_7.sh`：接收 `<mode>`（`read` 或 `write`）、`<lock_file>` 和 `<hold_sec>`。\n- `read` 模式使用 `flock -s -n 9` 获取共享锁，成功输出 `READ_OK` 并 `sleep \"$hold_sec\"`；\n- `write` 模式使用 `flock -x -n 9` 获取排他锁，成功输出 `WRITE_OK` 并 `sleep \"$hold_sec\"`；\n- 抢锁失败统一输出 `BLOCKED` 并 exit 1。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_7.sh`：接收 `<mode>`（`read` 或 `write`）、`<lock_file>` 和 `<hold_sec>`。\n- `read` 模式使用 `flock -s -n 9` 获取共享锁，成功输出 `READ_OK` 并 `sleep \"$hold_sec\"`；\n- `write` 模式使用 `flock -x -n 9` 获取排他锁，成功输出 `WRITE_OK` 并 `sleep \"$hold_sec\"`；\n- 抢锁失败统一输出 `BLOCKED` 并 exit 1。",
         "expected": "多读并发均输出 READ_OK；读锁持有期间写锁返回 BLOCKED (1)",
         "hint": "用 case \"$mode\" in read) flag=-s; msg=READ_OK ;; write) flag=-x; msg=WRITE_OK ;; esac",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\nmode=\"$1\"\nlock=\"$2\"\nhold=\"${3:-0}\"\nexec 9>\"$lock\"\ncase \"$mode\" in\n    read)  flag=-s; msg=READ_OK ;;\n    write) flag=-x; msg=WRITE_OK ;;\n    *) echo 'INVALID_MODE' >&2; exit 2 ;;\nesac\nflock \"$flag\" -n 9 || { echo \"BLOCKED\"; exit 1; }\necho \"$msg\"\nsleep \"$hold\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_7.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_7.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_7.sh 不存在或不可执行'; exit 1; }\nlf=\"$HOME/shell-interactive-lab/workspace/a6_7.lock\"\ntrap 'rm -f \"$lf\"' EXIT\n\"$s\" read \"$lf\" 0.5 >/dev/null &\nr1=$!\nsleep 0.1\nr2_out=$(\"$s\" read \"$lf\" 0)\n[[ \"$r2_out\" == 'READ_OK' ]] || { wait \"$r1\"; echo \"FAIL: 共享读锁应允许并发读，实际 '$r2_out'\"; exit 1; }\nw_rc=0; w_out=$(\"$s\" write \"$lf\" 0) || w_rc=$?\n[[ $w_rc -eq 1 && \"$w_out\" == 'BLOCKED' ]] || { wait \"$r1\"; echo \"FAIL: 读锁期间写锁应被阻塞，实际 '$w_out' ($w_rc)\"; exit 1; }\nwait \"$r1\"\nw2_out=$(\"$s\" write \"$lf\" 0)\n[[ \"$w2_out\" == 'WRITE_OK' ]] || { echo \"FAIL: 读锁释放后写锁应成功，实际 '$w2_out'\"; exit 1; }\necho 'PASS: 共享读锁与排他写锁互斥行为验证通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\nmode=\"$1\"\nlock=\"$2\"\nhold=\"${3:-0}\"\nexec 9>\"$lock\"\ncase \"$mode\" in\n    read)  flag=-s; msg=READ_OK ;;\n    write) flag=-x; msg=WRITE_OK ;;\n    *) echo 'INVALID_MODE' >&2; exit 2 ;;\nesac\nflock \"$flag\" -n 9 || { echo \"BLOCKED\"; exit 1; }\necho \"$msg\"\nsleep \"$hold\"\nEOF\nchmod +x ~/lab/workspace/a6_7.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_7.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_7.sh 不存在或不可执行'; exit 1; }\nlf=\"$HOME/lab/workspace/a6_7.lock\"\ntrap 'rm -f \"$lf\"' EXIT\n\"$s\" read \"$lf\" 0.5 >/dev/null &\nr1=$!\nsleep 0.1\nr2_out=$(\"$s\" read \"$lf\" 0)\n[[ \"$r2_out\" == 'READ_OK' ]] || { wait \"$r1\"; echo \"FAIL: 共享读锁应允许并发读，实际 '$r2_out'\"; exit 1; }\nw_rc=0; w_out=$(\"$s\" write \"$lf\" 0) || w_rc=$?\n[[ $w_rc -eq 1 && \"$w_out\" == 'BLOCKED' ]] || { wait \"$r1\"; echo \"FAIL: 读锁期间写锁应被阻塞，实际 '$w_out' ($w_rc)\"; exit 1; }\nwait \"$r1\"\nw2_out=$(\"$s\" write \"$lf\" 0)\n[[ \"$w2_out\" == 'WRITE_OK' ]] || { echo \"FAIL: 读锁释放后写锁应成功，实际 '$w2_out'\"; exit 1; }\necho 'PASS: 共享读锁与排他写锁互斥行为验证通过！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-8",
         "title": "Cron 防重入自锁惯用法（脚本锁自身）",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_8.sh`：接收 `<marker_file>` 和 `<hold_sec>`（默认 `0`）。用 `exec 9<\"$0\"` 对脚本自身文件加非阻塞锁 `flock -n 9`：若已有实例在运行则输出 `ALREADY_RUNNING` 并**优雅返回 exit 0**（避免 Cron 误报故障邮件）；否则向 `<marker_file>` 追加一行 `RUN` 并 `sleep \"$hold_sec\"`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_8.sh`：接收 `<marker_file>` 和 `<hold_sec>`（默认 `0`）。用 `exec 9<\"$0\"` 对脚本自身文件加非阻塞锁 `flock -n 9`：若已有实例在运行则输出 `ALREADY_RUNNING` 并**优雅返回 exit 0**（避免 Cron 误报故障邮件）；否则向 `<marker_file>` 追加一行 `RUN` 并 `sleep \"$hold_sec\"`。",
         "expected": "并发重入输出 ALREADY_RUNNING (exit 0)，marker_file 仅记录 1 次 RUN",
         "hint": "exec 9<\"$0\"; flock -n 9 || { echo ALREADY_RUNNING; exit 0; }",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\nmarker=\"$1\"\nhold=\"${2:-0}\"\nexec 9<\"$0\"\nflock -n 9 || { echo \"ALREADY_RUNNING\"; exit 0; }\necho \"RUN\" >> \"$marker\"\nsleep \"$hold\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_8.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_8.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_8.sh 不存在或不可执行'; exit 1; }\nmf=\"$HOME/shell-interactive-lab/workspace/a6_8.mark\"\ntrap 'rm -f \"$mf\"' EXIT\n: > \"$mf\"\n\"$s\" \"$mf\" 0.5 &\np1=$!\nsleep 0.12\nout2=$(\"$s\" \"$mf\" 0)\nwait \"$p1\"\n[[ \"$out2\" == 'ALREADY_RUNNING' ]] || { echo \"FAIL: 重入时期望 ALREADY_RUNNING，实际 '$out2'\"; exit 1; }\n[[ \"$(wc -l < \"$mf\")\" -eq 1 ]] || { echo 'FAIL: marker_file 应仅包含 1 行 RUN'; exit 1; }\necho 'PASS: Cron 自锁防重入惯用法通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\nmarker=\"$1\"\nhold=\"${2:-0}\"\nexec 9<\"$0\"\nflock -n 9 || { echo \"ALREADY_RUNNING\"; exit 0; }\necho \"RUN\" >> \"$marker\"\nsleep \"$hold\"\nEOF\nchmod +x ~/lab/workspace/a6_8.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_8.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_8.sh 不存在或不可执行'; exit 1; }\nmf=\"$HOME/lab/workspace/a6_8.mark\"\ntrap 'rm -f \"$mf\"' EXIT\n: > \"$mf\"\n\"$s\" \"$mf\" 0.5 &\np1=$!\nsleep 0.12\nout2=$(\"$s\" \"$mf\" 0)\nwait \"$p1\"\n[[ \"$out2\" == 'ALREADY_RUNNING' ]] || { echo \"FAIL: 重入时期望 ALREADY_RUNNING，实际 '$out2'\"; exit 1; }\n[[ \"$(wc -l < \"$mf\")\" -eq 1 ]] || { echo 'FAIL: marker_file 应仅包含 1 行 RUN'; exit 1; }\necho 'PASS: Cron 自锁防重入惯用法通过！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-9",
         "title": "基于 wait -n 的并发度限流池",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_9.sh`：接收 `<max_jobs>` 和 `<total_tasks>`。并发启动 `<total_tasks>` 个后台子任务（每个任务 `sleep 0.05` 并在锁保护下向 `~/shell-interactive-lab/workspace/a6_9_results.txt` 追加一行 `done`），使用 `jobs -rp` 与 `wait -n` 控制同时运行的子进程数不超过 `<max_jobs>`，全部完成后输出 `COMPLETED=<total_tasks>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_9.sh`：接收 `<max_jobs>` 和 `<total_tasks>`。并发启动 `<total_tasks>` 个后台子任务（每个任务 `sleep 0.05` 并在锁保护下向 `~/lab/workspace/a6_9_results.txt` 追加一行 `done`），使用 `jobs -rp` 与 `wait -n` 控制同时运行的子进程数不超过 `<max_jobs>`，全部完成后输出 `COMPLETED=<total_tasks>`。",
         "expected": "./a6_9.sh 3 9 -> COMPLETED=9 且 a6_9_results.txt 共 9 行",
         "hint": "循环内检查 while (( $(jobs -rp | wc -l) >= max_jobs )); do wait -n; done，循环结束再 wait。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nmax_jobs=\"$1\"\ntotal=\"$2\"\nres=\"$HOME/shell-interactive-lab/workspace/a6_9_results.txt\"\nlock=\"$HOME/shell-interactive-lab/workspace/a6_9.lock\"\n: > \"$res\"\nfor (( i=1; i<=total; i++ )); do\n    while (( $(jobs -rp | wc -l) >= max_jobs )); do\n        wait -n\n    done\n    (\n        sleep 0.05\n        exec 9>\"$lock\"\n        flock 9\n        echo \"done\" >> \"$res\"\n    ) &\ndone\nwait\nprintf 'COMPLETED=%d\\n' \"$total\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_9.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_9.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_9.sh 不存在或不可执行'; exit 1; }\ngrep -q 'wait -n' \"$s\" || { echo 'FAIL: 脚本未使用 wait -n 进行并发限流'; exit 1; }\nout=$(\"$s\" 3 9)\n[[ \"$out\" == 'COMPLETED=9' ]] || { echo \"FAIL: 期望 COMPLETED=9，实际 '$out'\"; exit 1; }\nlines=$(wc -l < \"$HOME/shell-interactive-lab/workspace/a6_9_results.txt\")\n[[ \"$lines\" -eq 9 ]] || { echo \"FAIL: 结果文件期望 9 行，实际 $lines\"; exit 1; }\necho 'PASS: wait -n 并发度限流池验证通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nmax_jobs=\"$1\"\ntotal=\"$2\"\nres=\"$HOME/lab/workspace/a6_9_results.txt\"\nlock=\"$HOME/lab/workspace/a6_9.lock\"\n: > \"$res\"\nfor (( i=1; i<=total; i++ )); do\n    while (( $(jobs -rp | wc -l) >= max_jobs )); do\n        wait -n\n    done\n    (\n        sleep 0.05\n        exec 9>\"$lock\"\n        flock 9\n        echo \"done\" >> \"$res\"\n    ) &\ndone\nwait\nprintf 'COMPLETED=%d\\n' \"$total\"\nEOF\nchmod +x ~/lab/workspace/a6_9.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_9.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_9.sh 不存在或不可执行'; exit 1; }\ngrep -q 'wait -n' \"$s\" || { echo 'FAIL: 脚本未使用 wait -n 进行并发限流'; exit 1; }\nout=$(\"$s\" 3 9)\n[[ \"$out\" == 'COMPLETED=9' ]] || { echo \"FAIL: 期望 COMPLETED=9，实际 '$out'\"; exit 1; }\nlines=$(wc -l < \"$HOME/lab/workspace/a6_9_results.txt\")\n[[ \"$lines\" -eq 9 ]] || { echo \"FAIL: 结果文件期望 9 行，实际 $lines\"; exit 1; }\necho 'PASS: wait -n 并发度限流池验证通过！'",
         "setup_commands": []
       },
       {
         "id": "a6-flock-concurrency-10",
         "title": "综合实战：锁+原子写入并发任务队列消费器",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a6_10.sh`：接收 `<queue_file>`、`<lock_file>` 和 `<out_file>`。在 `flock 9` 保护下：\n1. 若 `<queue_file>` 非空，取出第 1 行 `<item>`，用同目录 `mktemp` + `mv -f` 原子写回剩余行到 `<queue_file>`，并向 `<out_file>` 追加 `PROCESSED:<item>`；\n2. 若队列已空则直接退出 0。\n校验器将并发启动 8 个消费者消费 6 个任务，确保每个任务恰好被处理一次！",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a6_10.sh`：接收 `<queue_file>`、`<lock_file>` 和 `<out_file>`。在 `flock 9` 保护下：\n1. 若 `<queue_file>` 非空，取出第 1 行 `<item>`，用同目录 `mktemp` + `mv -f` 原子写回剩余行到 `<queue_file>`，并向 `<out_file>` 追加 `PROCESSED:<item>`；\n2. 若队列已空则直接退出 0。\n校验器将并发启动 8 个消费者消费 6 个任务，确保每个任务恰好被处理一次！",
         "expected": "8 并发消费 6 任务 -> 队列为空，out_file 恰好 6 条不重复记录",
         "hint": "用 IFS= read -r item < \"$queue\" 取首行，tail -n +2 \"$queue\" > \"$tmp\" && mv -f \"$tmp\" \"$queue\"。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a6_10.sh\n#!/usr/bin/env bash\nset -euo pipefail\nqueue=\"$1\"\nlock=\"$2\"\nout=\"$3\"\nexec 9>\"$lock\"\nflock 9\n[[ -s \"$queue\" ]] || exit 0\nIFS= read -r item < \"$queue\" || exit 0\ndir=$(dirname \"$queue\")\ntmp=$(mktemp \"${dir}/.q.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\ntail -n +2 \"$queue\" > \"$tmp\"\nmv -f \"$tmp\" \"$queue\"\nprintf 'PROCESSED:%s\\n' \"$item\" >> \"$out\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a6_10.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a6_10.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_10.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\nprintf 'job1\\njob2\\njob3\\njob4\\njob5\\njob6\\n' > \"$d/q.txt\"\n: > \"$d/out.txt\"\nfor _ in $(seq 1 8); do \"$s\" \"$d/q.txt\" \"$d/q.lock\" \"$d/out.txt\" & done\nwait\n[[ ! -s \"$d/q.txt\" ]] || { echo 'FAIL: 队列未清空'; exit 1; }\ncnt=$(wc -l < \"$d/out.txt\")\nuniq_cnt=$(sort -u \"$d/out.txt\" | wc -l)\n[[ \"$cnt\" -eq 6 && \"$uniq_cnt\" -eq 6 ]] || { echo \"FAIL: 期望 6 条唯一消费记录，实际 total=$cnt uniq=$uniq_cnt\"; exit 1; }\necho 'PASS: 8 并发消费者精确一次性消费 6 个任务！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a6_10.sh\n#!/usr/bin/env bash\nset -euo pipefail\nqueue=\"$1\"\nlock=\"$2\"\nout=\"$3\"\nexec 9>\"$lock\"\nflock 9\n[[ -s \"$queue\" ]] || exit 0\nIFS= read -r item < \"$queue\" || exit 0\ndir=$(dirname \"$queue\")\ntmp=$(mktemp \"${dir}/.q.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\ntail -n +2 \"$queue\" > \"$tmp\"\nmv -f \"$tmp\" \"$queue\"\nprintf 'PROCESSED:%s\\n' \"$item\" >> \"$out\"\nEOF\nchmod +x ~/lab/workspace/a6_10.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a6_10.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a6_10.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\nprintf 'job1\\njob2\\njob3\\njob4\\njob5\\njob6\\n' > \"$d/q.txt\"\n: > \"$d/out.txt\"\nfor _ in $(seq 1 8); do \"$s\" \"$d/q.txt\" \"$d/q.lock\" \"$d/out.txt\" & done\nwait\n[[ ! -s \"$d/q.txt\" ]] || { echo 'FAIL: 队列未清空'; exit 1; }\ncnt=$(wc -l < \"$d/out.txt\")\nuniq_cnt=$(sort -u \"$d/out.txt\" | wc -l)\n[[ \"$cnt\" -eq 6 && \"$uniq_cnt\" -eq 6 ]] || { echo \"FAIL: 期望 6 条唯一消费记录，实际 total=$cnt uniq=$uniq_cnt\"; exit 1; }\necho 'PASS: 8 并发消费者精确一次性消费 6 个任务！'",
         "setup_commands": []
       }
     ]
@@ -317,13 +317,13 @@
     "summary": "掌握 -- 选项终止符、长短选项解析器、数组安全拼参、printf '%q' 转义与白名单校验，彻底杜绝 Bash 命令注入与路径穿越。",
     "estimated_minutes": 15,
     "env_badges": [
-      "目录: ~/shell-interactive-lab/workspace",
+      "目录: ~/lab/workspace",
       "防御性编程",
       "零 eval 命令安全"
     ],
     "setup_commands": [
-      "mkdir -p ~/shell-interactive-lab/workspace",
-      "cd ~/shell-interactive-lab/workspace"
+      "mkdir -p ~/lab/workspace",
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -352,110 +352,110 @@
         "id": "a7-safe-cli-security-1",
         "title": "-- 选项终止符安全操作连字符文件",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_1.sh`：接收 `<dir>` 和 `<filename>`（文件名可能以 `-` 开头，如 `-n` 或 `--help`）。在 `<dir>` 内安全创建该文件并写入 `SAFE_FILE`，然后用 `cat --` 读取并输出文件内容。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_1.sh`：接收 `<dir>` 和 `<filename>`（文件名可能以 `-` 开头，如 `-n` 或 `--help`）。在 `<dir>` 内安全创建该文件并写入 `SAFE_FILE`，然后用 `cat --` 读取并输出文件内容。",
         "expected": "对文件名 -n 和 --help 均能正确创建并输出 SAFE_FILE",
         "hint": "printf 'SAFE_FILE\\n' > \"$dir/$name\" && cat -- \"$dir/$name\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\ndir=\"$1\"\nname=\"$2\"\nprintf 'SAFE_FILE\\n' > \"${dir}/${name}\"\ncat -- \"${dir}/${name}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_1.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_1.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_1.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\nfor fn in '-n' '--help'; do\n    out=$(\"$s\" \"$d\" \"$fn\")\n    [[ \"$out\" == 'SAFE_FILE' && -f \"$d/$fn\" ]] || { echo \"FAIL: 处理文件名 '$fn' 失败，实际 '$out'\"; exit 1; }\ndone\necho 'PASS: 连字符文件名安全操作通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\ndir=\"$1\"\nname=\"$2\"\nprintf 'SAFE_FILE\\n' > \"${dir}/${name}\"\ncat -- \"${dir}/${name}\"\nEOF\nchmod +x ~/lab/workspace/a7_1.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_1.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_1.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\nfor fn in '-n' '--help'; do\n    out=$(\"$s\" \"$d\" \"$fn\")\n    [[ \"$out\" == 'SAFE_FILE' && -f \"$d/$fn\" ]] || { echo \"FAIL: 处理文件名 '$fn' 失败，实际 '$out'\"; exit 1; }\ndone\necho 'PASS: 连字符文件名安全操作通过！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-2",
         "title": "grep -F -- 防止模式与选项注入",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_2.sh`：接收 `<pattern>` 和 `<file>`，使用 `grep -F --` 按纯字面量匹配行（不把 `-v` 当选项，也不把 `.*` 或 `[a]` 当正则）。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_2.sh`：接收 `<pattern>` 和 `<file>`，使用 `grep -F --` 按纯字面量匹配行（不把 `-v` 当选项，也不把 `.*` 或 `[a]` 当正则）。",
         "expected": "搜索 '-v [test]' 仅匹配字面行；搜索 '.*' 无匹配并返回非 0",
         "hint": "exec grep -F -- \"$1\" \"$2\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec grep -F -- \"$1\" \"$2\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_2.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_2.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_2.sh 不存在或不可执行'; exit 1; }\nf=$(mktemp)\ntrap 'rm -f \"$f\"' EXIT\nprintf '%s\\n%s\\n' '-v literal [test]' 'normal line' > \"$f\"\nout=$(\"$s\" '-v literal [test]' \"$f\")\n[[ \"$out\" == '-v literal [test]' ]] || { echo \"FAIL: 字面量匹配失败，实际 '$out'\"; exit 1; }\nrc=0; \"$s\" '.*' \"$f\" >/dev/null 2>&1 || rc=$?\n[[ $rc -ne 0 ]] || { echo 'FAIL: .* 不应被当作正则匹配'; exit 1; }\necho 'PASS: grep -F -- 彻底免疫选项与正则注入！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec grep -F -- \"$1\" \"$2\"\nEOF\nchmod +x ~/lab/workspace/a7_2.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_2.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_2.sh 不存在或不可执行'; exit 1; }\nf=$(mktemp)\ntrap 'rm -f \"$f\"' EXIT\nprintf '%s\\n%s\\n' '-v literal [test]' 'normal line' > \"$f\"\nout=$(\"$s\" '-v literal [test]' \"$f\")\n[[ \"$out\" == '-v literal [test]' ]] || { echo \"FAIL: 字面量匹配失败，实际 '$out'\"; exit 1; }\nrc=0; \"$s\" '.*' \"$f\" >/dev/null 2>&1 || rc=$?\n[[ $rc -ne 0 ]] || { echo 'FAIL: .* 不应被当作正则匹配'; exit 1; }\necho 'PASS: grep -F -- 彻底免疫选项与正则注入！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-3",
         "title": "现代长短选项解析器（支持 --key=val 与 --）",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_3.sh`，用 `while` + `case` 支持：\n- `-e <val>`、`--env <val>`、`--env=<val>`（默认 `dev`）；\n- `-v`、`--verbose`（默认 `0`，传入时为 `1`）；\n- `--` 终止选项解析，后续全部视为位置参数；\n- 未知选项向 stderr 报错并 exit 2。\n输出格式：`ENV=<env> VERBOSE=<0|1> REST=<剩余位置参数个数>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_3.sh`，用 `while` + `case` 支持：\n- `-e <val>`、`--env <val>`、`--env=<val>`（默认 `dev`）；\n- `-v`、`--verbose`（默认 `0`，传入时为 `1`）；\n- `--` 终止选项解析，后续全部视为位置参数；\n- 未知选项向 stderr 报错并 exit 2。\n输出格式：`ENV=<env> VERBOSE=<0|1> REST=<剩余位置参数个数>`。",
         "expected": "--env=prod -v -- --not-flag a -> ENV=prod VERBOSE=1 REST=2",
         "hint": "在 case 中处理 --env=*) env_val=\"${1#*=}\"; shift ;; 以及 --) shift; break ;;。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\nenv_val=\"dev\"\nverbose=0\nwhile [[ $# -gt 0 ]]; do\n    case \"$1\" in\n        -e|--env)\n            [[ $# -ge 2 ]] || { echo \"Missing value for $1\" >&2; exit 2; }\n            env_val=\"$2\"; shift 2 ;;\n        --env=*)\n            env_val=\"${1#*=}\"; shift ;;\n        -v|--verbose)\n            verbose=1; shift ;;\n        --)\n            shift; break ;;\n        -*)\n            echo \"Unknown option: $1\" >&2; exit 2 ;;\n        *)\n            break ;;\n    esac\ndone\nprintf 'ENV=%s VERBOSE=%d REST=%d\\n' \"$env_val\" \"$verbose\" \"$#\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_3.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_3.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_3.sh 不存在或不可执行'; exit 1; }\no1=$(\"$s\" --env=prod -v -- --not-flag arg2)\n[[ \"$o1\" == 'ENV=prod VERBOSE=1 REST=2' ]] || { echo \"FAIL: 用例1不符: '$o1'\"; exit 1; }\no2=$(\"$s\" -e staging)\n[[ \"$o2\" == 'ENV=staging VERBOSE=0 REST=0' ]] || { echo \"FAIL: 用例2不符: '$o2'\"; exit 1; }\nrc=0; \"$s\" --unknown >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 2 ]] || { echo \"FAIL: 未知选项期望 exit 2，实际 $rc\"; exit 1; }\necho 'PASS: 现代长短选项解析器全部通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\nenv_val=\"dev\"\nverbose=0\nwhile [[ $# -gt 0 ]]; do\n    case \"$1\" in\n        -e|--env)\n            [[ $# -ge 2 ]] || { echo \"Missing value for $1\" >&2; exit 2; }\n            env_val=\"$2\"; shift 2 ;;\n        --env=*)\n            env_val=\"${1#*=}\"; shift ;;\n        -v|--verbose)\n            verbose=1; shift ;;\n        --)\n            shift; break ;;\n        -*)\n            echo \"Unknown option: $1\" >&2; exit 2 ;;\n        *)\n            break ;;\n    esac\ndone\nprintf 'ENV=%s VERBOSE=%d REST=%d\\n' \"$env_val\" \"$verbose\" \"$#\"\nEOF\nchmod +x ~/lab/workspace/a7_3.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_3.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_3.sh 不存在或不可执行'; exit 1; }\no1=$(\"$s\" --env=prod -v -- --not-flag arg2)\n[[ \"$o1\" == 'ENV=prod VERBOSE=1 REST=2' ]] || { echo \"FAIL: 用例1不符: '$o1'\"; exit 1; }\no2=$(\"$s\" -e staging)\n[[ \"$o2\" == 'ENV=staging VERBOSE=0 REST=0' ]] || { echo \"FAIL: 用例2不符: '$o2'\"; exit 1; }\nrc=0; \"$s\" --unknown >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 2 ]] || { echo \"FAIL: 未知选项期望 exit 2，实际 $rc\"; exit 1; }\necho 'PASS: 现代长短选项解析器全部通过！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-4",
         "title": "数组安全拼参（拒绝 eval）",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_4.sh`（严禁使用 `eval`）：支持可选 `--prefix <str>`（默认 `FILE:`）后跟任意位置参数。使用 Bash 数组构造 `printf` 调用并逐行输出 `<prefix><参数>`，确保包含空格与 `$(...)` 的恶意参数不会被拆分或执行。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_4.sh`（严禁使用 `eval`）：支持可选 `--prefix <str>`（默认 `FILE:`）后跟任意位置参数。使用 Bash 数组构造 `printf` 调用并逐行输出 `<prefix><参数>`，确保包含空格与 `$(...)` 的恶意参数不会被拆分或执行。",
         "expected": "完整保留空格与 $(...) 字面量，且零命令执行",
         "hint": "用 args=(printf '%s%s\\n') 或循环内直接 printf '%s%s\\n' \"$prefix\" \"$item\"，严禁 eval。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\nprefix=\"FILE:\"\nif [[ \"${1:-}\" == \"--prefix\" ]]; then\n    prefix=\"$2\"\n    shift 2\nfi\ncmd=(printf '%s\\n')\nfor item in \"$@\"; do\n    cmd+=(\"${prefix}${item}\")\ndone\n[[ ${#cmd[@]} -gt 2 ]] && \"${cmd[@]}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_4.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_4.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_4.sh 不存在或不可执行'; exit 1; }\ngrep -qE '(^|[^a-zA-Z0-9_])eval([^a-zA-Z0-9_]|$)' \"$s\" && { echo 'FAIL: 严禁使用 eval'; exit 1; }\npwn=\"/tmp/a7_4_pwn_$$\"\nrm -f \"$pwn\"\nout=$(\"$s\" --prefix 'ITEM: ' 'my report.txt' \"\\$(touch $pwn)\")\n[[ ! -e \"$pwn\" ]] || { rm -f \"$pwn\"; echo 'FAIL: 发生命令注入！'; exit 1; }\nexp=$(printf 'ITEM: my report.txt\\nITEM: $(touch %s)' \"$pwn\")\n[[ \"$out\" == \"$exp\" ]] || { echo \"FAIL: 输出不符:\\n$out\"; exit 1; }\necho 'PASS: 数组安全拼参零注入通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\nprefix=\"FILE:\"\nif [[ \"${1:-}\" == \"--prefix\" ]]; then\n    prefix=\"$2\"\n    shift 2\nfi\ncmd=(printf '%s\\n')\nfor item in \"$@\"; do\n    cmd+=(\"${prefix}${item}\")\ndone\n[[ ${#cmd[@]} -gt 2 ]] && \"${cmd[@]}\"\nEOF\nchmod +x ~/lab/workspace/a7_4.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_4.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_4.sh 不存在或不可执行'; exit 1; }\ngrep -qE '(^|[^a-zA-Z0-9_])eval([^a-zA-Z0-9_]|$)' \"$s\" && { echo 'FAIL: 严禁使用 eval'; exit 1; }\npwn=\"/tmp/a7_4_pwn_$$\"\nrm -f \"$pwn\"\nout=$(\"$s\" --prefix 'ITEM: ' 'my report.txt' \"\\$(touch $pwn)\")\n[[ ! -e \"$pwn\" ]] || { rm -f \"$pwn\"; echo 'FAIL: 发生命令注入！'; exit 1; }\nexp=$(printf 'ITEM: my report.txt\\nITEM: $(touch %s)' \"$pwn\")\n[[ \"$out\" == \"$exp\" ]] || { echo \"FAIL: 输出不符:\\n$out\"; exit 1; }\necho 'PASS: 数组安全拼参零注入通过！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-5",
         "title": "严格白名单校验（服务名与环境名）",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_5.sh`：接收 `<service_name>` 和 `<env>`。\n- `<service_name>` 必须匹配正则 `^[a-z][a-z0-9_-]{1,31}$`；\n- `<env>` 必须严格属于 `dev`、`staging`、`prod` 之一。\n全部通过则输出 `ALLOWED:<service_name>:<env>`（exit 0）；否则向 stderr 输出 `REJECTED` 并 exit 1。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_5.sh`：接收 `<service_name>` 和 `<env>`。\n- `<service_name>` 必须匹配正则 `^[a-z][a-z0-9_-]{1,31}$`；\n- `<env>` 必须严格属于 `dev`、`staging`、`prod` 之一。\n全部通过则输出 `ALLOWED:<service_name>:<env>`（exit 0）；否则向 stderr 输出 `REJECTED` 并 exit 1。",
         "expected": "api-v2 prod -> ALLOWED:api-v2:prod (0)；含分号/路径穿越/非法环境 -> REJECTED (1)",
         "hint": "用 [[ \"$svc\" =~ ^[a-z][a-z0-9_-]{1,31}$ ]] 与 case \"$env\" in dev|staging|prod) ... ;; esac。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\nsvc=\"${1:-}\"\nenv=\"${2:-}\"\nif [[ ! \"$svc\" =~ ^[a-z][a-z0-9_-]{1,31}$ ]]; then\n    echo \"REJECTED\" >&2; exit 1\nfi\ncase \"$env\" in\n    dev|staging|prod) ;;\n    *) echo \"REJECTED\" >&2; exit 1 ;;\nesac\nprintf 'ALLOWED:%s:%s\\n' \"$svc\" \"$env\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_5.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_5.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_5.sh 不存在或不可执行'; exit 1; }\n[[ \"$(\"$s\" api-v2 prod)\" == 'ALLOWED:api-v2:prod' ]] || { echo 'FAIL: 合法输入应通过'; exit 1; }\nfor pair in 'api;id prod' '../etc prod' 'api root' 'A_bad dev'; do\n    read -r a b <<< \"$pair\"\n    rc=0; \"$s\" \"$a\" \"$b\" >/dev/null 2>&1 || rc=$?\n    [[ $rc -eq 1 ]] || { echo \"FAIL: 非法输入 '$pair' 应被拒绝 (rc=$rc)\"; exit 1; }\ndone\necho 'PASS: 严格白名单校验全部拦截成功！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\nsvc=\"${1:-}\"\nenv=\"${2:-}\"\nif [[ ! \"$svc\" =~ ^[a-z][a-z0-9_-]{1,31}$ ]]; then\n    echo \"REJECTED\" >&2; exit 1\nfi\ncase \"$env\" in\n    dev|staging|prod) ;;\n    *) echo \"REJECTED\" >&2; exit 1 ;;\nesac\nprintf 'ALLOWED:%s:%s\\n' \"$svc\" \"$env\"\nEOF\nchmod +x ~/lab/workspace/a7_5.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_5.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_5.sh 不存在或不可执行'; exit 1; }\n[[ \"$(\"$s\" api-v2 prod)\" == 'ALLOWED:api-v2:prod' ]] || { echo 'FAIL: 合法输入应通过'; exit 1; }\nfor pair in 'api;id prod' '../etc prod' 'api root' 'A_bad dev'; do\n    read -r a b <<< \"$pair\"\n    rc=0; \"$s\" \"$a\" \"$b\" >/dev/null 2>&1 || rc=$?\n    [[ $rc -eq 1 ]] || { echo \"FAIL: 非法输入 '$pair' 应被拒绝 (rc=$rc)\"; exit 1; }\ndone\necho 'PASS: 严格白名单校验全部拦截成功！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-6",
         "title": "printf '%q' 生成安全可复用 Shell 命令",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_6.sh`：接收任意参数 `\"$@\"`，使用 `printf '%q'` 将每个参数安全转义，生成一条以 `printf '%s\\n'` 开头的可执行命令字符串并输出。要求当调用方执行 `bash -c \"$(./a7_6.sh ...)\"` 时，原样逐行打印所有原始参数且绝不触发命令注入。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_6.sh`：接收任意参数 `\"$@\"`，使用 `printf '%q'` 将每个参数安全转义，生成一条以 `printf '%s\\n'` 开头的可执行命令字符串并输出。要求当调用方执行 `bash -c \"$(./a7_6.sh ...)\"` 时，原样逐行打印所有原始参数且绝不触发命令注入。",
         "expected": "bash -c \"$(./a7_6.sh 'a b' '; id' '$(whoami)')\" 原样输出 3 行",
         "hint": "先输出 printf '%s\\n' 的字面命令头，再对 \"$@\" 循环 printf ' %q' \"$arg\"，最后换行。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_6.sh\n#!/usr/bin/env bash\nset -euo pipefail\nprintf \"printf '%%s\\\\n'\"\nfor arg in \"$@\"; do\n    printf ' %q' \"$arg\"\ndone\nprintf '\\n'\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_6.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_6.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_6.sh 不存在或不可执行'; exit 1; }\ncmd=$(\"$s\" 'hello world' '; echo PWNED #' '$(whoami)')\nout=$(bash -c \"$cmd\")\nexp=$'hello world\\n; echo PWNED #\\n$(whoami)'\n[[ \"$out\" == \"$exp\" ]] || { echo \"FAIL: 转义执行结果不符:\\n$out\"; exit 1; }\necho 'PASS: printf %q 生成命令完全免疫注入！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_6.sh\n#!/usr/bin/env bash\nset -euo pipefail\nprintf \"printf '%%s\\\\n'\"\nfor arg in \"$@\"; do\n    printf ' %q' \"$arg\"\ndone\nprintf '\\n'\nEOF\nchmod +x ~/lab/workspace/a7_6.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_6.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_6.sh 不存在或不可执行'; exit 1; }\ncmd=$(\"$s\" 'hello world' '; echo PWNED #' '$(whoami)')\nout=$(bash -c \"$cmd\")\nexp=$'hello world\\n; echo PWNED #\\n$(whoami)'\n[[ \"$out\" == \"$exp\" ]] || { echo \"FAIL: 转义执行结果不符:\\n$out\"; exit 1; }\necho 'PASS: printf %q 生成命令完全免疫注入！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-7",
         "title": "防路径穿越（Canonical Path 沙箱校验）",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_7.sh`：接收 `<base_dir>` 和 `<rel_path>`。用 `realpath -m` 解析 `<base_dir>` 和 `<base_dir>/<rel_path>` 的规范路径，校验目标路径严格位于 `<base_dir>/` 之内（注意防 `../base_evil/x` 前缀绕过！）：安全则输出 `SAFE:<resolved>`（exit 0）；否则向 stderr 输出 `TRAVERSAL_BLOCKED` 并 exit 1。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_7.sh`：接收 `<base_dir>` 和 `<rel_path>`。用 `realpath -m` 解析 `<base_dir>` 和 `<base_dir>/<rel_path>` 的规范路径，校验目标路径严格位于 `<base_dir>/` 之内（注意防 `../base_evil/x` 前缀绕过！）：安全则输出 `SAFE:<resolved>`（exit 0）；否则向 stderr 输出 `TRAVERSAL_BLOCKED` 并 exit 1。",
         "expected": "sub/a.txt -> SAFE:... (0)；../../etc/passwd 与 ../base_evil/x -> exit 1",
         "hint": "base=$(realpath -m \"$1\"); target=$(realpath -m \"$base/$2\"); [[ \"$target\" == \"$base\"/* ]]",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\nbase=$(realpath -m -- \"$1\")\ntarget=$(realpath -m -- \"${base}/${2}\")\nif [[ \"$target\" == \"${base}/\"* ]]; then\n    printf 'SAFE:%s\\n' \"$target\"\nelse\n    echo \"TRAVERSAL_BLOCKED\" >&2\n    exit 1\nfi\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_7.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_7.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_7.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\nmkdir -p \"$d/box\" \"$d/box_evil\"\nout=$(\"$s\" \"$d/box\" 'sub/file.txt')\n[[ \"$out\" == \"SAFE:$d/box/sub/file.txt\" ]] || { echo \"FAIL: 合法路径应通过，实际 '$out'\"; exit 1; }\nfor bad in '../../etc/passwd' '../box_evil/secret.txt'; do\n    rc=0; \"$s\" \"$d/box\" \"$bad\" >/dev/null 2>&1 || rc=$?\n    [[ $rc -eq 1 ]] || { echo \"FAIL: 路径穿越 '$bad' 未被拦截 (rc=$rc)\"; exit 1; }\ndone\necho 'PASS: 路径穿越与前缀绕过均被成功拦截！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\nbase=$(realpath -m -- \"$1\")\ntarget=$(realpath -m -- \"${base}/${2}\")\nif [[ \"$target\" == \"${base}/\"* ]]; then\n    printf 'SAFE:%s\\n' \"$target\"\nelse\n    echo \"TRAVERSAL_BLOCKED\" >&2\n    exit 1\nfi\nEOF\nchmod +x ~/lab/workspace/a7_7.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_7.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_7.sh 不存在或不可执行'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\nmkdir -p \"$d/box\" \"$d/box_evil\"\nout=$(\"$s\" \"$d/box\" 'sub/file.txt')\n[[ \"$out\" == \"SAFE:$d/box/sub/file.txt\" ]] || { echo \"FAIL: 合法路径应通过，实际 '$out'\"; exit 1; }\nfor bad in '../../etc/passwd' '../box_evil/secret.txt'; do\n    rc=0; \"$s\" \"$d/box\" \"$bad\" >/dev/null 2>&1 || rc=$?\n    [[ $rc -eq 1 ]] || { echo \"FAIL: 路径穿越 '$bad' 未被拦截 (rc=$rc)\"; exit 1; }\ndone\necho 'PASS: 路径穿越与前缀绕过均被成功拦截！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-8",
         "title": "防算术求值注入与八进制陷阱",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_8.sh`：接收 `<num>`。在任何算术求值前先用 `[[ \"$num\" =~ ^[0-9]+$ ]]` 严格校验纯十进制数字（拒绝 `a[$(...)]` 算术注入），再使用 `10#$num` 计算 `<num> + 1` 并输出结果（确保 `08` 输出 `9` 而非八进制报错）。非法输入向 stderr 输出 `INVALID_NUM` 并 exit 1。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_8.sh`：接收 `<num>`。在任何算术求值前先用 `[[ \"$num\" =~ ^[0-9]+$ ]]` 严格校验纯十进制数字（拒绝 `a[$(...)]` 算术注入），再使用 `10#$num` 计算 `<num> + 1` 并输出结果（确保 `08` 输出 `9` 而非八进制报错）。非法输入向 stderr 输出 `INVALID_NUM` 并 exit 1。",
         "expected": "08 -> 9 (0); 41 -> 42 (0); 'a[$(touch ...)]' -> INVALID_NUM (1) 且零执行",
         "hint": "先 [[ \"$num\" =~ ^[0-9]+$ ]] || { echo INVALID_NUM >&2; exit 1; }，再 echo $(( 10#$num + 1 ))。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\nnum=\"${1:-}\"\nif [[ ! \"$num\" =~ ^[0-9]+$ ]]; then\n    echo \"INVALID_NUM\" >&2\n    exit 1\nfi\nprintf '%d\\n' \"$(( 10#$num + 1 ))\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_8.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_8.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_8.sh 不存在或不可执行'; exit 1; }\n[[ \"$(\"$s\" 08)\" == '9' ]] || { echo 'FAIL: 08 + 1 应输出 9（需防八进制陷阱）'; exit 1; }\n[[ \"$(\"$s\" 41)\" == '42' ]] || { echo 'FAIL: 41 + 1 应输出 42'; exit 1; }\npwn=\"/tmp/a7_8_pwn_$$\"\nrm -f \"$pwn\"\nrc=0; \"$s\" \"a[\\$(touch $pwn)]\" >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 && ! -e \"$pwn\" ]] || { rm -f \"$pwn\"; echo 'FAIL: 算术注入未被拦截！'; exit 1; }\necho 'PASS: 算术求值注入与八进制陷阱防御通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\nnum=\"${1:-}\"\nif [[ ! \"$num\" =~ ^[0-9]+$ ]]; then\n    echo \"INVALID_NUM\" >&2\n    exit 1\nfi\nprintf '%d\\n' \"$(( 10#$num + 1 ))\"\nEOF\nchmod +x ~/lab/workspace/a7_8.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_8.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_8.sh 不存在或不可执行'; exit 1; }\n[[ \"$(\"$s\" 08)\" == '9' ]] || { echo 'FAIL: 08 + 1 应输出 9（需防八进制陷阱）'; exit 1; }\n[[ \"$(\"$s\" 41)\" == '42' ]] || { echo 'FAIL: 41 + 1 应输出 42'; exit 1; }\npwn=\"/tmp/a7_8_pwn_$$\"\nrm -f \"$pwn\"\nrc=0; \"$s\" \"a[\\$(touch $pwn)]\" >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 && ! -e \"$pwn\" ]] || { rm -f \"$pwn\"; echo 'FAIL: 算术注入未被拦截！'; exit 1; }\necho 'PASS: 算术求值注入与八进制陷阱防御通过！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-9",
         "title": "凭据权限校验与 env -i 洁净环境执行",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_9.sh`：接收 `<secret_file>`。\n1. 用 `stat -c '%a'` 校验 `<secret_file>` 权限严格等于 `600`，否则向 stderr 输出 `INSECURE_PERM` 并 exit 1；\n2. 从文件读取内容（避免命令行传密在 `ps`/`/proc/cmdline` 泄露），并用 `env -i PATH=\"/usr/bin:/bin\" APP_SECRET=\"$secret\" bash -c 'printf \"LEN=%d\\n\" \"${#APP_SECRET}\"'` 在洁净环境中输出密钥长度。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_9.sh`：接收 `<secret_file>`。\n1. 用 `stat -c '%a'` 校验 `<secret_file>` 权限严格等于 `600`，否则向 stderr 输出 `INSECURE_PERM` 并 exit 1；\n2. 从文件读取内容（避免命令行传密在 `ps`/`/proc/cmdline` 泄露），并用 `env -i PATH=\"/usr/bin:/bin\" APP_SECRET=\"$secret\" bash -c 'printf \"LEN=%d\\n\" \"${#APP_SECRET}\"'` 在洁净环境中输出密钥长度。",
         "expected": "644 权限 -> INSECURE_PERM (1)；600 权限 -> LEN=<长度> (0)",
         "hint": "perm=$(stat -c '%a' -- \"$f\"); [[ \"$perm\" == '600' ]] || { echo INSECURE_PERM >&2; exit 1; }",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nf=\"$1\"\nperm=$(stat -c '%a' -- \"$f\")\nif [[ \"$perm\" != \"600\" ]]; then\n    echo \"INSECURE_PERM\" >&2\n    exit 1\nfi\nIFS= read -r secret < \"$f\"\nenv -i PATH=\"/usr/bin:/bin\" APP_SECRET=\"$secret\" bash -c 'printf \"LEN=%d\\n\" \"${#APP_SECRET}\"'\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_9.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_9.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_9.sh 不存在或不可执行'; exit 1; }\ngrep -q 'env -i' \"$s\" || { echo 'FAIL: 未使用 env -i 构建洁净环境'; exit 1; }\nsf=$(mktemp)\ntrap 'rm -f \"$sf\"' EXIT\necho 'top_secret_123' > \"$sf\"\nchmod 644 \"$sf\"\nrc=0; \"$s\" \"$sf\" >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 ]] || { echo 'FAIL: 644 权限应被拒绝'; exit 1; }\nchmod 600 \"$sf\"\nout=$(\"$s\" \"$sf\")\n[[ \"$out\" == 'LEN=14' ]] || { echo \"FAIL: 600 权限期望 LEN=14，实际 '$out'\"; exit 1; }\necho 'PASS: 凭据权限审计与 env -i 洁净执行通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nf=\"$1\"\nperm=$(stat -c '%a' -- \"$f\")\nif [[ \"$perm\" != \"600\" ]]; then\n    echo \"INSECURE_PERM\" >&2\n    exit 1\nfi\nIFS= read -r secret < \"$f\"\nenv -i PATH=\"/usr/bin:/bin\" APP_SECRET=\"$secret\" bash -c 'printf \"LEN=%d\\n\" \"${#APP_SECRET}\"'\nEOF\nchmod +x ~/lab/workspace/a7_9.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_9.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_9.sh 不存在或不可执行'; exit 1; }\ngrep -q 'env -i' \"$s\" || { echo 'FAIL: 未使用 env -i 构建洁净环境'; exit 1; }\nsf=$(mktemp)\ntrap 'rm -f \"$sf\"' EXIT\necho 'top_secret_123' > \"$sf\"\nchmod 644 \"$sf\"\nrc=0; \"$s\" \"$sf\" >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 ]] || { echo 'FAIL: 644 权限应被拒绝'; exit 1; }\nchmod 600 \"$sf\"\nout=$(\"$s\" \"$sf\")\n[[ \"$out\" == 'LEN=14' ]] || { echo \"FAIL: 600 权限期望 LEN=14，实际 '$out'\"; exit 1; }\necho 'PASS: 凭据权限审计与 env -i 洁净执行通过！'",
         "setup_commands": []
       },
       {
         "id": "a7-safe-cli-security-10",
         "title": "综合实战：生产级安全 CLI 包装器",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a7_10.sh`，支持选项 `--action <read|list>`、`--root <dir>`、`--target <rel_path>`（`list` 时可选，默认 `.`）和 `-h|--help`：\n1. `-h|--help` 输出含 `Usage` 的帮助信息并 exit 0；\n2. 未知选项或缺少必需参数向 stderr 报错并 exit 2；\n3. `--action` 白名单仅允许 `read` 或 `list`，否则 exit 1；\n4. 用 `realpath -m` 校验目标路径在 `--root` 沙箱内（`read` 必须严格在内部，`list` 允许等于 `--root`），越界则 exit 1；\n5. 使用 `cat --` 或 `ls -1 --` 安全执行。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a7_10.sh`，支持选项 `--action <read|list>`、`--root <dir>`、`--target <rel_path>`（`list` 时可选，默认 `.`）和 `-h|--help`：\n1. `-h|--help` 输出含 `Usage` 的帮助信息并 exit 0；\n2. 未知选项或缺少必需参数向 stderr 报错并 exit 2；\n3. `--action` 白名单仅允许 `read` 或 `list`，否则 exit 1；\n4. 用 `realpath -m` 校验目标路径在 `--root` 沙箱内（`read` 必须严格在内部，`list` 允许等于 `--root`），越界则 exit 1；\n5. 使用 `cat --` 或 `ls -1 --` 安全执行。",
         "expected": "合法 read/list 正常输出；越界或非法 action 返回 1；未知选项返回 2",
         "hint": "组合长选项解析 + action 白名单 + realpath -m 沙箱校验 + -- 终止符。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a7_10.sh\n#!/usr/bin/env bash\nset -euo pipefail\naction=\"\"; root=\"\"; target=\".\"\nwhile [[ $# -gt 0 ]]; do\n    case \"$1\" in\n        -h|--help) echo \"Usage: $0 --action <read|list> --root <dir> [--target <rel>]\"; exit 0 ;;\n        --action) [[ $# -ge 2 ]] || exit 2; action=\"$2\"; shift 2 ;;\n        --root)   [[ $# -ge 2 ]] || exit 2; root=\"$2\"; shift 2 ;;\n        --target) [[ $# -ge 2 ]] || exit 2; target=\"$2\"; shift 2 ;;\n        *) echo \"Unknown option: $1\" >&2; exit 2 ;;\n    esac\ndone\n[[ -n \"$action\" && -n \"$root\" ]] || { echo 'Missing required options' >&2; exit 2; }\ncase \"$action\" in\n    read|list) ;;\n    *) echo 'Invalid action' >&2; exit 1 ;;\nesac\nbase=$(realpath -m -- \"$root\")\nresolved=$(realpath -m -- \"${base}/${target}\")\nif [[ \"$action\" == \"read\" ]]; then\n    [[ \"$resolved\" == \"${base}/\"* ]] || { echo 'Blocked' >&2; exit 1; }\n    cat -- \"$resolved\"\nelse\n    [[ \"$resolved\" == \"$base\" || \"$resolved\" == \"${base}/\"* ]] || { echo 'Blocked' >&2; exit 1; }\n    ls -1 -- \"$resolved\"\nfi\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a7_10.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a7_10.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_10.sh 不存在或不可执行'; exit 1; }\n\"$s\" --help | grep -qi 'usage' || { echo 'FAIL: --help 未输出 Usage'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\nmkdir -p \"$d/root\"\necho 'HELLO_SAFE' > \"$d/root/ok.txt\"\necho 'TOP_SECRET' > \"$d/secret.txt\"\n[[ \"$(\"$s\" --action read --root \"$d/root\" --target ok.txt)\" == 'HELLO_SAFE' ]] || { echo 'FAIL: 合法 read 失败'; exit 1; }\n[[ \"$(\"$s\" --action list --root \"$d/root\")\" == 'ok.txt' ]] || { echo 'FAIL: 合法 list 失败'; exit 1; }\nrc=0; \"$s\" --action read --root \"$d/root\" --target ../secret.txt >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 ]] || { echo \"FAIL: 路径穿越期望 exit 1，实际 $rc\"; exit 1; }\nrc=0; \"$s\" --action exec --root \"$d/root\" >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 ]] || { echo \"FAIL: 非法 action 期望 exit 1，实际 $rc\"; exit 1; }\nrc=0; \"$s\" --badflag >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 2 ]] || { echo \"FAIL: 未知选项期望 exit 2，实际 $rc\"; exit 1; }\necho 'PASS: 生产级安全 CLI 包装器全部分支通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a7_10.sh\n#!/usr/bin/env bash\nset -euo pipefail\naction=\"\"; root=\"\"; target=\".\"\nwhile [[ $# -gt 0 ]]; do\n    case \"$1\" in\n        -h|--help) echo \"Usage: $0 --action <read|list> --root <dir> [--target <rel>]\"; exit 0 ;;\n        --action) [[ $# -ge 2 ]] || exit 2; action=\"$2\"; shift 2 ;;\n        --root)   [[ $# -ge 2 ]] || exit 2; root=\"$2\"; shift 2 ;;\n        --target) [[ $# -ge 2 ]] || exit 2; target=\"$2\"; shift 2 ;;\n        *) echo \"Unknown option: $1\" >&2; exit 2 ;;\n    esac\ndone\n[[ -n \"$action\" && -n \"$root\" ]] || { echo 'Missing required options' >&2; exit 2; }\ncase \"$action\" in\n    read|list) ;;\n    *) echo 'Invalid action' >&2; exit 1 ;;\nesac\nbase=$(realpath -m -- \"$root\")\nresolved=$(realpath -m -- \"${base}/${target}\")\nif [[ \"$action\" == \"read\" ]]; then\n    [[ \"$resolved\" == \"${base}/\"* ]] || { echo 'Blocked' >&2; exit 1; }\n    cat -- \"$resolved\"\nelse\n    [[ \"$resolved\" == \"$base\" || \"$resolved\" == \"${base}/\"* ]] || { echo 'Blocked' >&2; exit 1; }\n    ls -1 -- \"$resolved\"\nfi\nEOF\nchmod +x ~/lab/workspace/a7_10.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a7_10.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a7_10.sh 不存在或不可执行'; exit 1; }\n\"$s\" --help | grep -qi 'usage' || { echo 'FAIL: --help 未输出 Usage'; exit 1; }\nd=$(mktemp -d)\ntrap 'rm -rf \"$d\"' EXIT\nmkdir -p \"$d/root\"\necho 'HELLO_SAFE' > \"$d/root/ok.txt\"\necho 'TOP_SECRET' > \"$d/secret.txt\"\n[[ \"$(\"$s\" --action read --root \"$d/root\" --target ok.txt)\" == 'HELLO_SAFE' ]] || { echo 'FAIL: 合法 read 失败'; exit 1; }\n[[ \"$(\"$s\" --action list --root \"$d/root\")\" == 'ok.txt' ]] || { echo 'FAIL: 合法 list 失败'; exit 1; }\nrc=0; \"$s\" --action read --root \"$d/root\" --target ../secret.txt >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 ]] || { echo \"FAIL: 路径穿越期望 exit 1，实际 $rc\"; exit 1; }\nrc=0; \"$s\" --action exec --root \"$d/root\" >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 ]] || { echo \"FAIL: 非法 action 期望 exit 1，实际 $rc\"; exit 1; }\nrc=0; \"$s\" --badflag >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 2 ]] || { echo \"FAIL: 未知选项期望 exit 2，实际 $rc\"; exit 1; }\necho 'PASS: 生产级安全 CLI 包装器全部分支通过！'",
         "setup_commands": []
       }
     ]
@@ -469,13 +469,13 @@
     "summary": "深入 Linux /proc 虚拟文件系统排查进程状态、FD 泄露与环境变量，并用 PS4、BASH_XTRACEFD 与 EPOCHREALTIME 构建毫秒级脚本性能剖析器。",
     "estimated_minutes": 15,
     "env_badges": [
-      "目录: ~/shell-interactive-lab/workspace",
+      "目录: ~/lab/workspace",
       "Linux /proc 排障",
       "Bash 5 EPOCHREALTIME"
     ],
     "setup_commands": [
-      "mkdir -p ~/shell-interactive-lab/workspace",
-      "cd ~/shell-interactive-lab/workspace"
+      "mkdir -p ~/lab/workspace",
+      "cd ~/lab/workspace"
     ],
     "sections": [
       {
@@ -509,110 +509,110 @@
         "id": "a8-proc-profiling-1",
         "title": "从 /proc/<pid>/cmdline 读取真实参数",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_1.sh`：接收 `<pid>`，读取 `/proc/<pid>/cmdline`，将 NUL 字节转为单空格并去除末尾多余空格后输出。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_1.sh`：接收 `<pid>`，读取 `/proc/<pid>/cmdline`，将 NUL 字节转为单空格并去除末尾多余空格后输出。",
         "expected": "对 sleep 10 进程输出 sleep 10",
         "hint": "tr '\\0' ' ' < \"/proc/$pid/cmdline\" | sed 's/ $//'",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\ntr '\\0' ' ' < \"/proc/${pid}/cmdline\" | sed 's/ $//'\nprintf '\\n'\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_1.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_1.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_1.sh 不存在或不可执行'; exit 1; }\nsleep 10 &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true' EXIT\nout=$(\"$s\" \"$p\")\n[[ \"$out\" == 'sleep 10' ]] || { echo \"FAIL: 期望 'sleep 10'，实际 '$out'\"; exit 1; }\necho 'PASS: /proc/<pid>/cmdline 解析正确！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\ntr '\\0' ' ' < \"/proc/${pid}/cmdline\" | sed 's/ $//'\nprintf '\\n'\nEOF\nchmod +x ~/lab/workspace/a8_1.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_1.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_1.sh 不存在或不可执行'; exit 1; }\nsleep 10 &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true' EXIT\nout=$(\"$s\" \"$p\")\n[[ \"$out\" == 'sleep 10' ]] || { echo \"FAIL: 期望 'sleep 10'，实际 '$out'\"; exit 1; }\necho 'PASS: /proc/<pid>/cmdline 解析正确！'",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-2",
         "title": "从 /proc/<pid>/status 提取状态字段",
         "difficulty": "入门",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_2.sh`：接收 `<pid>`，从 `/proc/<pid>/status` 提取 `Name`、`PPid` 和 `Threads`，格式化输出为一行：`Name=<name> PPid=<ppid> Threads=<threads>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_2.sh`：接收 `<pid>`，从 `/proc/<pid>/status` 提取 `Name`、`PPid` 和 `Threads`，格式化输出为一行：`Name=<name> PPid=<ppid> Threads=<threads>`。",
         "expected": "对 sleep 进程输出 Name=sleep PPid=<数字> Threads=1",
         "hint": "用 awk '/^(Name|PPid|Threads):/{a[$1]=$2} END{printf \"Name=%s PPid=%s Threads=%s\\n\", a[\"Name:\"], a[\"PPid:\"], a[\"Threads:\"]}'。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\nawk '/^(Name|PPid|Threads):/{a[$1]=$2} END{printf \"Name=%s PPid=%s Threads=%s\\n\", a[\"Name:\"], a[\"PPid:\"], a[\"Threads:\"]}' \"/proc/${pid}/status\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_2.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_2.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_2.sh 不存在或不可执行'; exit 1; }\nsleep 10 &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true' EXIT\nout=$(\"$s\" \"$p\")\n[[ \"$out\" =~ ^Name=sleep[[:space:]]PPid=[0-9]+[[:space:]]Threads=[0-9]+$ ]] || { echo \"FAIL: 输出格式不符，实际 '$out'\"; exit 1; }\necho 'PASS: /proc/<pid>/status 关键字段提取正确！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\nawk '/^(Name|PPid|Threads):/{a[$1]=$2} END{printf \"Name=%s PPid=%s Threads=%s\\n\", a[\"Name:\"], a[\"PPid:\"], a[\"Threads:\"]}' \"/proc/${pid}/status\"\nEOF\nchmod +x ~/lab/workspace/a8_2.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_2.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_2.sh 不存在或不可执行'; exit 1; }\nsleep 10 &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true' EXIT\nout=$(\"$s\" \"$p\")\n[[ \"$out\" =~ ^Name=sleep[[:space:]]PPid=[0-9]+[[:space:]]Threads=[0-9]+$ ]] || { echo \"FAIL: 输出格式不符，实际 '$out'\"; exit 1; }\necho 'PASS: /proc/<pid>/status 关键字段提取正确！'",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-3",
         "title": "解析 /proc/<pid>/environ 定位环境变量",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_3.sh`：接收 `<pid>` 和 `<var_name>`，解析 NUL 分隔的 `/proc/<pid>/environ`，若存在该变量则仅输出其值（不含 `KEY=`）并 exit 0；不存在则 exit 1。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_3.sh`：接收 `<pid>` 和 `<var_name>`，解析 NUL 分隔的 `/proc/<pid>/environ`，若存在该变量则仅输出其值（不含 `KEY=`）并 exit 0；不存在则 exit 1。",
         "expected": "存在变量 -> 输出值 (exit 0)；不存在 -> exit 1",
         "hint": "tr '\\0' '\\n' < \"/proc/$pid/environ\" | awk -F= -v k=\"$var\" '$1==k{sub(/^[^=]*=/,\"\"); print; f=1; exit} END{if(!f) exit 1}'",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\nvar=\"$2\"\ntr '\\0' '\\n' < \"/proc/${pid}/environ\" | awk -v k=\"$var\" 'index($0, k \"=\")==1{print substr($0, length(k)+2); f=1; exit} END{if(!f) exit 1}'\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_3.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_3.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_3.sh 不存在或不可执行'; exit 1; }\nTRACE_ENV_DEMO='val=with=eq' sleep 10 &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true' EXIT\nout=$(\"$s\" \"$p\" TRACE_ENV_DEMO)\n[[ \"$out\" == 'val=with=eq' ]] || { echo \"FAIL: 期望 'val=with=eq'，实际 '$out'\"; exit 1; }\nrc=0; \"$s\" \"$p\" NO_SUCH_VAR_XYZ >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 ]] || { echo \"FAIL: 不存在变量期望 exit 1，实际 $rc\"; exit 1; }\necho 'PASS: /proc/<pid>/environ 解析准确！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\nvar=\"$2\"\ntr '\\0' '\\n' < \"/proc/${pid}/environ\" | awk -v k=\"$var\" 'index($0, k \"=\")==1{print substr($0, length(k)+2); f=1; exit} END{if(!f) exit 1}'\nEOF\nchmod +x ~/lab/workspace/a8_3.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_3.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_3.sh 不存在或不可执行'; exit 1; }\nTRACE_ENV_DEMO='val=with=eq' sleep 10 &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true' EXIT\nout=$(\"$s\" \"$p\" TRACE_ENV_DEMO)\n[[ \"$out\" == 'val=with=eq' ]] || { echo \"FAIL: 期望 'val=with=eq'，实际 '$out'\"; exit 1; }\nrc=0; \"$s\" \"$p\" NO_SUCH_VAR_XYZ >/dev/null 2>&1 || rc=$?\n[[ $rc -eq 1 ]] || { echo \"FAIL: 不存在变量期望 exit 1，实际 $rc\"; exit 1; }\necho 'PASS: /proc/<pid>/environ 解析准确！'",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-4",
         "title": "审计 /proc/<pid>/fd 统计打开描述符数量",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_4.sh`：接收 `<pid>`，统计 `/proc/<pid>/fd` 中当前打开的文件描述符总数，输出 `FD_COUNT=<N>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_4.sh`：接收 `<pid>`，统计 `/proc/<pid>/fd` 中当前打开的文件描述符总数，输出 `FD_COUNT=<N>`。",
         "expected": "输出 FD_COUNT=<N> 与 /proc/<pid>/fd 实际数量一致",
         "hint": "ls -1 \"/proc/$pid/fd\" | wc -l",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\ncnt=$(ls -1 \"/proc/${pid}/fd\" | wc -l)\nprintf 'FD_COUNT=%d\\n' \"$cnt\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_4.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_4.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_4.sh 不存在或不可执行'; exit 1; }\nf1=$(mktemp); f2=$(mktemp)\nbash -c 'exec 7>\"$1\" 8>\"$2\"; exec sleep 10' _ \"$f1\" \"$f2\" &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true; rm -f \"$f1\" \"$f2\"' EXIT\nsleep 0.1\nexpected_cnt=$(ls -1 \"/proc/$p/fd\" | wc -l)\nout=$(\"$s\" \"$p\")\n[[ \"$out\" == \"FD_COUNT=$expected_cnt\" && $expected_cnt -ge 5 ]] || { echo \"FAIL: 期望 FD_COUNT=$expected_cnt，实际 '$out'\"; exit 1; }\necho 'PASS: /proc/<pid>/fd 描述符审计准确！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\ncnt=$(ls -1 \"/proc/${pid}/fd\" | wc -l)\nprintf 'FD_COUNT=%d\\n' \"$cnt\"\nEOF\nchmod +x ~/lab/workspace/a8_4.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_4.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_4.sh 不存在或不可执行'; exit 1; }\nf1=$(mktemp); f2=$(mktemp)\nbash -c 'exec 7>\"$1\" 8>\"$2\"; exec sleep 10' _ \"$f1\" \"$f2\" &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true; rm -f \"$f1\" \"$f2\"' EXIT\nsleep 0.1\nexpected_cnt=$(ls -1 \"/proc/$p/fd\" | wc -l)\nout=$(\"$s\" \"$p\")\n[[ \"$out\" == \"FD_COUNT=$expected_cnt\" && $expected_cnt -ge 5 ]] || { echo \"FAIL: 期望 FD_COUNT=$expected_cnt，实际 '$out'\"; exit 1; }\necho 'PASS: /proc/<pid>/fd 描述符审计准确！'",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-5",
         "title": "通过 /proc/<pid>/exe 与 cwd 还原进程现场",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_5.sh`：接收 `<pid>`，使用 `readlink` 读取 `/proc/<pid>/exe` 和 `/proc/<pid>/cwd`，分两行输出：\n`EXE=<可执行文件路径>`\n`CWD=<工作目录路径>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_5.sh`：接收 `<pid>`，使用 `readlink` 读取 `/proc/<pid>/exe` 和 `/proc/<pid>/cwd`，分两行输出：\n`EXE=<可执行文件路径>`\n`CWD=<工作目录路径>`。",
         "expected": "EXE=/usr/bin/sleep (或 /bin/sleep)\nCWD=/tmp",
         "hint": "printf 'EXE=%s\\nCWD=%s\\n' \"$(readlink \"/proc/$pid/exe\")\" \"$(readlink \"/proc/$pid/cwd\")\"",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\nexe=$(readlink \"/proc/${pid}/exe\")\ncwd=$(readlink \"/proc/${pid}/cwd\")\nprintf 'EXE=%s\\nCWD=%s\\n' \"$exe\" \"$cwd\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_5.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_5.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_5.sh 不存在或不可执行'; exit 1; }\n(cd /tmp && exec sleep 10) &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true' EXIT\nsleep 0.1\nout=$(\"$s\" \"$p\")\ngrep -qE '^EXE=.*/sleep$' <<< \"$out\" || { echo \"FAIL: EXE 行不符:\\n$out\"; exit 1; }\ngrep -qx 'CWD=/tmp' <<< \"$out\" || { echo \"FAIL: CWD 应为 /tmp:\\n$out\"; exit 1; }\necho 'PASS: 进程 exe 与 cwd 现场还原成功！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\npid=\"$1\"\nexe=$(readlink \"/proc/${pid}/exe\")\ncwd=$(readlink \"/proc/${pid}/cwd\")\nprintf 'EXE=%s\\nCWD=%s\\n' \"$exe\" \"$cwd\"\nEOF\nchmod +x ~/lab/workspace/a8_5.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_5.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_5.sh 不存在或不可执行'; exit 1; }\n(cd /tmp && exec sleep 10) &\np=$!\ntrap 'kill \"$p\" 2>/dev/null || true; wait \"$p\" 2>/dev/null || true' EXIT\nsleep 0.1\nout=$(\"$s\" \"$p\")\ngrep -qE '^EXE=.*/sleep$' <<< \"$out\" || { echo \"FAIL: EXE 行不符:\\n$out\"; exit 1; }\ngrep -qx 'CWD=/tmp' <<< \"$out\" || { echo \"FAIL: CWD 应为 /tmp:\\n$out\"; exit 1; }\necho 'PASS: 进程 exe 与 cwd 现场还原成功！'",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-6",
         "title": "定制带时间戳与函数名的 PS4 调试追踪",
         "difficulty": "实战",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_6.sh`：设置 `PS4='+[${EPOCHREALTIME}] ${BASH_SOURCE##*/}:${LINENO}:${FUNCNAME[0]:-main}: '` 并开启 `set -x`，调用函数 `work()` 向 stdout 输出 `DONE`，最后 `set +x`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_6.sh`：设置 `PS4='+[${EPOCHREALTIME}] ${BASH_SOURCE##*/}:${LINENO}:${FUNCNAME[0]:-main}: '` 并开启 `set -x`，调用函数 `work()` 向 stdout 输出 `DONE`，最后 `set +x`。",
         "expected": "stdout 为 DONE；stderr 包含时间戳、a8_6.sh、行号与 :work:",
         "hint": "export PS4='+[${EPOCHREALTIME}] ${BASH_SOURCE##*/}:${LINENO}:${FUNCNAME[0]:-main}: '（注意用单引号延迟展开！）",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_6.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexport PS4='+[${EPOCHREALTIME}] ${BASH_SOURCE##*/}:${LINENO}:${FUNCNAME[0]:-main}: '\nwork() {\n    echo \"DONE\"\n}\nset -x\nwork\nset +x\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_6.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_6.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_6.sh 不存在或不可执行'; exit 1; }\nerrf=$(mktemp)\ntrap 'rm -f \"$errf\"' EXIT\nout=$(\"$s\" 2>\"$errf\")\n[[ \"$out\" == 'DONE' ]] || { echo \"FAIL: stdout 期望 DONE，实际 '$out'\"; exit 1; }\ngrep -qE '\\+\\[[0-9]+\\.[0-9]+\\] a8_6\\.sh:[0-9]+:work:' \"$errf\" || { echo \"FAIL: stderr 未包含预期的 PS4 格式:\\n$(cat \"$errf\")\"; exit 1; }\necho 'PASS: 定制 PS4 时间戳与函数名追踪验证通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_6.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexport PS4='+[${EPOCHREALTIME}] ${BASH_SOURCE##*/}:${LINENO}:${FUNCNAME[0]:-main}: '\nwork() {\n    echo \"DONE\"\n}\nset -x\nwork\nset +x\nEOF\nchmod +x ~/lab/workspace/a8_6.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_6.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_6.sh 不存在或不可执行'; exit 1; }\nerrf=$(mktemp)\ntrap 'rm -f \"$errf\"' EXIT\nout=$(\"$s\" 2>\"$errf\")\n[[ \"$out\" == 'DONE' ]] || { echo \"FAIL: stdout 期望 DONE，实际 '$out'\"; exit 1; }\ngrep -qE '\\+\\[[0-9]+\\.[0-9]+\\] a8_6\\.sh:[0-9]+:work:' \"$errf\" || { echo \"FAIL: stderr 未包含预期的 PS4 格式:\\n$(cat \"$errf\")\"; exit 1; }\necho 'PASS: 定制 PS4 时间戳与函数名追踪验证通过！'",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-7",
         "title": "BASH_XTRACEFD 隔离追踪日志与业务 stderr",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_7.sh`：接收 `<trace_file>`。将 FD 5 打开指向 `<trace_file>` 并设置 `BASH_XTRACEFD=5`，开启 `set -x` 后向 stdout 输出 `STDOUT_MSG`、向 stderr 输出 `STDERR_MSG`，再关闭 `set +x` 与 FD 5。确保业务 stderr 绝对纯净，不含任何 `+ ` 追踪行！",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_7.sh`：接收 `<trace_file>`。将 FD 5 打开指向 `<trace_file>` 并设置 `BASH_XTRACEFD=5`，开启 `set -x` 后向 stdout 输出 `STDOUT_MSG`、向 stderr 输出 `STDERR_MSG`，再关闭 `set +x` 与 FD 5。确保业务 stderr 绝对纯净，不含任何 `+ ` 追踪行！",
         "expected": "stdout=STDOUT_MSG, stderr=STDERR_MSG (无 trace 污染), trace_file 含 + 追踪行",
         "hint": "exec 5>\"$1\"; BASH_XTRACEFD=5; set -x; echo STDOUT_MSG; echo STDERR_MSG >&2; set +x; exec 5>&-",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec 5>\"$1\"\nBASH_XTRACEFD=5\nset -x\necho \"STDOUT_MSG\"\necho \"STDERR_MSG\" >&2\nset +x\nexec 5>&-\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_7.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_7.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_7.sh 不存在或不可执行'; exit 1; }\ntf=$(mktemp); ef=$(mktemp)\ntrap 'rm -f \"$tf\" \"$ef\"' EXIT\nout=$(\"$s\" \"$tf\" 2>\"$ef\")\nerr=$(cat \"$ef\")\n[[ \"$out\" == 'STDOUT_MSG' ]] || { echo \"FAIL: stdout 不符: '$out'\"; exit 1; }\n[[ \"$err\" == 'STDERR_MSG' ]] || { echo \"FAIL: stderr 被 trace 污染: '$err'\"; exit 1; }\ngrep -q 'STDOUT_MSG' \"$tf\" || { echo 'FAIL: trace_file 未记录追踪日志'; exit 1; }\necho 'PASS: BASH_XTRACEFD 完美隔离追踪日志与业务 stderr！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec 5>\"$1\"\nBASH_XTRACEFD=5\nset -x\necho \"STDOUT_MSG\"\necho \"STDERR_MSG\" >&2\nset +x\nexec 5>&-\nEOF\nchmod +x ~/lab/workspace/a8_7.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_7.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_7.sh 不存在或不可执行'; exit 1; }\ntf=$(mktemp); ef=$(mktemp)\ntrap 'rm -f \"$tf\" \"$ef\"' EXIT\nout=$(\"$s\" \"$tf\" 2>\"$ef\")\nerr=$(cat \"$ef\")\n[[ \"$out\" == 'STDOUT_MSG' ]] || { echo \"FAIL: stdout 不符: '$out'\"; exit 1; }\n[[ \"$err\" == 'STDERR_MSG' ]] || { echo \"FAIL: stderr 被 trace 污染: '$err'\"; exit 1; }\ngrep -q 'STDOUT_MSG' \"$tf\" || { echo 'FAIL: trace_file 未记录追踪日志'; exit 1; }\necho 'PASS: BASH_XTRACEFD 完美隔离追踪日志与业务 stderr！'",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-8",
         "title": "EPOCHREALTIME 零子进程毫秒级计时",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_8.sh`：严禁调用外部 `date` 命令，仅利用 Bash 5 内置 `$EPOCHREALTIME` 测量 `sleep 0.12` 的真实耗时（整数毫秒），输出 `ELAPSED_MS=<整数>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_8.sh`：严禁调用外部 `date` 命令，仅利用 Bash 5 内置 `$EPOCHREALTIME` 测量 `sleep 0.12` 的真实耗时（整数毫秒），输出 `ELAPSED_MS=<整数>`。",
         "expected": "ELAPSED_MS=<80..1000 之间的整数>",
         "hint": "用 pure Bash 切分秒与微秒：IFS=. read -r s1 u1 <<< \"$EPOCHREALTIME\"，换算毫秒 (( 10#$s1 * 1000 + 10#${u1:0:3} ))。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\nIFS=. read -r s1 u1 <<< \"$EPOCHREALTIME\"\nsleep 0.12\nIFS=. read -r s2 u2 <<< \"$EPOCHREALTIME\"\nms=$(( (10#$s2 * 1000 + 10#${u2:0:3}) - (10#$s1 * 1000 + 10#${u1:0:3}) ))\nprintf 'ELAPSED_MS=%d\\n' \"$ms\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_8.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_8.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_8.sh 不存在或不可执行'; exit 1; }\ngrep -q 'EPOCHREALTIME' \"$s\" || { echo 'FAIL: 未使用 EPOCHREALTIME'; exit 1; }\ngrep -qE '(^|[^a-zA-Z0-9_])date([^a-zA-Z0-9_]|$)' \"$s\" && { echo 'FAIL: 不得调用外部 date 命令'; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" =~ ^ELAPSED_MS=([0-9]+)$ ]] || { echo \"FAIL: 输出格式不符: '$out'\"; exit 1; }\nms=${BASH_REMATCH[1]}\n(( ms >= 80 && ms <= 1500 )) || { echo \"FAIL: 耗时不在合理范围 (80..1500ms): $ms\"; exit 1; }\necho \"PASS: EPOCHREALTIME 零子进程毫秒计时通过 (${ms}ms)！\"",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\nIFS=. read -r s1 u1 <<< \"$EPOCHREALTIME\"\nsleep 0.12\nIFS=. read -r s2 u2 <<< \"$EPOCHREALTIME\"\nms=$(( (10#$s2 * 1000 + 10#${u2:0:3}) - (10#$s1 * 1000 + 10#${u1:0:3}) ))\nprintf 'ELAPSED_MS=%d\\n' \"$ms\"\nEOF\nchmod +x ~/lab/workspace/a8_8.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_8.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_8.sh 不存在或不可执行'; exit 1; }\ngrep -q 'EPOCHREALTIME' \"$s\" || { echo 'FAIL: 未使用 EPOCHREALTIME'; exit 1; }\ngrep -qE '(^|[^a-zA-Z0-9_])date([^a-zA-Z0-9_]|$)' \"$s\" && { echo 'FAIL: 不得调用外部 date 命令'; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" =~ ^ELAPSED_MS=([0-9]+)$ ]] || { echo \"FAIL: 输出格式不符: '$out'\"; exit 1; }\nms=${BASH_REMATCH[1]}\n(( ms >= 80 && ms <= 1500 )) || { echo \"FAIL: 耗时不在合理范围 (80..1500ms): $ms\"; exit 1; }\necho \"PASS: EPOCHREALTIME 零子进程毫秒计时通过 (${ms}ms)！\"",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-9",
         "title": "自动剖析 Trace 日志定位最慢语句行号",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_9.sh`：接收 `<trace_file>`（每行格式为 `+<epoch_sec>.<usec> <lineno> <command>`）。计算每条语句到下一条语句的时间差，找出耗时最长的那条语句的行号并输出 `SLOWEST_LINE=<lineno>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_9.sh`：接收 `<trace_file>`（每行格式为 `+<epoch_sec>.<usec> <lineno> <command>`）。计算每条语句到下一条语句的时间差，找出耗时最长的那条语句的行号并输出 `SLOWEST_LINE=<lineno>`。",
         "expected": "对含 0.45s 慢查询的第 20 行 trace 输出 SLOWEST_LINE=20",
         "hint": "awk 中去掉 $1 开头的 +，记录上一行的 prev_t 与 prev_line，用 cur_t - prev_t 更新最大耗时及对应行号。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nawk '\n/^\\+[0-9]+\\.[0-9]+/ {\n    t = substr($1, 2) + 0\n    ln = $2\n    if (NR > 1) {\n        dt = t - prev_t\n        if (dt > max_dt) { max_dt = dt; max_ln = prev_ln }\n    }\n    prev_t = t; prev_ln = ln\n}\nEND { printf \"SLOWEST_LINE=%s\\n\", max_ln }\n' \"$1\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_9.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_9.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_9.sh 不存在或不可执行'; exit 1; }\ntf=$(mktemp)\ntrap 'rm -f \"$tf\"' EXIT\ncat <<'EOF' > \"$tf\"\n+1700000000.100000 10 echo start\n+1700000000.110000 20 slow_query\n+1700000000.560000 30 echo mid\n+1700000000.570000 40 echo end\nEOF\nout=$(\"$s\" \"$tf\")\n[[ \"$out\" == 'SLOWEST_LINE=20' ]] || { echo \"FAIL: 期望 SLOWEST_LINE=20，实际 '$out'\"; exit 1; }\necho 'PASS: Trace 耗时剖析精准定位最慢行号！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nawk '\n/^\\+[0-9]+\\.[0-9]+/ {\n    t = substr($1, 2) + 0\n    ln = $2\n    if (NR > 1) {\n        dt = t - prev_t\n        if (dt > max_dt) { max_dt = dt; max_ln = prev_ln }\n    }\n    prev_t = t; prev_ln = ln\n}\nEND { printf \"SLOWEST_LINE=%s\\n\", max_ln }\n' \"$1\"\nEOF\nchmod +x ~/lab/workspace/a8_9.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_9.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_9.sh 不存在或不可执行'; exit 1; }\ntf=$(mktemp)\ntrap 'rm -f \"$tf\"' EXIT\ncat <<'EOF' > \"$tf\"\n+1700000000.100000 10 echo start\n+1700000000.110000 20 slow_query\n+1700000000.560000 30 echo mid\n+1700000000.570000 40 echo end\nEOF\nout=$(\"$s\" \"$tf\")\n[[ \"$out\" == 'SLOWEST_LINE=20' ]] || { echo \"FAIL: 期望 SLOWEST_LINE=20，实际 '$out'\"; exit 1; }\necho 'PASS: Trace 耗时剖析精准定位最慢行号！'",
         "setup_commands": []
       },
       {
         "id": "a8-proc-profiling-10",
         "title": "综合实战：全链路可观测性包装器",
         "difficulty": "进阶",
-        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a8_10.sh`：接收 `<report_file>` 和 `<trace_file>`。\n1. 记录起始 `EPOCHREALTIME`，用 `BASH_XTRACEFD=5` 将 `set -x` 追踪日志定向到 `<trace_file>`（`PS4='+[${EPOCHREALTIME}] L${LINENO}: '`）；\n2. 执行 `sleep 0.05` 并向 stdout 输出 `WORK_OK`；\n3. 关闭 `set +x` 与 FD 5，计算耗时毫秒，读取 `/proc/$$/fd` 数量与 `<trace_file>` 行数，将以下 4 行指标写入 `<report_file>`：\n   `PID=<pid>`\n   `ELAPSED_MS=<ms>`\n   `FD_COUNT=<n>`\n   `TRACE_LINES=<n>`。",
+        "prompt": "创建可执行脚本 `~/lab/workspace/a8_10.sh`：接收 `<report_file>` 和 `<trace_file>`。\n1. 记录起始 `EPOCHREALTIME`，用 `BASH_XTRACEFD=5` 将 `set -x` 追踪日志定向到 `<trace_file>`（`PS4='+[${EPOCHREALTIME}] L${LINENO}: '`）；\n2. 执行 `sleep 0.05` 并向 stdout 输出 `WORK_OK`；\n3. 关闭 `set +x` 与 FD 5，计算耗时毫秒，读取 `/proc/$$/fd` 数量与 `<trace_file>` 行数，将以下 4 行指标写入 `<report_file>`：\n   `PID=<pid>`\n   `ELAPSED_MS=<ms>`\n   `FD_COUNT=<n>`\n   `TRACE_LINES=<n>`。",
         "expected": "stdout=WORK_OK；report_file 含 4 项有效数字指标；trace_file 非空",
         "hint": "组合 BASH_XTRACEFD=5 + EPOCHREALTIME 毫秒差 + ls -1 /proc/$$/fd | wc -l + wc -l < trace_file。",
-        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a8_10.sh\n#!/usr/bin/env bash\nset -euo pipefail\nreport=\"$1\"\ntrace=\"$2\"\nIFS=. read -r s1 u1 <<< \"$EPOCHREALTIME\"\nexec 5>\"$trace\"\nBASH_XTRACEFD=5\nPS4='+[${EPOCHREALTIME}] L${LINENO}: '\nset -x\nsleep 0.05\necho \"WORK_OK\"\nset +x\nexec 5>&-\nIFS=. read -r s2 u2 <<< \"$EPOCHREALTIME\"\nms=$(( (10#$s2 * 1000 + 10#${u2:0:3}) - (10#$s1 * 1000 + 10#${u1:0:3}) ))\nfd_cnt=$(ls -1 \"/proc/$$/fd\" | wc -l)\ntr_lines=$(wc -l < \"$trace\")\nprintf 'PID=%d\\nELAPSED_MS=%d\\nFD_COUNT=%d\\nTRACE_LINES=%d\\n' \"$$\" \"$ms\" \"$fd_cnt\" \"$tr_lines\" > \"$report\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a8_10.sh",
-        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a8_10.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_10.sh 不存在或不可执行'; exit 1; }\nrf=$(mktemp); tf=$(mktemp)\ntrap 'rm -f \"$rf\" \"$tf\"' EXIT\nout=$(\"$s\" \"$rf\" \"$tf\")\n[[ \"$out\" == 'WORK_OK' ]] || { echo \"FAIL: stdout 期望 WORK_OK，实际 '$out'\"; exit 1; }\nfor k in PID ELAPSED_MS FD_COUNT TRACE_LINES; do\n    grep -qE \"^${k}=[0-9]+$\" \"$rf\" || { echo \"FAIL: report 缺少有效 ${k} 行:\\n$(cat \"$rf\")\"; exit 1; }\ndone\n[[ -s \"$tf\" ]] || { echo 'FAIL: trace_file 为空'; exit 1; }\necho 'PASS: 全链路可观测性包装器验证通过！'",
+        "solution": "cat <<'EOF' > ~/lab/workspace/a8_10.sh\n#!/usr/bin/env bash\nset -euo pipefail\nreport=\"$1\"\ntrace=\"$2\"\nIFS=. read -r s1 u1 <<< \"$EPOCHREALTIME\"\nexec 5>\"$trace\"\nBASH_XTRACEFD=5\nPS4='+[${EPOCHREALTIME}] L${LINENO}: '\nset -x\nsleep 0.05\necho \"WORK_OK\"\nset +x\nexec 5>&-\nIFS=. read -r s2 u2 <<< \"$EPOCHREALTIME\"\nms=$(( (10#$s2 * 1000 + 10#${u2:0:3}) - (10#$s1 * 1000 + 10#${u1:0:3}) ))\nfd_cnt=$(ls -1 \"/proc/$$/fd\" | wc -l)\ntr_lines=$(wc -l < \"$trace\")\nprintf 'PID=%d\\nELAPSED_MS=%d\\nFD_COUNT=%d\\nTRACE_LINES=%d\\n' \"$$\" \"$ms\" \"$fd_cnt\" \"$tr_lines\" > \"$report\"\nEOF\nchmod +x ~/lab/workspace/a8_10.sh",
+        "verify_cmd": "s=\"$HOME/lab/workspace/a8_10.sh\"\n[[ -x \"$s\" ]] || { echo 'FAIL: a8_10.sh 不存在或不可执行'; exit 1; }\nrf=$(mktemp); tf=$(mktemp)\ntrap 'rm -f \"$rf\" \"$tf\"' EXIT\nout=$(\"$s\" \"$rf\" \"$tf\")\n[[ \"$out\" == 'WORK_OK' ]] || { echo \"FAIL: stdout 期望 WORK_OK，实际 '$out'\"; exit 1; }\nfor k in PID ELAPSED_MS FD_COUNT TRACE_LINES; do\n    grep -qE \"^${k}=[0-9]+$\" \"$rf\" || { echo \"FAIL: report 缺少有效 ${k} 行:\\n$(cat \"$rf\")\"; exit 1; }\ndone\n[[ -s \"$tf\" ]] || { echo 'FAIL: trace_file 为空'; exit 1; }\necho 'PASS: 全链路可观测性包装器验证通过！'",
         "setup_commands": []
       }
     ]

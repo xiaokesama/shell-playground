@@ -19,9 +19,13 @@ desktop.ini
 *.swo
 *~
 
-# Logs & local lab runtime outputs
+# Logs, SQLite & local lab runtime outputs
 *.log
-shell-interactive-lab/
+*.db
+*.db-journal
+*.db-wal
+data_store/
+lab/
 workspace/
 tmp/
 .env

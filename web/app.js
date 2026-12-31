@@ -22,6 +22,11 @@
     currentExerciseId: null,
     lastLessonByTrack: {},
     completedExercises: new Set(),
+    authRequired: false,
+    authenticated: false,
+    user: null,
+    authMode: 'login', // 'login' | 'register'
+    appStarted: false,
     ws: null,
     wsConnected: false,
     reconnectTimer: null,
@@ -51,6 +56,20 @@
   const elTerminalPane = document.getElementById('terminal-pane');
   const elSplitHandle = document.getElementById('split-handle');
   const elToast = document.getElementById('toast');
+  const elUserChip = document.getElementById('user-chip');
+  const elUserChipName = document.getElementById('user-chip-name');
+  const elBtnLogout = document.getElementById('btn-logout');
+  const elBtnClearProgress = document.getElementById('btn-clear-progress');
+  const elAuthOverlay = document.getElementById('auth-overlay');
+  const elAuthTabLogin = document.getElementById('auth-tab-login');
+  const elAuthTabRegister = document.getElementById('auth-tab-register');
+  const elAuthForm = document.getElementById('auth-form');
+  const elAuthUsername = document.getElementById('auth-username');
+  const elAuthPassword = document.getElementById('auth-password');
+  const elAuthInviteWrap = document.getElementById('auth-invite-wrap');
+  const elAuthInviteCode = document.getElementById('auth-invite-code');
+  const elAuthError = document.getElementById('auth-error');
+  const elAuthSubmitBtn = document.getElementById('auth-submit-btn');
 
   // ---------- Utilities ----------
 
@@ -159,6 +178,8 @@
   }
 
   function saveProgress() {
+    // In authenticated multi-user mode, SQLite on the server is the source of truth
+    if (state.authenticated) return;
     try {
       localStorage.setItem(STORAGE_COMPLETED_EX_KEY, JSON.stringify([...state.completedExercises]));
     } catch {
@@ -1127,7 +1148,7 @@
         if (state.currentLessonId) {
           prepareLessonInTerminal(state.currentLessonId);
         }
-        showToast('实验环境已重置并重新注入本课变量');
+        showToast('已还原官方样本文件并重新注入本课环境（workspace 中你的文件已保留）', 3000);
       } catch {
         showToast('重置实验环境失败，请检查后端服务');
       } finally {
@@ -1149,22 +1170,115 @@
       if (state.currentLessonId) {
         prepareLessonInTerminal(state.currentLessonId);
         focusTerminal();
-        showToast('已重新注入本课前置环境');
+        showToast('已还原官方样本文件并重新注入本课环境（workspace 中你的文件已保留）', 3000);
       }
     });
 
     document.getElementById('btn-term-reconnect').addEventListener('click', () => {
       connectWebSocket(true);
     });
+
+    if (elBtnLogout) {
+      elBtnLogout.addEventListener('click', async () => {
+        elBtnLogout.disabled = true;
+        try {
+          await fetch('/api/auth/logout', { method: 'POST' });
+        } catch {
+          // ignore network errors on logout
+        }
+        if (state.ws) {
+          try {
+            state.ws.onclose = null;
+            state.ws.close();
+          } catch {
+            // ignore
+          }
+        }
+        window.location.reload();
+      });
+    }
   }
 
-  // ---------- Bootstrap ----------
+  // ---------- Auth UI & Flow ----------
 
-  async function bootstrap() {
-    loadProgress();
-    initTerminal();
-    initSplitResize();
-    initToolbarEvents();
+  function updateUserHeaderUI() {
+    if (state.authenticated && state.user) {
+      elUserChipName.textContent = `👤 ${state.user.username}`;
+      elUserChip.classList.remove('hidden');
+      if (elBtnClearProgress) elBtnClearProgress.classList.add('hidden');
+    } else {
+      elUserChip.classList.add('hidden');
+      if (elBtnClearProgress) elBtnClearProgress.classList.remove('hidden');
+    }
+  }
+
+  function setAuthMode(mode) {
+    state.authMode = mode;
+    const isRegister = mode === 'register';
+    elAuthTabLogin.classList.toggle('active', !isRegister);
+    elAuthTabLogin.setAttribute('aria-selected', String(!isRegister));
+    elAuthTabRegister.classList.toggle('active', isRegister);
+    elAuthTabRegister.setAttribute('aria-selected', String(isRegister));
+    elAuthInviteWrap.classList.toggle('hidden', !isRegister);
+    elAuthInviteCode.required = isRegister;
+    elAuthPassword.autocomplete = isRegister ? 'new-password' : 'current-password';
+    elAuthSubmitBtn.textContent = isRegister ? '注册并开启专属沙箱' : '登录并进入终端';
+    elAuthError.classList.add('hidden');
+    elAuthError.textContent = '';
+  }
+
+  function showAuthError(msg) {
+    elAuthError.textContent = msg;
+    elAuthError.classList.remove('hidden');
+  }
+
+  function initAuthModal() {
+    elAuthTabLogin.addEventListener('click', () => setAuthMode('login'));
+    elAuthTabRegister.addEventListener('click', () => setAuthMode('register'));
+
+    elAuthForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      elAuthError.classList.add('hidden');
+      elAuthSubmitBtn.disabled = true;
+
+      const username = elAuthUsername.value.trim();
+      const password = elAuthPassword.value;
+      const invite_code = elAuthInviteCode.value.trim();
+      const isRegister = state.authMode === 'register';
+      const endpoint = isRegister ? '/api/auth/register' : '/api/auth/login';
+      const body = isRegister ? { username, password, invite_code } : { username, password };
+
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          showAuthError(data.error || (isRegister ? '注册失败，请检查输入信息' : '用户名或密码错误'));
+          return;
+        }
+
+        state.authenticated = true;
+        state.user = data.user || { username };
+        state.completedExercises = new Set(Array.isArray(data.progress) ? data.progress : []);
+        elAuthOverlay.classList.add('hidden');
+        updateUserHeaderUI();
+        showToast(isRegister ? `欢迎加入，${state.user.username}！专属 ~/lab 已就绪` : `欢迎回来，${state.user.username}！`);
+        await startPlaygroundSession();
+      } catch (err) {
+        showAuthError(`请求失败：${err.message || String(err)}`);
+      } finally {
+        elAuthSubmitBtn.disabled = false;
+      }
+    });
+  }
+
+  async function startPlaygroundSession() {
+    if (state.appStarted) return;
+    state.appStarted = true;
+
     connectWebSocket(false);
 
     try {
@@ -1174,7 +1288,6 @@
       state.lessons = Array.isArray(data.lessons) ? data.lessons : [];
 
       if (state.lessons.length > 0) {
-        // Ensure active track has lessons; fall back to first available track
         if (getTrackLessons(state.currentTrack).length === 0) {
           const firstNonEmpty = TRACKS.find((t) => getTrackLessons(t.key).length > 0);
           state.currentTrack = firstNonEmpty ? firstNonEmpty.key : 'intermediate';
@@ -1193,6 +1306,45 @@
         </div>
       `;
     }
+  }
+
+  // ---------- Bootstrap ----------
+
+  async function bootstrap() {
+    loadProgress();
+    initTerminal();
+    initSplitResize();
+    initToolbarEvents();
+    initAuthModal();
+
+    // Check auth status BEFORE connecting WebSocket terminal
+    try {
+      const resp = await fetch('/api/auth/me');
+      if (resp.ok) {
+        const me = await resp.json();
+        state.authRequired = Boolean(me.auth_required);
+        state.authenticated = Boolean(me.authenticated);
+        state.user = me.user || null;
+
+        if (state.authenticated) {
+          state.completedExercises = new Set(Array.isArray(me.progress) ? me.progress : []);
+        }
+        updateUserHeaderUI();
+
+        if (state.authRequired && !state.authenticated) {
+          setConnectionStatus('disconnected');
+          elConnText.textContent = '待登录';
+          setAuthMode('login');
+          elAuthOverlay.classList.remove('hidden');
+          elAuthUsername.focus();
+          return;
+        }
+      }
+    } catch {
+      // Fallback to single-user local mode if /api/auth/me is unavailable
+    }
+
+    await startPlaygroundSession();
   }
 
   bootstrap();
