@@ -24,6 +24,8 @@
   --accent-green-bg: rgba(34, 197, 94, 0.12);
   --accent-amber: #f59e0b;
   --accent-amber-bg: rgba(245, 158, 11, 0.12);
+  --accent-purple: #a855f7;
+  --accent-purple-bg: rgba(168, 85, 247, 0.14);
   --accent-red: #ef4444;
   --accent-red-bg: rgba(239, 68, 68, 0.12);
 
@@ -312,13 +314,99 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border-subtle);
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.6px;
   color: var(--text-secondary);
+}
+
+/* 3-Track Level Switcher */
+.track-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 8px 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(9, 13, 20, 0.35);
+}
+.track-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-code);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.track-tab:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.track-tab-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.track-tab-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.track-tab.active.track-beginner {
+  background: var(--accent-green-bg);
+  border-color: rgba(34, 197, 94, 0.5);
+  color: #86efac;
+}
+.track-tab.active.track-beginner .track-tab-count {
+  color: #4ade80;
+}
+.track-tab.active.track-intermediate {
+  background: var(--accent-blue-bg);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #bae6fd;
+}
+.track-tab.active.track-intermediate .track-tab-count {
+  color: #38bdf8;
+}
+.track-tab.active.track-advanced {
+  background: var(--accent-purple-bg);
+  border-color: rgba(168, 85, 247, 0.55);
+  color: #e9d5ff;
+}
+.track-tab.active.track-advanced .track-tab-count {
+  color: #c084fc;
+}
+
+/* Level Pills on Lesson Header */
+.level-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+.level-pill-beginner {
+  background: var(--accent-green-bg);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+.level-pill-intermediate {
+  background: var(--accent-blue-bg);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.35);
+}
+.level-pill-advanced {
+  background: var(--accent-purple-bg);
+  color: #c084fc;
+  border-color: rgba(168, 85, 247, 0.4);
 }
 
 .lesson-nav {

@@ -10,6 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     coreutils \
     curl \
+    diffutils \
+    file \
     findutils \
     gawk \
     grep \
@@ -18,9 +20,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     jq \
     procps \
     python3 \
+    rsync \
     sed \
     tar \
+    unzip \
     util-linux \
+    zip \
     && rm -rf /var/lib/apt/lists/*
 
 # Create a non-root learner account with a clean bash environment

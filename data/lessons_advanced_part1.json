@@ -1,0 +1,630 @@
+[
+  {
+    "id": "a1-expansion-subshell",
+    "level": "advanced",
+    "order": 1,
+    "module": "高级篇 · 底层执行与流控制",
+    "title": "Bash 展开顺序、Subshell 与进程替换 ($BASHPID, < <(...))",
+    "summary": "深入理解 Bash 展开流水线、管道子 Shell 变量丢失根因、$BASHPID 与 $$ 差异，以及进程替换 < <(...) 的工程解法。",
+    "estimated_minutes": 15,
+    "env_badges": [
+      "目录: ~/shell-interactive-lab/workspace",
+      "样本日志: ../logs/app.log 与 ../logs/access.log"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace"
+    ],
+    "sections": [
+      {
+        "heading": "管道 Subshell 变量丢失与进程替换解法",
+        "body_md": "在 Bash 中，管道 `cmd | while read ...` 默认在**子 Shell（Subshell）**中运行 `while` 循环，循环内修改的变量在管道结束后全部丢失！\n\n**高级工程师标准解法：进程替换 `< <(...)`**：\n```bash\ncount=0\nwhile IFS= read -r line; do\n    (( ++count ))\ndone < <(grep 'ERROR' ~/shell-interactive-lab/logs/app.log)\necho \"$count\"  # 变量保留在当前 Shell 中！\n```"
+      },
+      {
+        "heading": "$$ vs $BASHPID 与高级参数展开",
+        "body_md": "- `$$` 永远是**顶层父 Shell** 的 PID（即使在 `( ... )` 子 Shell 中也不变）；`$BASHPID` 才是当前真正执行进程的 PID。\n- 高级参数展开（零外部子进程）：\n  - `${path##*/}`（basename）、`${path%/*}`（dirname）、`${file%.*}`（去后缀）\n  - `${var//old/new}`（全局替换）、`${!prefix*}`（按前缀列变量名）、`${!ref}`（间接引用）"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "对比 $$ 与 $BASHPID 在子 Shell 中的区别",
+        "cmd": "echo \"parent: $$ / $BASHPID\"; ( echo \"subshell: $$ / $BASHPID\" )",
+        "explain": "子 Shell 中 $$ 不变，但 $BASHPID 变成了新 fork 出的子进程 PID"
+      },
+      {
+        "label": "用进程替换 diff 对比两个命令的实时输出",
+        "cmd": "diff -u <(printf 'a\\nb\\n') <(printf 'a\\nc\\n') || true",
+        "explain": "<(...) 把命令输出映射为 /dev/fd/N 虚拟文件，无需落盘临时文件"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "a1-expansion-subshell-1",
+        "title": "验证$$与$BASHPID差异",
+        "difficulty": "入门",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a1_1.sh`：在子 Shell `( ... )` 中判断 `[[ \"$$\" != \"$BASHPID\" ]]`，成立则输出 `SUBSHELL_DETECTED`。",
+        "expected": "SUBSHELL_DETECTED",
+        "hint": "( [[ \"$$\" != \"$BASHPID\" ]] && echo SUBSHELL_DETECTED )",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a1_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\n(\n    if [[ \"$$\" != \"$BASHPID\" ]]; then\n        echo \"SUBSHELL_DETECTED\"\n    fi\n)\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a1_1.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a1_1.sh\"\n[[ -x \"$s\" && \"$(\"$s\")\" == \"SUBSHELL_DETECTED\" ]] || { echo \"FAIL: 未正确检测子 Shell\"; exit 1; }\ngrep -q 'BASHPID' \"$s\" || { echo \"FAIL: 必须使用 $BASHPID\"; exit 1; }\necho \"PASS: $$ 与 $BASHPID 差异验证通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-2",
+        "title": "纯参数展开提取路径各部分",
+        "difficulty": "入门",
+        "prompt": "已知路径 `p=\"/var/log/nginx/access.2026.log\"`，**仅使用 Bash 参数展开**（不调用 `basename`/`dirname`），将 `dir=/var/log/nginx`、`base=access.2026.log`、`stem=access.2026` 三行写入 `~/shell-interactive-lab/workspace/a1_2.txt`。",
+        "expected": "dir=/var/log/nginx\nbase=access.2026.log\nstem=access.2026",
+        "hint": "dir=${p%/*}; base=${p##*/}; stem=${base%.*}",
+        "solution": "p=\"/var/log/nginx/access.2026.log\"; base=\"${p##*/}\"; printf 'dir=%s\\nbase=%s\\nstem=%s\\n' \"${p%/*}\" \"$base\" \"${base%.*}\" > ~/shell-interactive-lab/workspace/a1_2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a1_2.txt\"\nexpected=$'dir=/var/log/nginx\\nbase=access.2026.log\\nstem=access.2026'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 输出不匹配\"; exit 1; }\necho \"PASS: 纯 Bash 参数展开路径切片通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-3",
+        "title": "用< <(...)修复管道变量丢失",
+        "difficulty": "实战",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a1_3.sh`：使用 `while IFS= read -r line; do ... done < <(grep 'ERROR' ...)` 统计 `~/shell-interactive-lab/logs/app.log` 中 ERROR 行数并输出 `ERRORS=4`（确保计数器在循环外生效）。",
+        "expected": "ERRORS=4",
+        "hint": "注意不要用 grep ... | while，必须用 done < <(grep ...)。",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a1_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\ncount=0\nwhile IFS= read -r _; do\n    (( ++count ))\ndone < <(grep 'ERROR' \"$HOME/shell-interactive-lab/logs/app.log\")\nprintf 'ERRORS=%d\\n' \"$count\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a1_3.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a1_3.sh\"\n[[ -x \"$s\" && \"$(\"$s\")\" == \"ERRORS=4\" ]] || { echo \"FAIL: 期望输出 ERRORS=4\"; exit 1; }\ngrep -q '< <(' \"$s\" || { echo \"FAIL: 必须使用进程替换 < <(...)\"; exit 1; }\necho \"PASS: 进程替换解决 Subshell 变量丢失通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-4",
+        "title": "双进程替换diff无临时文件",
+        "difficulty": "实战",
+        "prompt": "不创建任何中间临时文件，使用 `comm -12 <(awk ... | sort -u) <(awk ... | sort -u)` 找出 `~/shell-interactive-lab/logs/access.log` 中**既触发过 200 又触发过 500** 的客户端 IP，写入 `~/shell-interactive-lab/workspace/a1_4.txt`。",
+        "expected": "192.168.1.10\n192.168.1.11",
+        "hint": "comm -12 <(awk '$9==200{print $1}' access.log | sort -u) <(awk '$9==500{print $1}' access.log | sort -u)",
+        "solution": "comm -12 <(awk '$9==200{print $1}' ~/shell-interactive-lab/logs/access.log | sort -u) <(awk '$9==500{print $1}' ~/shell-interactive-lab/logs/access.log | sort -u) > ~/shell-interactive-lab/workspace/a1_4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a1_4.txt\"\nexpected=$'192.168.1.10\\n192.168.1.11'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 期望 192.168.1.10 与 192.168.1.11，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: 双进程替换求交集通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-5",
+        "title": "mapfile零循环读入数组",
+        "difficulty": "实战",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a1_5.sh`：用 `mapfile -t arr < <(...)` 将 `~/shell-interactive-lab/logs/app.log` 中所有 `WARN` 行读入数组，输出 `COUNT=<数组长度>` 和 `FIRST=<第1行>`。",
+        "expected": "COUNT=2 与第一条 WARN 日志",
+        "hint": "mapfile -t arr < <(grep 'WARN' ...); printf 'COUNT=%d\\nFIRST=%s\\n' \"${#arr[@]}\" \"${arr[0]}\"",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a1_5.sh\n#!/usr/bin/env bash\nset -euo pipefail\nmapfile -t arr < <(grep 'WARN' \"$HOME/shell-interactive-lab/logs/app.log\")\nprintf 'COUNT=%d\\nFIRST=%s\\n' \"${#arr[@]}\" \"${arr[0]}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a1_5.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a1_5.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: a1_5.sh 不存在或不可执行\"; exit 1; }\ngrep -q 'mapfile' \"$s\" || { echo \"FAIL: 必须使用 mapfile\"; exit 1; }\nout=$(\"$s\")\ngrep -q '^COUNT=2$' <<< \"$out\" && grep -q 'redis latency high' <<< \"$out\" || { echo \"FAIL: 输出不符合预期:\\n$out\"; exit 1; }\necho \"PASS: mapfile 读入数组通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-6",
+        "title": "子Shell隔离cd与umask",
+        "difficulty": "实战",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a1_6.sh`：记录进入前 `$PWD`，在 `( cd /tmp && pwd )` 子 Shell 中切换目录并打印 `/tmp`，退出子 Shell 后再打印当前 `$PWD`，验证父 Shell 工作目录完全未变。",
+        "expected": "第1行为 /tmp，第2行为原始目录",
+        "hint": "orig=\"$PWD\"; ( cd /tmp && pwd ); [[ \"$PWD\" == \"$orig\" ]] && echo \"UNCHANGED\"",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a1_6.sh\n#!/usr/bin/env bash\nset -euo pipefail\norig=\"$PWD\"\n( cd /tmp && pwd )\n[[ \"$PWD\" == \"$orig\" ]] && echo \"UNCHANGED\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a1_6.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a1_6.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: a1_6.sh 不存在或不可执行\"; exit 1; }\nexpected=$'/tmp\\nUNCHANGED'\n[[ \"$(cd \"$HOME/shell-interactive-lab/workspace\" && \"$s\")\" == \"$expected\" ]] || { echo \"FAIL: 输出应为 /tmp 与 UNCHANGED\"; exit 1; }\necho \"PASS: Subshell 隔离 cd 副作用验证通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-7",
+        "title": "间接引用${!var}动态取值",
+        "difficulty": "进阶",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a1_7.sh`：定义 `DB_DEV=\"10.0.0.1\"`、`DB_PROD=\"10.0.0.9\"`，接收环境名 `$1`（如 `prod`），用间接展开 `${!key}` 动态取出对应地址并输出。",
+        "expected": "./a1_7.sh prod -> 10.0.0.9; ./a1_7.sh dev -> 10.0.0.1",
+        "hint": "env_up=\"${1^^}\"; key=\"DB_${env_up}\"; printf '%s\\n' \"${!key}\"",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a1_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\nDB_DEV=\"10.0.0.1\"\nDB_PROD=\"10.0.0.9\"\nkey=\"DB_${1^^}\"\nprintf '%s\\n' \"${!key}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a1_7.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a1_7.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: a1_7.sh 不存在或不可执行\"; exit 1; }\n[[ \"$(\"$s\" prod)\" == \"10.0.0.9\" && \"$(\"$s\" dev)\" == \"10.0.0.1\" ]] || { echo \"FAIL: 动态取值结果不对\"; exit 1; }\necho 'PASS: 间接变量引用 ${!key} 通过！'",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-8",
+        "title": "nameref(local -n)传引用",
+        "difficulty": "进阶",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a1_8.sh`：编写函数 `append_item()` 使用 `local -n arr_ref=\"$1\"`（Bash 4.3+ nameref）向调用方数组追加元素，调用两次后输出数组全部元素（空格分隔）：`alpha beta`。",
+        "expected": "alpha beta",
+        "hint": "append_item() { local -n ref=\"$1\"; ref+=(\"$2\"); }",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a1_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\nappend_item() {\n    local -n ref=\"$1\"\n    ref+=(\"$2\")\n}\nmy_list=()\nappend_item my_list \"alpha\"\nappend_item my_list \"beta\"\nprintf '%s\\n' \"${my_list[*]}\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a1_8.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a1_8.sh\"\n[[ -x \"$s\" && \"$(\"$s\")\" == \"alpha beta\" ]] || { echo \"FAIL: 期望输出 'alpha beta'\"; exit 1; }\ngrep -q 'local -n' \"$s\" || { echo \"FAIL: 必须使用 local -n nameref\"; exit 1; }\necho \"PASS: Bash nameref 数组传引用通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-9",
+        "title": "输出进程替换tee分流",
+        "difficulty": "进阶",
+        "prompt": "用一条 `tee >(grep ... > file1) >(grep ... > file2) >/dev/null` 流水线，单次扫描 `~/shell-interactive-lab/logs/app.log`，同时把 `ERROR` 写入 `~/shell-interactive-lab/workspace/a1_9_err.txt`、把 `WARN` 写入 `~/shell-interactive-lab/workspace/a1_9_warn.txt`。",
+        "expected": "a1_9_err.txt 有 4 行，a1_9_warn.txt 有 2 行",
+        "hint": "tee >(grep 'ERROR' > a1_9_err.txt) >(grep 'WARN' > a1_9_warn.txt) < app.log >/dev/null; wait",
+        "solution": "tee >(grep 'ERROR' > ~/shell-interactive-lab/workspace/a1_9_err.txt) >(grep 'WARN' > ~/shell-interactive-lab/workspace/a1_9_warn.txt) < ~/shell-interactive-lab/logs/app.log >/dev/null; sleep 0.2",
+        "verify_cmd": "e=\"$HOME/shell-interactive-lab/workspace/a1_9_err.txt\"\nw=\"$HOME/shell-interactive-lab/workspace/a1_9_warn.txt\"\n[[ \"$(wc -l < \"$e\" 2>/dev/null | tr -d '[:space:]')\" == \"4\" && \"$(wc -l < \"$w\" 2>/dev/null | tr -d '[:space:]')\" == \"2\" ]] || { echo \"FAIL: 分流行数应为 4 和 2\"; exit 1; }\necho \"PASS: tee >(...) 单次扫描多分流通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a1-expansion-subshell-10",
+        "title": "关联数组declare -A统计",
+        "difficulty": "进阶",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a1_10.sh`：用 Bash 原生关联数组 `declare -A cnt` + `while read` 读取 `~/shell-interactive-lab/logs/app.log` 的日志级别（第 3 列），按级别排序输出 `<LEVEL>=<COUNT>`（如 `ERROR=4`、`INFO=4`、`WARN=2`）。",
+        "expected": "ERROR=4\nINFO=4\nWARN=2",
+        "hint": "declare -A cnt=(); while read -r _ _ lvl _; do cnt[$lvl]=$(( ${cnt[$lvl]:-0} + 1 )); done < ...",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a1_10.sh\n#!/usr/bin/env bash\nset -euo pipefail\ndeclare -A cnt=()\nwhile read -r _ _ lvl _; do\n    cnt[\"$lvl\"]=$(( ${cnt[\"$lvl\"]:-0} + 1 ))\ndone < \"$HOME/shell-interactive-lab/logs/app.log\"\nfor k in \"${!cnt[@]}\"; do\n    printf '%s=%d\\n' \"$k\" \"${cnt[$k]}\"\ndone | sort\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a1_10.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a1_10.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: a1_10.sh 不存在或不可执行\"; exit 1; }\ngrep -q 'declare -A' \"$s\" || { echo \"FAIL: 必须使用 declare -A 关联数组\"; exit 1; }\nexpected=$'ERROR=4\\nINFO=4\\nWARN=2'\n[[ \"$(\"$s\")\" == \"$expected\" ]] || { echo \"FAIL: 输出不匹配，实际:\\n$(\"$s\")\"; exit 1; }\necho \"PASS: Bash 关联数组统计通过！\"",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "a2-fd-fifo",
+    "level": "advanced",
+    "order": 2,
+    "module": "高级篇 · 底层执行与流控制",
+    "title": "高级文件描述符 FD 与命名管道 (exec 3>, mkfifo)",
+    "summary": "掌握重定向顺序底层原理、exec 持久化打开/关闭自定义 FD、动态 FD 分配 {fd}> 与 mkfifo 进程间通信和并发令牌桶。",
+    "estimated_minutes": 15,
+    "env_badges": [
+      "目录: ~/shell-interactive-lab/workspace",
+      "核心原语: exec 3>, exec {fd}>, mkfifo"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace"
+    ],
+    "sections": [
+      {
+        "heading": "重定向求值顺序与 exec 自定义 FD",
+        "body_md": "重定向**从左到右**求值：`>out 2>&1`（FD1 指向 out，再把 FD2 复制为 FD1）与 `2>&1 >out`（FD2 先指向原终端，FD1 再改向 out）截然不同！\n\n- `exec 3>file`：在当前 Shell 持久打开 FD 3 写文件，避免循环里每次 `>>` 重复 `open/close`。\n- `exec {myfd}>file`（Bash 4.1+）：由内核动态分配空闲 FD 存入 `$myfd`，写完用 `exec {myfd}>&-` 关闭。"
+      },
+      {
+        "heading": "命名管道 mkfifo 与并发令牌桶",
+        "body_md": "`mkfifo pipe` 创建一个内核 FIFO 缓冲队列：写端和读端会阻塞配对，直到两端同时打开。用 `exec 3<>pipe` 读写双开并预先写入 N 个换行符，即可用纯 Bash 实现经典的 **N 并发信号量令牌桶**！"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "演示自定义 FD 3 持久写入并关闭",
+        "cmd": "exec 3>/tmp/fd_demo.txt; echo 'line1' >&3; echo 'line2' >&3; exec 3>&-; cat /tmp/fd_demo.txt && rm -f /tmp/fd_demo.txt",
+        "explain": "只 open 一次文件，多次写入后用 3>&- 关闭描述符"
+      },
+      {
+        "label": "演示动态 FD 分配 {fd}>",
+        "cmd": "exec {myfd}>/tmp/dyn_fd.txt; echo \"allocated fd=$myfd\"; echo 'ok' >&\"$myfd\"; exec {myfd}>&-; rm -f /tmp/dyn_fd.txt",
+        "explain": "Bash 自动分配 >=10 的空闲 FD，绝不与硬编码 FD 冲突"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "a2-fd-fifo-1",
+        "title": "用exec 3>持久写入文件",
+        "difficulty": "入门",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_1.sh`：用 `exec 3>` 打开 `~/shell-interactive-lab/workspace/a2_1.txt`，连续通过 `>&3` 写入 `A`、`B`、`C` 三行后用 `exec 3>&-` 关闭，然后运行脚本。",
+        "expected": "a2_1.txt 内容为 A / B / C 三行",
+        "hint": "exec 3>\"$out\"; printf 'A\\n' >&3; ...; exec 3>&-",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_1.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec 3>\"$HOME/shell-interactive-lab/workspace/a2_1.txt\"\nprintf 'A\\n' >&3\nprintf 'B\\n' >&3\nprintf 'C\\n' >&3\nexec 3>&-\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_1.sh\n~/shell-interactive-lab/workspace/a2_1.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a2_1.sh\"\nf=\"$HOME/shell-interactive-lab/workspace/a2_1.txt\"\n[[ -x \"$s\" ]] && grep -q 'exec 3>' \"$s\" || { echo \"FAIL: 脚本需使用 exec 3>\"; exit 1; }\nexpected=$'A\\nB\\nC'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: a2_1.txt 内容不匹配\"; exit 1; }\necho \"PASS: exec 3> 自定义 FD 写入通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a2-fd-fifo-2",
+        "title": "用exec 4<逐行读取文件",
+        "difficulty": "入门",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_2.sh`：用 `exec 4< ~/shell-interactive-lab/configs/app.conf` 打开只读 FD 4，用 `read -r -u 4` 读取前 2 行写入 `~/shell-interactive-lab/workspace/a2_2.txt` 并关闭 `exec 4<&-`，然后运行。",
+        "expected": "# App Configuration\nPORT=8080",
+        "hint": "read -r -u 4 line1; read -r -u 4 line2; exec 4<&-",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_2.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec 4<\"$HOME/shell-interactive-lab/configs/app.conf\"\nIFS= read -r -u 4 l1\nIFS= read -r -u 4 l2\nexec 4<&-\nprintf '%s\\n%s\\n' \"$l1\" \"$l2\" > \"$HOME/shell-interactive-lab/workspace/a2_2.txt\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_2.sh\n~/shell-interactive-lab/workspace/a2_2.sh",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a2_2.txt\"\nexpected=$'# App Configuration\\nPORT=8080'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: a2_2.txt 内容不匹配\"; exit 1; }\necho \"PASS: exec 4< 与 read -u 4 读取通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a2-fd-fifo-3",
+        "title": "交换stdout与stderr",
+        "difficulty": "实战",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_3.sh`：利用 FD 3 中转 `3>&1 1>&2 2>&3 3>&-`，把子代码块 `{ echo OUT_MSG; echo ERR_MSG >&2; }` 的 stdout 与 stderr 完全对调！",
+        "expected": "调用脚本时 stdout 收到 ERR_MSG，stderr 收到 OUT_MSG",
+        "hint": "{ echo OUT_MSG; echo ERR_MSG >&2; } 3>&1 1>&2 2>&3 3>&-",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_3.sh\n#!/usr/bin/env bash\nset -euo pipefail\n{ echo \"OUT_MSG\"; echo \"ERR_MSG\" >&2; } 3>&1 1>&2 2>&3 3>&-\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_3.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a2_3.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: a2_3.sh 不存在或不可执行\"; exit 1; }\nout=$(\"$s\" 2>/tmp/a2_3.err); err=$(cat /tmp/a2_3.err); rm -f /tmp/a2_3.err\n[[ \"$out\" == \"ERR_MSG\" && \"$err\" == \"OUT_MSG\" ]] || { echo \"FAIL: 对调失败 out='$out' err='$err'\"; exit 1; }\necho \"PASS: stdout 与 stderr 精准互换通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a2-fd-fifo-4",
+        "title": "动态FD分配exec {fd}>",
+        "difficulty": "实战",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_4.sh`：使用动态 FD 语法 `exec {out_fd}>` 写入 `DYNAMIC_OK` 到 `~/shell-interactive-lab/workspace/a2_4.txt` 并用 `exec {out_fd}>&-` 关闭，然后运行。",
+        "expected": "a2_4.txt 内容为 DYNAMIC_OK",
+        "hint": "exec {out_fd}>\"$target\"; printf 'DYNAMIC_OK\\n' >&\"$out_fd\"; exec {out_fd}>&-",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_4.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec {out_fd}>\"$HOME/shell-interactive-lab/workspace/a2_4.txt\"\nprintf 'DYNAMIC_OK\\n' >&\"$out_fd\"\nexec {out_fd}>&-\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_4.sh\n~/shell-interactive-lab/workspace/a2_4.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a2_4.sh\"\nf=\"$HOME/shell-interactive-lab/workspace/a2_4.txt\"\ngrep -qE 'exec \\{[a-zA-Z0-9_]+\\}>' \"$s\" || { echo \"FAIL: 必须使用动态 FD 语法 exec {var}>\"; exit 1; }\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"DYNAMIC_OK\" ]] || { echo \"FAIL: a2_4.txt 应为 DYNAMIC_OK\"; exit 1; }\necho \"PASS: 动态 FD 分配与关闭通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a2-fd-fifo-5",
+        "title": "仅捕获stderr同时丢弃stdout",
+        "difficulty": "实战",
+        "prompt": "运行 `{ echo 'ignore_me'; echo 'capture_me' >&2; }`，只把 stderr 捕获到 `~/shell-interactive-lab/workspace/a2_5.txt`，并把 stdout 丢弃到 `/dev/null`（注意重定向顺序！）。",
+        "expected": "a2_5.txt 内容仅为 capture_me",
+        "hint": "{ echo ignore_me; echo capture_me >&2; } 2>a2_5.txt >/dev/null",
+        "solution": "{ echo 'ignore_me'; echo 'capture_me' >&2; } 2> ~/shell-interactive-lab/workspace/a2_5.txt >/dev/null",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a2_5.txt\"\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"capture_me\" ]] || { echo \"FAIL: 期望 capture_me，实际 '$(cat \"$f\" 2>/dev/null)'\"; exit 1; }\necho \"PASS: 精准捕获 stderr 丢弃 stdout 通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a2-fd-fifo-6",
+        "title": "exec备份并恢复stdout",
+        "difficulty": "实战",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_6.sh`：先用 `exec 6>&1` 备份原 stdout，再 `exec 1>~/shell-interactive-lab/workspace/a2_6.log` 写入 `IN_LOG`，随后 `exec 1>&6 6>&-` 恢复 stdout 并打印 `BACK_TO_STDOUT`。",
+        "expected": "终端 stdout 输出 BACK_TO_STDOUT，a2_6.log 内容为 IN_LOG",
+        "hint": "exec 6>&1; exec 1>file; echo IN_LOG; exec 1>&6 6>&-; echo BACK_TO_STDOUT",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_6.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec 6>&1\nexec 1>\"$HOME/shell-interactive-lab/workspace/a2_6.log\"\necho \"IN_LOG\"\nexec 1>&6 6>&-\necho \"BACK_TO_STDOUT\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_6.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a2_6.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: a2_6.sh 不存在或不可执行\"; exit 1; }\nout=$(\"$s\")\n[[ \"$out\" == \"BACK_TO_STDOUT\" ]] || { echo \"FAIL: stdout 应为 BACK_TO_STDOUT，实际 '$out'\"; exit 1; }\n[[ \"$(tr -d '[:space:]' < \"$HOME/shell-interactive-lab/workspace/a2_6.log\")\" == \"IN_LOG\" ]] || { echo \"FAIL: a2_6.log 应为 IN_LOG\"; exit 1; }\necho \"PASS: exec 备份并恢复 stdout 通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a2-fd-fifo-7",
+        "title": "同时遍历两个文件(双FD)",
+        "difficulty": "进阶",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_7.sh`：分别用 FD 3 和 FD 4 同时打开 `a2_7_f1.txt` 与 `a2_7_f2.txt`，在同一个 `while` 循环里同步读取并按 `<a1>:<b1>` 写入 `~/shell-interactive-lab/workspace/a2_7.txt`，然后运行。",
+        "expected": "u1:admin\nu2:dev\nu3:ops",
+        "hint": "while IFS= read -r -u 3 a && IFS= read -r -u 4 b; do printf '%s:%s\\n' \"$a\" \"$b\"; done 3<f1 4<f2",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_7.sh\n#!/usr/bin/env bash\nset -euo pipefail\nwhile IFS= read -r -u 3 a && IFS= read -r -u 4 b; do\n    printf '%s:%s\\n' \"$a\" \"$b\"\ndone 3<\"$HOME/shell-interactive-lab/workspace/a2_7_f1.txt\" 4<\"$HOME/shell-interactive-lab/workspace/a2_7_f2.txt\" > \"$HOME/shell-interactive-lab/workspace/a2_7.txt\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_7.sh\n~/shell-interactive-lab/workspace/a2_7.sh",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a2_7.txt\"\nexpected=$'u1:admin\\nu2:dev\\nu3:ops'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 双 FD 同步读取结果不匹配\"; exit 1; }\necho \"PASS: 双 FD 同步遍历两文件通过！\"",
+        "setup_commands": [
+          "printf 'u1\\nu2\\nu3\\n' > ~/shell-interactive-lab/workspace/a2_7_f1.txt",
+          "printf 'admin\\ndev\\nops\\n' > ~/shell-interactive-lab/workspace/a2_7_f2.txt"
+        ]
+      },
+      {
+        "id": "a2-fd-fifo-8",
+        "title": "mkfifo命名管道跨进程通信",
+        "difficulty": "进阶",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_8.sh`：用 `mkfifo` 创建临时命名管道，后台子进程向管道写入 `FIFO_HELLO`，主进程从管道读取并写入 `~/shell-interactive-lab/workspace/a2_8.txt`（退出时清理管道），然后运行。",
+        "expected": "a2_8.txt 内容为 FIFO_HELLO",
+        "hint": "fifo=$(mktemp -u); mkfifo \"$fifo\"; trap 'rm -f \"$fifo\"' EXIT; (echo FIFO_HELLO > \"$fifo\") & read -r msg < \"$fifo\"",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_8.sh\n#!/usr/bin/env bash\nset -euo pipefail\nfifo=$(mktemp -u /tmp/a2_8_fifo.XXXXXX)\nmkfifo \"$fifo\"\ntrap 'rm -f -- \"$fifo\"' EXIT\n( printf 'FIFO_HELLO\\n' > \"$fifo\" ) &\nIFS= read -r msg < \"$fifo\"\nwait\nprintf '%s\\n' \"$msg\" > \"$HOME/shell-interactive-lab/workspace/a2_8.txt\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_8.sh\n~/shell-interactive-lab/workspace/a2_8.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a2_8.sh\"\nf=\"$HOME/shell-interactive-lab/workspace/a2_8.txt\"\ngrep -q 'mkfifo' \"$s\" || { echo \"FAIL: 脚本必须使用 mkfifo\"; exit 1; }\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"FIFO_HELLO\" ]] || { echo \"FAIL: a2_8.txt 应为 FIFO_HELLO\"; exit 1; }\necho \"PASS: mkfifo 命名管道跨进程通信通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a2-fd-fifo-9",
+        "title": "FIFO实现3并发令牌桶",
+        "difficulty": "进阶",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_9.sh`：用 `mkfifo` + `exec 3<>\"$fifo\"` + `rm -f \"$fifo\"` 构建 3 并发令牌桶，执行 6 个后台任务（各向结果文件写入 `job-<1..6>`），全部 `wait` 后按字典序写入 `~/shell-interactive-lab/workspace/a2_9.txt`，然后运行。",
+        "expected": "a2_9.txt 包含 job-1 到 job-6 共 6 行",
+        "hint": "预填 3 个空行 >&3；每个任务前 read -r -u 3 拿令牌，任务结束 echo >&3 归还令牌。",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_9.sh\n#!/usr/bin/env bash\nset -euo pipefail\nfifo=$(mktemp -u /tmp/a2_9_pool.XXXXXX)\nmkfifo \"$fifo\"\nexec 3<>\"$fifo\"\nrm -f -- \"$fifo\"\nfor _ in 1 2 3; do printf '\\n' >&3; done\ntmp=$(mktemp)\ntrap 'rm -f -- \"$tmp\"; exec 3>&- 3<&-' EXIT\nfor i in 1 2 3 4 5 6; do\n    read -r -u 3\n    (\n        printf 'job-%d\\n' \"$i\" >> \"$tmp\"\n        printf '\\n' >&3\n    ) &\ndone\nwait\nsort \"$tmp\" > \"$HOME/shell-interactive-lab/workspace/a2_9.txt\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_9.sh\n~/shell-interactive-lab/workspace/a2_9.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a2_9.sh\"\nf=\"$HOME/shell-interactive-lab/workspace/a2_9.txt\"\ngrep -q 'mkfifo' \"$s\" || { echo \"FAIL: 脚本必须使用 mkfifo\"; exit 1; }\nexpected=$'job-1\\njob-2\\njob-3\\njob-4\\njob-5\\njob-6'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 期望 job-1..job-6，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: FIFO 3 并发令牌桶调度通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a2-fd-fifo-10",
+        "title": "全局日志重定向exec >(tee)",
+        "difficulty": "进阶",
+        "prompt": "创建可执行脚本 `~/shell-interactive-lab/workspace/a2_10.sh`：在脚本顶部使用 `exec > >(tee ~/shell-interactive-lab/workspace/a2_10.log)`，使后续 `echo \"STEP1\"` 和 `echo \"STEP2\"` 同时输出到终端和日志文件。",
+        "expected": "stdout 与 a2_10.log 均包含 STEP1 和 STEP2",
+        "hint": "exec > >(tee \"$log\"); echo STEP1; echo STEP2; 最后可稍等或关闭 stdout 确保 tee 落盘。",
+        "solution": "cat <<'EOF' > ~/shell-interactive-lab/workspace/a2_10.sh\n#!/usr/bin/env bash\nset -euo pipefail\nexec > >(tee \"$HOME/shell-interactive-lab/workspace/a2_10.log\")\necho \"STEP1\"\necho \"STEP2\"\nEOF\nchmod +x ~/shell-interactive-lab/workspace/a2_10.sh",
+        "verify_cmd": "s=\"$HOME/shell-interactive-lab/workspace/a2_10.sh\"\n[[ -x \"$s\" ]] || { echo \"FAIL: a2_10.sh 不存在或不可执行\"; exit 1; }\nout=$(\"$s\"); sleep 0.1\nexpected=$'STEP1\\nSTEP2'\n[[ \"$out\" == \"$expected\" && \"$(cat \"$HOME/shell-interactive-lab/workspace/a2_10.log\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: stdout 或日志文件未同时收到 STEP1/STEP2\"; exit 1; }\necho \"PASS: exec > >(tee) 全局双写日志通过！\"",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "a3-awk-join",
+    "level": "advanced",
+    "order": 3,
+    "module": "高级篇 · 高级文本工程",
+    "title": "gawk 关联数组与多文件 NR==FNR Join",
+    "summary": "掌握 gawk 关联数组聚合、NR==FNR 双文件内连接/左连接、PROCINFO[\"sorted_in\"] 排序以及 FPAT 处理带引号 CSV。",
+    "estimated_minutes": 15,
+    "env_badges": [
+      "目录: ~/shell-interactive-lab/workspace",
+      "已准备关联表: a3_users.csv 与 a3_orders.csv",
+      "样本日志: ../logs/access.log"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace",
+      "printf '1,Alice,VIP\\n2,Bob,STD\\n3,Carol,VIP\\n4,Dave,STD\\n' > ~/shell-interactive-lab/workspace/a3_users.csv",
+      "printf 'O1,1,120\\nO2,2,80\\nO3,1,200\\nO4,9,50\\n' > ~/shell-interactive-lab/workspace/a3_orders.csv"
+    ],
+    "sections": [
+      {
+        "heading": "多文件内存 Join：NR==FNR 黄金范式",
+        "body_md": "`NR` 是全局累计行号，`FNR` 是当前文件内行号。只有在读取**第 1 个文件**时 `NR == FNR` 才为真：\n\n```awk\nawk -F',' '\n  NR==FNR { name[$1]=$2; next }\n  ($2 in name) { print $1, name[$2], $3 }\n' a3_users.csv a3_orders.csv\n```"
+      },
+      {
+        "heading": "gawk 进阶武器：sorted_in 与 FPAT",
+        "body_md": "- `PROCINFO[\"sorted_in\"] = \"@val_num_desc\"`：`gawk` 内置数组遍历排序，无需外接 `sort`。\n- `FPAT='([^,]+)|(\"[^\"]+\")'`：精准解析**字段内含逗号**的双引号 CSV（普通 `-F','` 会切错列！）。"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "查看准备好的用户表与订单表",
+        "cmd": "echo '=== users ==='; cat ~/shell-interactive-lab/workspace/a3_users.csv; echo '=== orders ==='; cat ~/shell-interactive-lab/workspace/a3_orders.csv",
+        "explain": "注意订单 O4 的用户 ID=9 在用户表中不存在，适合练习 Inner Join vs Left Join"
+      },
+      {
+        "label": "演练 NR==FNR 关联查询",
+        "cmd": "awk -F',' 'NR==FNR{u[$1]=$2; next} {print $1, ($2 in u ? u[$2] : \"UNKNOWN\"), $3}' ~/shell-interactive-lab/workspace/a3_users.csv ~/shell-interactive-lab/workspace/a3_orders.csv",
+        "explain": "一行 awk 实现 SQL LEFT JOIN！"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "a3-awk-join-1",
+        "title": "按状态码分组计数",
+        "difficulty": "入门",
+        "prompt": "使用 `awk` 关联数组统计 `~/shell-interactive-lab/logs/access.log` 各 HTTP 状态码（`$9`）出现次数，按状态码升序输出 `<状态码> <次数>` 到 `~/shell-interactive-lab/workspace/a3_1.txt`。",
+        "expected": "200 9\n404 3\n500 4",
+        "hint": "awk '{c[$9]++} END {for (k in c) print k, c[k]}' access.log | sort -n",
+        "solution": "awk '{c[$9]++} END {for (k in c) print k, c[k]}' ~/shell-interactive-lab/logs/access.log | sort -n > ~/shell-interactive-lab/workspace/a3_1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_1.txt\"\nexpected=$'200 9\\n404 3\\n500 4'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 期望 200 9 / 404 3 / 500 4，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: 状态码分组计数通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a3-awk-join-2",
+        "title": "统计每个IP总流量字节",
+        "difficulty": "入门",
+        "prompt": "使用 `awk` 统计 `~/shell-interactive-lab/logs/access.log` 中每个 IP（`$1`）的累计响应字节数（`$10`），按总字节数**降序**输出 `<IP> <总字节>`，取前 3 名写入 `~/shell-interactive-lab/workspace/a3_2.txt`。",
+        "expected": "前 3 名 IP 及总流量字节数",
+        "hint": "awk '{b[$1]+=$10} END {for (ip in b) print ip, b[ip]}' access.log | sort -k2 -rn | head -n 3",
+        "solution": "awk '{b[$1]+=$10} END {for (ip in b) print ip, b[ip]}' ~/shell-interactive-lab/logs/access.log | sort -k2 -rn | head -n 3 > ~/shell-interactive-lab/workspace/a3_2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_2.txt\"\nexpected=$(awk '{b[$1]+=$10} END {for (ip in b) print ip, b[ip]}' \"$HOME/shell-interactive-lab/logs/access.log\" | sort -k2 -rn | head -n 3)\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: Top 3 流量统计不匹配\"; exit 1; }\necho \"PASS: IP 总流量 Top 3 聚合通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a3-awk-join-3",
+        "title": "NR==FNR实现Inner Join",
+        "difficulty": "实战",
+        "prompt": "使用 `awk -F','` 的 `NR==FNR` 范式，将 `a3_users.csv` 与 `a3_orders.csv` 按用户 ID 做 **Inner Join**（过滤掉未知用户 O4），输出 `<订单号>,<用户名>,<金额>` 到 `~/shell-interactive-lab/workspace/a3_3.txt`。",
+        "expected": "O1,Alice,120\nO2,Bob,80\nO3,Alice,200",
+        "hint": "awk -F',' 'BEGIN{OFS=\",\"} NR==FNR{u[$1]=$2; next} ($2 in u){print $1, u[$2], $3}' a3_users.csv a3_orders.csv",
+        "solution": "awk -F',' 'BEGIN{OFS=\",\"} NR==FNR{u[$1]=$2; next} ($2 in u){print $1, u[$2], $3}' ~/shell-interactive-lab/workspace/a3_users.csv ~/shell-interactive-lab/workspace/a3_orders.csv > ~/shell-interactive-lab/workspace/a3_3.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_3.txt\"\nexpected=$'O1,Alice,120\\nO2,Bob,80\\nO3,Alice,200'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: Inner Join 结果不匹配，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: NR==FNR Inner Join 通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a3-awk-join-4",
+        "title": "NR==FNR实现Left Join",
+        "difficulty": "实战",
+        "prompt": "将 `a3_users.csv` 与 `a3_orders.csv` 做 **Left Join**（保留所有订单，找不到的用户显示为 `UNKNOWN`），输出 `<订单号>,<用户名>,<金额>` 到 `~/shell-interactive-lab/workspace/a3_4.txt`。",
+        "expected": "O1,Alice,120\nO2,Bob,80\nO3,Alice,200\nO4,UNKNOWN,50",
+        "hint": "($2 in u ? u[$2] : \"UNKNOWN\")",
+        "solution": "awk -F',' 'BEGIN{OFS=\",\"} NR==FNR{u[$1]=$2; next} {print $1, ($2 in u ? u[$2] : \"UNKNOWN\"), $3}' ~/shell-interactive-lab/workspace/a3_users.csv ~/shell-interactive-lab/workspace/a3_orders.csv > ~/shell-interactive-lab/workspace/a3_4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_4.txt\"\nexpected=$'O1,Alice,120\\nO2,Bob,80\\nO3,Alice,200\\nO4,UNKNOWN,50'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: Left Join 结果不匹配\"; exit 1; }\necho \"PASS: NR==FNR Left Join 通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a3-awk-join-5",
+        "title": "Join后按用户等级聚合总额",
+        "difficulty": "实战",
+        "prompt": "关联 `a3_users.csv`（第 3 列为等级 `VIP`/`STD`）与 `a3_orders.csv`，统计每个等级的总消费金额（忽略未知用户），按等级字母排序输出 `<等级>:<总金额>` 到 `~/shell-interactive-lab/workspace/a3_5.txt`。",
+        "expected": "STD:80\nVIP:320",
+        "hint": "NR==FNR{tier[$1]=$3; next} ($2 in tier){sum[tier[$2]]+=$3} END{...}",
+        "solution": "awk -F',' 'NR==FNR{tier[$1]=$3; next} ($2 in tier){sum[tier[$2]]+=$3} END{for(t in sum) printf \"%s:%d\\n\", t, sum[t]}' ~/shell-interactive-lab/workspace/a3_users.csv ~/shell-interactive-lab/workspace/a3_orders.csv | sort > ~/shell-interactive-lab/workspace/a3_5.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_5.txt\"\nexpected=$'STD:80\\nVIP:320'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 期望 STD:80 与 VIP:320，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: Join + 分组聚合通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a3-awk-join-6",
+        "title": "awk零排序保序去重",
+        "difficulty": "实战",
+        "prompt": "使用经典单行技巧 `awk '!seen[$0]++'` 对 `~/shell-interactive-lab/workspace/a3_6_in.txt` **保持首次出现顺序**去重，写入 `~/shell-interactive-lab/workspace/a3_6.txt`。",
+        "expected": "banana\napple\ncherry",
+        "hint": "awk '!seen[$0]++' a3_6_in.txt > a3_6.txt（不需要 sort！）",
+        "solution": "awk '!seen[$0]++' ~/shell-interactive-lab/workspace/a3_6_in.txt > ~/shell-interactive-lab/workspace/a3_6.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_6.txt\"\nexpected=$'banana\\napple\\ncherry'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 未保持原始顺序去重\"; exit 1; }\necho \"PASS: awk 保序去重通过！\"",
+        "setup_commands": [
+          "printf 'banana\\napple\\nbanana\\ncherry\\napple\\n' > ~/shell-interactive-lab/workspace/a3_6_in.txt"
+        ]
+      },
+      {
+        "id": "a3-awk-join-7",
+        "title": "计算接口5xx错误率(%)",
+        "difficulty": "进阶",
+        "prompt": "使用 `awk` 统计 `~/shell-interactive-lab/logs/access.log` 中每个 URI（`$7`）的 5xx 占比，筛选出有 5xx 的 URI，按 URI 排序输出 `<URI> <5xx>/<总数> <百分比保留1位小数>%` 到 `~/shell-interactive-lab/workspace/a3_7.txt`。",
+        "expected": "/api/checkout 2/2 100.0%\n/api/pay 2/2 100.0%",
+        "hint": "tot[$7]++; if($9>=500) err[$7]++; END中 if(err[u]>0) printf \"%s %d/%d %.1f%%\\n\", u, err[u], tot[u], err[u]*100/tot[u]",
+        "solution": "awk '{tot[$7]++; if($9>=500) err[$7]++} END{for(u in err) printf \"%s %d/%d %.1f%%\\n\", u, err[u], tot[u], err[u]*100/tot[u]}' ~/shell-interactive-lab/logs/access.log | sort > ~/shell-interactive-lab/workspace/a3_7.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_7.txt\"\nexpected=$'/api/checkout 2/2 100.0%\\n/api/pay 2/2 100.0%'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 5xx 错误率计算不匹配，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: 接口 5xx 错误率统计通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a3-awk-join-8",
+        "title": "gawk内置sorted_in降序",
+        "difficulty": "进阶",
+        "prompt": "不外接 `sort` 命令，直接用 `gawk` 的 `PROCINFO[\"sorted_in\"] = \"@val_num_desc\"` 统计 `~/shell-interactive-lab/logs/access.log` 中访问次数 Top 2 的 IP，输出 `<IP> <次数>` 到 `~/shell-interactive-lab/workspace/a3_8.txt`。",
+        "expected": "192.168.1.10 5\n192.168.1.11 4",
+        "hint": "END { PROCINFO[\"sorted_in\"]=\"@val_num_desc\"; for (ip in c) { print ip, c[ip]; if (++n==2) break } }",
+        "solution": "gawk '{c[$1]++} END {PROCINFO[\"sorted_in\"]=\"@val_num_desc\"; for (ip in c) {print ip, c[ip]; if (++n==2) break}}' ~/shell-interactive-lab/logs/access.log > ~/shell-interactive-lab/workspace/a3_8.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_8.txt\"\nexpected=$'192.168.1.10 5\\n192.168.1.11 4'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 期望 192.168.1.10 5 / 192.168.1.11 4\"; exit 1; }\necho \"PASS: gawk 内置 sorted_in 排序通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a3-awk-join-9",
+        "title": "gawk FPAT解析带引号CSV",
+        "difficulty": "进阶",
+        "prompt": "已准备含引号内逗号的 CSV `a3_9.csv`（如 `1,\"Chen, Alice\",95`）。使用 `gawk` 的 `FPAT='([^,]+)|(\"[^\"]+\")'` 精准提取第 3 列分数之和（`255`），写入 `~/shell-interactive-lab/workspace/a3_9.txt`。",
+        "expected": "255",
+        "hint": "gawk 'BEGIN{FPAT=\"([^,]+)|(\\\"[^\\\"]+\\\")\"} {s+=$3} END{print s}' a3_9.csv",
+        "solution": "gawk 'BEGIN{FPAT=\"([^,]+)|(\\\"[^\\\"]+\\\")\"} {s+=$3} END{print s}' ~/shell-interactive-lab/workspace/a3_9.csv > ~/shell-interactive-lab/workspace/a3_9.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_9.txt\"\n[[ \"$(tr -d '[:space:]' < \"$f\" 2>/dev/null)\" == \"255\" ]] || { echo \"FAIL: 期望 255（检查引号内逗号是否切错列）\"; exit 1; }\necho \"PASS: gawk FPAT 带引号 CSV 解析通过 (255)！\"",
+        "setup_commands": [
+          "printf '1,\"Chen, Alice\",95\\n2,\"Li, Bob\",80\\n3,\"Wu, Carol\",80\\n' > ~/shell-interactive-lab/workspace/a3_9.csv"
+        ]
+      },
+      {
+        "id": "a3-awk-join-10",
+        "title": "Anti-Join找出未下单用户",
+        "difficulty": "进阶",
+        "prompt": "使用 `NR==FNR` 对 `a3_orders.csv` 和 `a3_users.csv` 做 **Anti-Join**（反连接），找出在 `a3_users.csv` 中但**从未下过任何订单**的用户名（按字母排序），写入 `~/shell-interactive-lab/workspace/a3_10.txt`。",
+        "expected": "Carol\nDave",
+        "hint": "先读 a3_orders.csv 记录 ordered[$2]=1，再读 a3_users.csv 输出 !($1 in ordered) 的 $2。",
+        "solution": "awk -F',' 'NR==FNR{ordered[$2]=1; next} !($1 in ordered){print $2}' ~/shell-interactive-lab/workspace/a3_orders.csv ~/shell-interactive-lab/workspace/a3_users.csv | sort > ~/shell-interactive-lab/workspace/a3_10.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a3_10.txt\"\nexpected=$'Carol\\nDave'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 期望 Carol 与 Dave，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: NR==FNR Anti-Join 反连接通过！\"",
+        "setup_commands": []
+      }
+    ]
+  },
+  {
+    "id": "a4-sed-multiline",
+    "level": "advanced",
+    "order": 4,
+    "module": "高级篇 · 高级文本工程",
+    "title": "sed 多行模式与复杂文本清洗 (N/D/地址范围/分组回溯)",
+    "summary": "超越简单 s/old/new，掌握 sed 地址区间切片、ERE 分组回溯 (-E)、多行合并 (N)、标签循环 (:a; N; $!ba) 与配置文件块级修改。",
+    "estimated_minutes": 15,
+    "env_badges": [
+      "目录: ~/shell-interactive-lab/workspace",
+      "示例配置: ../configs/app.conf 与 ../logs/app.log"
+    ],
+    "setup_commands": [
+      "cd ~/shell-interactive-lab/workspace"
+    ],
+    "sections": [
+      {
+        "heading": "地址范围与 ERE 分组回溯 (-E)",
+        "body_md": "- `/START/,/END/p`：提取两个正则标记之间的整段代码块（配合 `-n` 静默模式）。\n- `sed -E 's/^([A-Z_]+)=(.*)$/\\1: \\2/'`：扩展正则分组捕获与 `\\1`/`\\2` 回溯引用。\n- 替换含路径 `/` 的字符串时，换用 `|` 或 `#` 作为分隔符：`s|/old/path|/new/path|g`。"
+      },
+      {
+        "heading": "多行模式空间：N 与循环标签",
+        "body_md": "- **`N`**：把下一行追加到当前模式空间（中间以 `\\n` 连接），实现跨行匹配与合并。\n- **全文读入合并**：`sed ':a; N; $!ba; s/\\n/,/g'`（将所有行合并并用逗号连接）。\n- **反斜杠续行合并**：`sed ':a; /\\\\$/ { N; s/\\\\\\n//; ba }'`（把 `\\\\` 结尾的折行代码拼回一行）。"
+      }
+    ],
+    "try_commands": [
+      {
+        "label": "用 sed -E 分组重排 key=value",
+        "cmd": "sed -nE 's/^([A-Z_]+)=(.+)$/\\1 -> \\2/p' ~/shell-interactive-lab/configs/app.conf",
+        "explain": "-nE 仅打印成功匹配并替换后的行"
+      },
+      {
+        "label": "用 N 命令每两行合并为一行",
+        "cmd": "printf 'k1\\nv1\\nk2\\nv2\\n' | sed 'N; s/\\n/=/'",
+        "explain": "N 读入下一行并用 = 替换中间的换行符"
+      }
+    ],
+    "exercises": [
+      {
+        "id": "a4-sed-multiline-1",
+        "title": "按行号区间切片提取",
+        "difficulty": "入门",
+        "prompt": "使用 `sed -n '3,6p'` 提取 `~/shell-interactive-lab/logs/app.log` 的第 3 到第 6 行，保存到 `~/shell-interactive-lab/workspace/a4_1.txt`。",
+        "expected": "共 4 行（app.log 第 3~6 行）",
+        "hint": "sed -n '3,6p' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/a4_1.txt",
+        "solution": "sed -n '3,6p' ~/shell-interactive-lab/logs/app.log > ~/shell-interactive-lab/workspace/a4_1.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_1.txt\"\nexpected=$(sed -n '3,6p' \"$HOME/shell-interactive-lab/logs/app.log\")\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 行号切片不匹配\"; exit 1; }\necho \"PASS: sed 行号区间切片通过！\"",
+        "setup_commands": []
+      },
+      {
+        "id": "a4-sed-multiline-2",
+        "title": "自定义分隔符替换URL路径",
+        "difficulty": "入门",
+        "prompt": "将 `a4_2_in.txt` 中的 `/var/www/old` 全局替换为 `/srv/app/new`（使用 `|` 分隔符避免满屏反斜杠），写入 `~/shell-interactive-lab/workspace/a4_2.txt`。",
+        "expected": "root=/srv/app/new\nstatic=/srv/app/new/assets",
+        "hint": "sed 's|/var/www/old|/srv/app/new|g' a4_2_in.txt > a4_2.txt",
+        "solution": "sed 's|/var/www/old|/srv/app/new|g' ~/shell-interactive-lab/workspace/a4_2_in.txt > ~/shell-interactive-lab/workspace/a4_2.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_2.txt\"\nexpected=$'root=/srv/app/new\\nstatic=/srv/app/new/assets'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 路径替换不匹配\"; exit 1; }\necho \"PASS: 自定义分隔符路径替换通过！\"",
+        "setup_commands": [
+          "printf 'root=/var/www/old\\nstatic=/var/www/old/assets\\n' > ~/shell-interactive-lab/workspace/a4_2_in.txt"
+        ]
+      },
+      {
+        "id": "a4-sed-multiline-3",
+        "title": "ERE分组重排日期格式",
+        "difficulty": "实战",
+        "prompt": "使用 `sed -E` 分组回溯，将 `a4_3_in.txt` 中的 `YYYY-MM-DD` 转为 `DD/MM/YYYY`，保存到 `~/shell-interactive-lab/workspace/a4_3.txt`。",
+        "expected": "10/04/2026\n01/05/2026",
+        "hint": "sed -E 's/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/\\3\\/\\2\\/\\1/'",
+        "solution": "sed -E 's|^([0-9]{4})-([0-9]{2})-([0-9]{2})$|\\3/\\2/\\1|' ~/shell-interactive-lab/workspace/a4_3_in.txt > ~/shell-interactive-lab/workspace/a4_3.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_3.txt\"\nexpected=$'10/04/2026\\n01/05/2026'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 日期重排结果不匹配\"; exit 1; }\necho \"PASS: sed -E 分组回溯日期重排通过！\"",
+        "setup_commands": [
+          "printf '2026-04-10\\n2026-05-01\\n' > ~/shell-interactive-lab/workspace/a4_3_in.txt"
+        ]
+      },
+      {
+        "id": "a4-sed-multiline-4",
+        "title": "正则地址范围提取配置块",
+        "difficulty": "实战",
+        "prompt": "从 `a4_4_in.ini` 中使用 `sed -n '/^\\[db\\]/,/^$/p'` 仅提取 `[db]` 配置块（不含末尾空行），保存到 `~/shell-interactive-lab/workspace/a4_4.txt`。",
+        "expected": "[db]\nhost=10.0.0.5\nport=5432",
+        "hint": "sed -n '/^\\[db\\]/,/^$/{ /^$/!p }' a4_4_in.ini",
+        "solution": "sed -n '/^\\[db\\]/,/^$/{ /^$/!p }' ~/shell-interactive-lab/workspace/a4_4_in.ini > ~/shell-interactive-lab/workspace/a4_4.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_4.txt\"\nexpected=$'[db]\\nhost=10.0.0.5\\nport=5432'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: [db] 块提取不匹配，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: 正则地址范围提取配置块通过！\"",
+        "setup_commands": [
+          "printf '[app]\\nport=8080\\n\\n[db]\\nhost=10.0.0.5\\nport=5432\\n\\n[cache]\\nport=6379\\n' > ~/shell-interactive-lab/workspace/a4_4_in.ini"
+        ]
+      },
+      {
+        "id": "a4-sed-multiline-5",
+        "title": "仅在指定块内替换端口",
+        "difficulty": "实战",
+        "prompt": "对 `a4_4_in.ini` 仅修改 `[db]` 块内的 `port=5432` 为 `port=5433`（绝对不要改动 `[app]` 和 `[cache]` 的 port！），保存到 `~/shell-interactive-lab/workspace/a4_5.ini`。",
+        "expected": "[db] 块变为 port=5433，其他块保持 8080 与 6379",
+        "hint": "sed '/^\\[db\\]/,/^$/s/^port=.*/port=5433/' a4_4_in.ini > a4_5.ini",
+        "solution": "sed '/^\\[db\\]/,/^$/s/^port=.*/port=5433/' ~/shell-interactive-lab/workspace/a4_4_in.ini > ~/shell-interactive-lab/workspace/a4_5.ini",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_5.ini\"\ngrep -q '^port=8080$' \"$f\" && grep -q '^port=5433$' \"$f\" && grep -q '^port=6379$' \"$f\" && ! grep -q '^port=5432$' \"$f\" || { echo \"FAIL: 块内定向替换不准确\"; exit 1; }\necho \"PASS: 区间作用域定向替换通过！\"",
+        "setup_commands": [
+          "printf '[app]\\nport=8080\\n\\n[db]\\nhost=10.0.0.5\\nport=5432\\n\\n[cache]\\nport=6379\\n' > ~/shell-interactive-lab/workspace/a4_4_in.ini"
+        ]
+      },
+      {
+        "id": "a4-sed-multiline-6",
+        "title": "N命令每两行合并为键值对",
+        "difficulty": "实战",
+        "prompt": "已准备奇偶交替的键/值文件 `a4_6_in.txt`（共 4 行）。使用 `sed 'N; s/\\n/=/'` 每两行合并为 `key=value`，写入 `~/shell-interactive-lab/workspace/a4_6.txt`。",
+        "expected": "env=prod\nregion=us-east",
+        "hint": "sed 'N; s/\\n/=/' ~/shell-interactive-lab/workspace/a4_6_in.txt > ~/shell-interactive-lab/workspace/a4_6.txt",
+        "solution": "sed 'N; s/\\n/=/' ~/shell-interactive-lab/workspace/a4_6_in.txt > ~/shell-interactive-lab/workspace/a4_6.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_6.txt\"\nexpected=$'env=prod\\nregion=us-east'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 两行合并结果不匹配\"; exit 1; }\necho \"PASS: sed N 两行合并通过！\"",
+        "setup_commands": [
+          "printf 'env\\nprod\\nregion\\nus-east\\n' > ~/shell-interactive-lab/workspace/a4_6_in.txt"
+        ]
+      },
+      {
+        "id": "a4-sed-multiline-7",
+        "title": "删除注释空行并去行尾空格",
+        "difficulty": "进阶",
+        "prompt": "在单条 `sed -E` 命令中对 `a4_7_in.conf` 完成三项清洗：删除 `#` 注释行、删除空白行、去除行尾多余空格，写入 `~/shell-interactive-lab/workspace/a4_7.conf`。",
+        "expected": "A=1\nB=2（无行尾空格）",
+        "hint": "sed -E '/^[[:space:]]*(#|$)/d; s/[[:space:]]+$//' a4_7_in.conf",
+        "solution": "sed -E '/^[[:space:]]*(#|$)/d; s/[[:space:]]+$//' ~/shell-interactive-lab/workspace/a4_7_in.conf > ~/shell-interactive-lab/workspace/a4_7.conf",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_7.conf\"\nexpected=$'A=1\\nB=2'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 清洗结果不匹配，实际:\\n$(cat -A \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: sed 多步组合清洗通过！\"",
+        "setup_commands": [
+          "printf '# header\\n   \\nA=1   \\n  # indented comment\\nB=2  \\n\\n' > ~/shell-interactive-lab/workspace/a4_7_in.conf"
+        ]
+      },
+      {
+        "id": "a4-sed-multiline-8",
+        "title": "合并反斜杠续行配置",
+        "difficulty": "进阶",
+        "prompt": "已准备含反斜杠 `\\` 续行的文件 `a4_8_in.txt`。使用 `sed ':a; /\\\\$/ { N; s/\\\\\\n//; ba }'` 将被反斜杠折断的行无缝合并成单行，写入 `~/shell-interactive-lab/workspace/a4_8.txt`。",
+        "expected": "CMD=alpha_beta_gamma\nDONE=1",
+        "hint": "标签 :a 配合 /\\\\$/ 条件判断与 ba 跳转，支持任意多层连续续行。",
+        "solution": "sed ':a; /\\\\$/ { N; s/\\\\\\n//; ba }' ~/shell-interactive-lab/workspace/a4_8_in.txt > ~/shell-interactive-lab/workspace/a4_8.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_8.txt\"\nexpected=$'CMD=alpha_beta_gamma\\nDONE=1'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 续行合并结果不匹配，实际:\\n$(cat \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: 反斜杠多行续行合并通过！\"",
+        "setup_commands": [
+          "printf 'CMD=alpha_\\\\\\nbeta_\\\\\\ngamma\\nDONE=1\\n' > ~/shell-interactive-lab/workspace/a4_8_in.txt"
+        ]
+      },
+      {
+        "id": "a4-sed-multiline-9",
+        "title": "标签循环全文合并为逗号串",
+        "difficulty": "进阶",
+        "prompt": "使用 `sed ':a; N; $!ba; s/\\n/,/g'` 将 `a4_9_in.txt` 的全部行合并为单行逗号分隔字符串，写入 `~/shell-interactive-lab/workspace/a4_9.txt`。",
+        "expected": "red,green,blue",
+        "hint": ":a 定义标签，N 追加下一行，$!ba 未到末行继续循环，最后全局替换 \\n。",
+        "solution": "sed ':a; N; $!ba; s/\\n/,/g' ~/shell-interactive-lab/workspace/a4_9_in.txt > ~/shell-interactive-lab/workspace/a4_9.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_9.txt\"\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"red,green,blue\" ]] || { echo \"FAIL: 期望 red,green,blue\"; exit 1; }\necho \"PASS: sed 标签循环全文合并通过！\"",
+        "setup_commands": [
+          "printf 'red\\ngreen\\nblue\\n' > ~/shell-interactive-lab/workspace/a4_9_in.txt"
+        ]
+      },
+      {
+        "id": "a4-sed-multiline-10",
+        "title": "压缩多连续空行为单空行",
+        "difficulty": "进阶",
+        "prompt": "已准备含多个连续空行的文件 `a4_10_in.txt`。使用 `sed '/^$/N;/^\\n$/D'`（多行滑动窗口 `N` + `D`）将任意多个连续空行压缩为最多 1 个空行，写入 `~/shell-interactive-lab/workspace/a4_10.txt`。",
+        "expected": "p1\n\np2\n\np3",
+        "hint": "当遇到空行时 N 读入下一行，若两行皆空 (^\\n$) 则 D 删除首行并重新开始循环！",
+        "solution": "sed '/^$/N;/^\\n$/D' ~/shell-interactive-lab/workspace/a4_10_in.txt > ~/shell-interactive-lab/workspace/a4_10.txt",
+        "verify_cmd": "f=\"$HOME/shell-interactive-lab/workspace/a4_10.txt\"\nexpected=$'p1\\n\\np2\\n\\np3'\n[[ \"$(cat \"$f\" 2>/dev/null)\" == \"$expected\" ]] || { echo \"FAIL: 连续空行未正确压缩，实际:\\n$(cat -A \"$f\" 2>/dev/null)\"; exit 1; }\necho \"PASS: sed N/D 滑动窗口压缩连续空行通过！\"",
+        "setup_commands": [
+          "printf 'p1\\n\\n\\n\\np2\\n\\n\\np3\\n' > ~/shell-interactive-lab/workspace/a4_10_in.txt"
+        ]
+      }
+    ]
+  }
+]

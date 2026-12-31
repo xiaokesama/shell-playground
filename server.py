@@ -34,6 +34,16 @@ LAB_DIR = Path(os.environ.get("LAB_DIR", str(Path.home() / "shell-interactive-la
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
+LEVEL_RANK = {"beginner": 1, "intermediate": 2, "advanced": 3}
+LESSON_FILE_DEFAULTS = (
+    ("lessons_beginner.json", "beginner"),
+    ("lessons_part1.json", "intermediate"),
+    ("lessons_part2.json", "intermediate"),
+    ("lessons_intermediate_extra.json", "intermediate"),
+    ("lessons_advanced_part1.json", "advanced"),
+    ("lessons_advanced_part2.json", "advanced"),
+)
+
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
@@ -41,15 +51,30 @@ mimetypes.add_type("image/svg+xml", ".svg")
 
 def load_lessons() -> List[Dict[str, Any]]:
     lessons: List[Dict[str, Any]] = []
-    for filename in ("lessons_part1.json", "lessons_part2.json"):
-        path = DATA_DIR / filename
-        if path.is_file():
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-                if isinstance(data, list):
-                    lessons.extend(data)
-            except Exception as exc:
-                print(f"[warn] failed to load {path}: {exc}", flush=True)
+    loaded_names = set()
+
+    def _load_file(path: Path, default_level: str) -> None:
+        if not path.is_file():
+            return
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                for item in data:
+                    if isinstance(item, dict):
+                        if not item.get("level"):
+                            item["level"] = default_level
+                        lessons.append(item)
+        except Exception as exc:
+            print(f"[warn] failed to load {path}: {exc}", flush=True)
+
+    for filename, default_level in LESSON_FILE_DEFAULTS:
+        loaded_names.add(filename)
+        _load_file(DATA_DIR / filename, default_level)
+
+    for extra_lesson_path in sorted(DATA_DIR.glob("lessons_*.json")):
+        if extra_lesson_path.name in loaded_names:
+            continue
+        _load_file(extra_lesson_path, "intermediate")
 
     by_id: Dict[str, Dict[str, Any]] = {}
     for lesson in lessons:
@@ -88,7 +113,12 @@ def load_lessons() -> List[Dict[str, Any]]:
                 if ex_id:
                     seen_ids.add(ex_id)
 
-    lessons.sort(key=lambda item: item.get("order", 9999))
+    lessons.sort(
+        key=lambda item: (
+            LEVEL_RANK.get(str(item.get("level", "intermediate")), 2),
+            item.get("order", 9999),
+        )
+    )
     return lessons
 
 

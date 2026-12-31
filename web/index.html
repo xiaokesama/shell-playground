@@ -27,8 +27,8 @@
     </div>
 
     <div class="topbar-center">
-      <div class="progress-wrap" title="学习进度">
-        <span id="progress-text" class="progress-text">已完成 0 / 0 题 · 0 / 0 课</span>
+      <div class="progress-wrap" title="当前阶段与全站总进度">
+        <span id="progress-text" class="progress-text">当前阶段 0 / 0 题 · 全站 0 / 0 题</span>
         <div class="progress-track">
           <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
         </div>
@@ -48,12 +48,13 @@
 
   <!-- 3-Pane Main Workspace -->
   <main class="workspace">
-    <!-- Left Sidebar: Module & Lesson List -->
+    <!-- Left Sidebar: 3-Track Switcher & Module/Lesson List -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
-        <span>课程目录</span>
+        <span>学习路径</span>
         <button id="btn-clear-progress" class="link-btn" title="清空本地完成记录">重置进度</button>
       </div>
+      <div id="track-switcher" class="track-switcher" role="tablist" aria-label="学习阶段切换"></div>
       <nav id="lesson-nav" class="lesson-nav" aria-label="课程列表">
         <div class="loading-state">正在加载课程...</div>
       </nav>

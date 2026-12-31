@@ -1,24 +1,33 @@
 /* ==========================================================================
-   Shell 交互式实战训练营 — Frontend Application (Multi-Exercise Edition)
+   Shell 交互式实战训练营 — Frontend Application (3-Track Multi-Exercise)
    ========================================================================== */
 
 (() => {
   'use strict';
 
   const STORAGE_COMPLETED_EX_KEY = 'shell_playground_completed_ex_v2';
-  const STORAGE_LAST_LESSON_KEY = 'shell_playground_last_lesson_v1';
+  const STORAGE_LAST_TRACK_KEY = 'shell_playground_last_track_v1';
+  const STORAGE_LAST_BY_TRACK_KEY = 'shell_playground_last_by_track_v1';
+
+  const TRACKS = [
+    { key: 'beginner', short: '入门', tabLabel: '🟢 入门篇', pillLabel: '🟢 入门', pillClass: 'level-pill-beginner' },
+    { key: 'intermediate', short: '中级', tabLabel: '🔵 中级篇', pillLabel: '🔵 中级', pillClass: 'level-pill-intermediate' },
+    { key: 'advanced', short: '高级', tabLabel: '🟣 高级篇', pillLabel: '🟣 高级', pillClass: 'level-pill-advanced' },
+  ];
 
   const state = {
     lessons: [],
+    currentTrack: 'beginner',
     currentLessonId: null,
     currentExerciseId: null,
+    lastLessonByTrack: {},
     completedExercises: new Set(),
     ws: null,
     wsConnected: false,
     reconnectTimer: null,
     reconnectAttempts: 0,
     pendingPrepareLessonId: null,
-    pendingPrepareExercise: null, // { lesson_id, exercise_id }
+    pendingPrepareExercise: null,
     term: null,
     fitAddon: null,
     useFallbackTerminal: false,
@@ -26,6 +35,7 @@
 
   // DOM References
   const elSidebar = document.getElementById('sidebar');
+  const elTrackSwitcher = document.getElementById('track-switcher');
   const elLessonNav = document.getElementById('lesson-nav');
   const elLessonContent = document.getElementById('lesson-content');
   const elProgressText = document.getElementById('progress-text');
@@ -59,6 +69,20 @@
       .replace(/\x1b\][^\x07]*\x07/g, '');
   }
 
+  function getLessonLevel(lesson) {
+    const lv = lesson && lesson.level;
+    if (lv === 'beginner' || lv === 'intermediate' || lv === 'advanced') return lv;
+    return 'intermediate';
+  }
+
+  function getTrackMeta(levelKey) {
+    return TRACKS.find((t) => t.key === levelKey) || TRACKS[1];
+  }
+
+  function getTrackLessons(levelKey) {
+    return state.lessons.filter((l) => getLessonLevel(l) === levelKey);
+  }
+
   function getLessonExercises(lesson) {
     if (!lesson) return [];
     if (Array.isArray(lesson.exercises) && lesson.exercises.length > 0) {
@@ -90,6 +114,18 @@
     return { done, total, allDone: total > 0 && done === total };
   }
 
+  function getTrackProgress(levelKey) {
+    const lessons = getTrackLessons(levelKey);
+    let done = 0;
+    let total = 0;
+    for (const l of lessons) {
+      const p = getLessonProgress(l);
+      done += p.done;
+      total += p.total;
+    }
+    return { done, total };
+  }
+
   let toastTimer = null;
   function showToast(msg, durationMs = 2400) {
     elToast.textContent = msg;
@@ -105,12 +141,20 @@
       const raw = localStorage.getItem(STORAGE_COMPLETED_EX_KEY);
       if (raw) {
         const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) {
-          state.completedExercises = new Set(arr);
-        }
+        if (Array.isArray(arr)) state.completedExercises = new Set(arr);
+      }
+      const savedMap = localStorage.getItem(STORAGE_LAST_BY_TRACK_KEY);
+      if (savedMap) {
+        const obj = JSON.parse(savedMap);
+        if (obj && typeof obj === 'object') state.lastLessonByTrack = obj;
+      }
+      const savedTrack = localStorage.getItem(STORAGE_LAST_TRACK_KEY);
+      if (savedTrack && TRACKS.some((t) => t.key === savedTrack)) {
+        state.currentTrack = savedTrack;
       }
     } catch {
       state.completedExercises = new Set();
+      state.lastLessonByTrack = {};
     }
   }
 
@@ -122,22 +166,31 @@
     }
   }
 
+  function saveNavigationState() {
+    try {
+      localStorage.setItem(STORAGE_LAST_TRACK_KEY, state.currentTrack);
+      localStorage.setItem(STORAGE_LAST_BY_TRACK_KEY, JSON.stringify(state.lastLessonByTrack));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function updateProgressUI() {
     let totalEx = 0;
     let doneEx = 0;
-    let doneLessons = 0;
-    const totalLessons = state.lessons.length;
-
     for (const lesson of state.lessons) {
       const p = getLessonProgress(lesson);
       totalEx += p.total;
       doneEx += p.done;
-      if (p.allDone) doneLessons++;
     }
 
-    elProgressText.textContent = `已完成 ${doneEx} / ${totalEx} 题 · ${doneLessons} / ${totalLessons} 课`;
+    const trackProg = getTrackProgress(state.currentTrack);
+    const trackMeta = getTrackMeta(state.currentTrack);
+    elProgressText.textContent = `${trackMeta.short} ${trackProg.done} / ${trackProg.total} 题 · 全站 ${doneEx} / ${totalEx} 题`;
     const pct = totalEx > 0 ? Math.round((doneEx / totalEx) * 100) : 0;
     elProgressFill.style.width = `${pct}%`;
+
+    renderTrackSwitcher();
   }
 
   // ---------- Lightweight Safe Markdown Renderer ----------
@@ -485,17 +538,60 @@
     };
   }
 
-  // ---------- Sidebar & Lesson Rendering ----------
+  // ---------- 3-Track Switcher & Sidebar Rendering ----------
+
+  function renderTrackSwitcher() {
+    if (!elTrackSwitcher) return;
+    elTrackSwitcher.innerHTML = TRACKS.map((t) => {
+      const prog = getTrackProgress(t.key);
+      const isActive = state.currentTrack === t.key;
+      const cls = ['track-tab', `track-${t.key}`];
+      if (isActive) cls.push('active');
+      return `
+        <button class="${cls.join(' ')}" role="tab" aria-selected="${isActive}" data-track="${t.key}" title="${escapeHtml(t.tabLabel)} (${prog.done}/${prog.total} 题)">
+          <span class="track-tab-name">${escapeHtml(t.tabLabel)}</span>
+          <span class="track-tab-count">${prog.done}/${prog.total}</span>
+        </button>
+      `;
+    }).join('');
+
+    elTrackSwitcher.querySelectorAll('.track-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetTrack = btn.getAttribute('data-track');
+        if (targetTrack && targetTrack !== state.currentTrack) {
+          selectTrack(targetTrack, true);
+        }
+      });
+    });
+  }
+
+  function selectTrack(trackKey, prepareEnv = true) {
+    const trackLessons = getTrackLessons(trackKey);
+    if (trackLessons.length === 0) {
+      showToast('该学习路径暂无课程');
+      return;
+    }
+
+    state.currentTrack = trackKey;
+    const savedId = state.lastLessonByTrack[trackKey];
+    const targetLesson =
+      (savedId && trackLessons.find((l) => l.id === savedId)) || trackLessons[0];
+
+    saveNavigationState();
+    updateProgressUI();
+    selectLesson(targetLesson.id, prepareEnv);
+  }
 
   function renderSidebar() {
-    if (!state.lessons.length) {
-      elLessonNav.innerHTML = '<div class="loading-state">暂无课程数据</div>';
+    const trackLessons = getTrackLessons(state.currentTrack);
+    if (!trackLessons.length) {
+      elLessonNav.innerHTML = '<div class="loading-state">该阶段暂无课程数据</div>';
       return;
     }
 
     const groups = [];
     const groupMap = new Map();
-    for (const lesson of state.lessons) {
+    for (const lesson of trackLessons) {
       const mod = lesson.module || '课程列表';
       if (!groupMap.has(mod)) {
         const g = { module: mod, lessons: [] };
@@ -667,7 +763,6 @@
       </div>
     `;
 
-    // Pill switching
     container.querySelectorAll('.ex-pill').forEach((pill) => {
       pill.addEventListener('click', () => {
         const targetExId = pill.getAttribute('data-ex-id');
@@ -675,7 +770,6 @@
       });
     });
 
-    // Re-prepare exercise env button
     const btnReprepareEx = document.getElementById('btn-reprepare-ex');
     if (btnReprepareEx) {
       btnReprepareEx.addEventListener('click', () => {
@@ -685,13 +779,11 @@
       });
     }
 
-    // Verify button
     const btnVerify = document.getElementById('btn-verify');
     if (btnVerify) {
       btnVerify.addEventListener('click', () => verifyCurrentExercise(lesson, ex, nextEx, nextLesson));
     }
 
-    // Hint & Solution toggles
     const btnHint = document.getElementById('btn-toggle-hint');
     const hintBox = document.getElementById('hint-box');
     if (btnHint && hintBox) {
@@ -722,7 +814,6 @@
       });
     }
 
-    // Next exercise / Next lesson
     const btnNextEx = document.getElementById('btn-next-ex');
     if (btnNextEx && nextEx) {
       btnNextEx.addEventListener('click', () => selectExercise(lesson, nextLesson, nextEx.id, true));
@@ -747,10 +838,12 @@
   }
 
   function renderLesson(lesson) {
-    const idx = state.lessons.findIndex((l) => l.id === lesson.id);
-    const prevLesson = idx > 0 ? state.lessons[idx - 1] : null;
-    const nextLesson = idx >= 0 && idx < state.lessons.length - 1 ? state.lessons[idx + 1] : null;
+    const trackLessons = getTrackLessons(getLessonLevel(lesson));
+    const idx = trackLessons.findIndex((l) => l.id === lesson.id);
+    const prevLesson = idx > 0 ? trackLessons[idx - 1] : null;
+    const nextLesson = idx >= 0 && idx < trackLessons.length - 1 ? trackLessons[idx + 1] : null;
     const prog = getLessonProgress(lesson);
+    const trackMeta = getTrackMeta(getLessonLevel(lesson));
 
     const envBadges = Array.isArray(lesson.env_badges) ? lesson.env_badges : [];
     const sections = Array.isArray(lesson.sections) ? lesson.sections : [];
@@ -808,10 +901,10 @@
     const footerHtml = `
       <div class="lesson-footer">
         <button id="btn-prev-lesson" class="btn btn-ghost" ${prevLesson ? '' : 'disabled'}>
-          ← ${prevLesson ? escapeHtml(prevLesson.title) : '已是第一课'}
+          ← ${prevLesson ? escapeHtml(prevLesson.title) : '已是本阶段第一课'}
         </button>
         <button id="btn-next-lesson" class="btn btn-primary" ${nextLesson ? '' : 'disabled'}>
-          ${nextLesson ? `下一课：${escapeHtml(nextLesson.title)} →` : '已到最后一课 🎉'}
+          ${nextLesson ? `下一课：${escapeHtml(nextLesson.title)} →` : '已到本阶段最后一课 🎉'}
         </button>
       </div>
     `;
@@ -819,6 +912,7 @@
     elLessonContent.innerHTML = `
       <div class="lesson-header">
         <div class="lesson-meta">
+          <span class="level-pill ${trackMeta.pillClass}">${escapeHtml(trackMeta.pillLabel)}</span>
           <span class="meta-pill">第 ${escapeHtml(lesson.order)} 课</span>
           <span class="meta-pill">${escapeHtml(lesson.module)}</span>
           ${lesson.estimated_minutes ? `<span class="meta-pill">⏱ 约 ${escapeHtml(lesson.estimated_minutes)} 分钟</span>` : ''}
@@ -834,7 +928,6 @@
       ${footerHtml}
     `;
 
-    // Bind Try Command buttons
     elLessonContent.querySelectorAll('.btn-run-try').forEach((btn) => {
       btn.addEventListener('click', () => {
         const i = Number(btn.getAttribute('data-try-idx'));
@@ -858,10 +951,8 @@
       });
     });
 
-    // Render Exercise Switcher + Active Exercise
     renderExerciseSection(lesson, nextLesson);
 
-    // Bind Prev / Next lesson buttons
     const btnPrev = document.getElementById('btn-prev-lesson');
     if (btnPrev && prevLesson) {
       btnPrev.addEventListener('click', () => selectLesson(prevLesson.id, true));
@@ -895,7 +986,6 @@
         saveProgress();
         updateProgressUI();
         renderSidebar();
-        // Re-render exercise section so pill checkmarks and lesson counts update immediately
         renderExerciseSection(lesson, nextLesson);
 
         const freshResultEl = document.getElementById('verify-result');
@@ -956,18 +1046,18 @@
     const lesson = state.lessons.find((l) => l.id === lessonId);
     if (!lesson) return;
 
+    const lv = getLessonLevel(lesson);
+    state.currentTrack = lv;
     state.currentLessonId = lesson.id;
+    state.lastLessonByTrack[lv] = lesson.id;
+
     const exercises = getLessonExercises(lesson);
     const firstUnpassed = exercises.find((e) => !state.completedExercises.has(e.id));
     const initialEx = firstUnpassed || exercises[0] || null;
     state.currentExerciseId = initialEx ? initialEx.id : null;
 
-    try {
-      localStorage.setItem(STORAGE_LAST_LESSON_KEY, lesson.id);
-    } catch {
-      // ignore
-    }
-
+    saveNavigationState();
+    updateProgressUI();
     renderSidebar();
     renderLesson(lesson);
 
@@ -1081,24 +1171,17 @@
       const resp = await fetch('/api/lessons');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
-      state.lessons = Array.isArray(data.lessons)
-        ? data.lessons.slice().sort((a, b) => (a.order || 0) - (b.order || 0))
-        : [];
-
-      updateProgressUI();
+      state.lessons = Array.isArray(data.lessons) ? data.lessons : [];
 
       if (state.lessons.length > 0) {
-        let initialId = state.lessons[0].id;
-        try {
-          const saved = localStorage.getItem(STORAGE_LAST_LESSON_KEY);
-          if (saved && state.lessons.some((l) => l.id === saved)) {
-            initialId = saved;
-          }
-        } catch {
-          // ignore
+        // Ensure active track has lessons; fall back to first available track
+        if (getTrackLessons(state.currentTrack).length === 0) {
+          const firstNonEmpty = TRACKS.find((t) => getTrackLessons(t.key).length > 0);
+          state.currentTrack = firstNonEmpty ? firstNonEmpty.key : 'intermediate';
         }
-        selectLesson(initialId, true);
+        selectTrack(state.currentTrack, true);
       } else {
+        updateProgressUI();
         elLessonNav.innerHTML = '<div class="loading-state">未找到课程数据</div>';
         elLessonContent.innerHTML = '<div class="loading-state">课程目录为空，请检查后端数据文件。</div>';
       }
@@ -1106,7 +1189,7 @@
       elLessonNav.innerHTML = '<div class="loading-state">加载失败</div>';
       elLessonContent.innerHTML = `
         <div class="loading-state">
-          无法加载课程列表（${escapeHtml(err.message || err)}）。请确认 <code>server.py</code> 已在 WSL2 中运行。
+          无法加载课程列表（${escapeHtml(err.message || err)}）。请确认 <code>server.py</code> 已运行。
         </div>
       `;
     }
